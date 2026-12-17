@@ -1,11 +1,13 @@
 package com.sabah.bikhushue
 
-import androidx.appcompat.app.AppCompatActivity
-import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.view.View
+import android.view.ViewGroup
 import android.widget.ImageView
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.card.MaterialCardView
 
 object BottomBarHelper {
@@ -39,22 +41,28 @@ object BottomBarHelper {
         btnAssistant?.setColorFilter(txtColorInt)
         btnSettings?.setColorFilter(txtColorInt)
 
+        // Handle System Navigation Bar Insets so bottom bar is never covered by phone gesture / navigation bar
+        ViewCompat.setOnApplyWindowInsetsListener(bottomBarLayout) { v, insets ->
+            val navBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val lp = v.layoutParams as? ViewGroup.MarginLayoutParams
+            if (lp != null) {
+                val baseMargin = (16 * v.resources.displayMetrics.density).toInt()
+                lp.bottomMargin = baseMargin + navBars.bottom
+                v.layoutParams = lp
+            }
+            insets
+        }
+
         btnHome?.setOnClickListener { 
             when (activity) {
-                is ExperimentalHomeActivity -> {
-                    val scrollView = activity.findViewById<android.widget.ScrollView>(R.id.expScrollView)
-                    scrollView?.smoothScrollTo(0, 0)
-                }
                 is HomeActivity -> {
-                    val scrollView = activity.findViewById<android.widget.ScrollView>(R.id.homeScrollView)
+                    val scrollView = activity.findViewById<android.widget.ScrollView>(R.id.expScrollView)
+                        ?: activity.findViewById<android.widget.ScrollView>(R.id.homeScrollView)
                     scrollView?.smoothScrollTo(0, 0)
                 }
                 else -> {
                     if (activity.isTaskRoot) {
-                        val prefs = activity.getSharedPreferences("app", Context.MODE_PRIVATE)
-                        val useExp = prefs.getBoolean("use_experimental_home", true)
-                        val targetClass = if (useExp) ExperimentalHomeActivity::class.java else HomeActivity::class.java
-                        val intent = Intent(activity, targetClass).apply {
+                        val intent = Intent(activity, HomeActivity::class.java).apply {
                             flags = Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                         }
                         activity.startActivity(intent)

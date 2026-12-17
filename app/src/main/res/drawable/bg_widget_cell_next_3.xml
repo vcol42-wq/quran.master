@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- المرحلة 3: 16 إلى 30 دقيقة متبقية (برتقالي محمرّ) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:startColor="#D99B1D14"
+        android:endColor="#EBD4351C"
+        android:angle="90" />
+    <corners android:radius="9dp" />
+    <stroke
+        android:width="1.5dp"
+        android:color="#F87171" />
+</shape>

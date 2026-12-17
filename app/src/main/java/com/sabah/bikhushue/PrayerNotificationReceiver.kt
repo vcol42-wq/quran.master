@@ -3,38 +3,70 @@ package com.sabah.bikhushue
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.os.PowerManager
+import android.util.Log
 
 class PrayerNotificationReceiver : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent?) {
-        val prayerName = intent?.getStringExtra("prayer_name") ?: "الصلاة"
-        
-        val nameAr = when (prayerName) {
-            "FAJR" -> "الفجر"
-            "DHUHR" -> "الظهر"
-            "ASR" -> "العصر"
-            "MAGHRIB" -> "المغرب"
-            "ISHA" -> "العشاء"
-            else -> "الصلاة"
+        // حجز قفل استيقاظ مؤقت لضمان عدم نوم المعالج قبل بدء الأذان أو إطلاق الإشعار
+        var wakeLock: PowerManager.WakeLock? = null
+        try {
+            val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
+            wakeLock = pm?.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SabahBikhushue:PrayerAlarmWakeLock")
+            wakeLock?.acquire(15000L) // مهلة 15 ثانية كافية لبدء الخدمة
+        } catch (e: Exception) {
+            Log.w("PrayerReceiver", "WakeLock acquire error: ${e.message}")
         }
 
-        val prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE)
-        val isSoundEnabled = prefs.getBoolean("athan_sound_enabled", true) && prefs.getBoolean("sound_on", true)
-
-        if (isSoundEnabled) {
-            val serviceIntent = Intent(context, AthanService::class.java).apply {
-                putExtra("prayer_name", prayerName)
+        try {
+            val prayerName = intent?.getStringExtra("prayer_name") ?: "الصلاة"
+            
+            val nameAr = when (prayerName) {
+                "SUHOOR" -> "السحور"
+                "FAJR" -> "الفجر"
+                "DHUHR" -> "الظهر"
+                "ASR" -> "العصر"
+                "MAGHRIB" -> "المغرب"
+                "ISHA" -> "العشاء"
+                else -> "الصلاة"
             }
-            androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
-        } else {
-            NotificationHelper.createChannels(context)
-            NotificationHelper.showPrayerNotification(
-                context,
-                "تنبيه دخول وقت الصلاة",
-                "حان الآن موعد صلاة $nameAr"
-            )
-        }
 
-        // Schedule next prayer alarm
-        AlarmScheduler.scheduleAlarms(context)
+            val prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE)
+            val isGeneralSoundEnabled = prefs.getBoolean("athan_sound_enabled", true)
+            val defaultPrayerEnabled = !prayerName.equals("SUHOOR", ignoreCase = true)
+            val isPrayerSoundEnabled = prefs.getBoolean("athan_sound_enabled_${prayerName.uppercase()}", defaultPrayerEnabled)
+            val isSoundEnabled = isGeneralSoundEnabled && isPrayerSoundEnabled
+
+            if (prayerName.equals("SUHOOR", ignoreCase = true) && !isPrayerSoundEnabled) {
+                // السحور مكتوم -> لا إزعاج ولا تنبيه صوتي
+            } else if (isSoundEnabled) {
+                val serviceIntent = Intent(context, AthanService::class.java).apply {
+                    putExtra("prayer_name", prayerName)
+                }
+                androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
+            } else {
+                NotificationHelper.createChannels(context)
+                val title = if (prayerName == "SUHOOR") "تنبيه السحور" else "تنبيه دخول وقت الصلاة"
+                val body = if (prayerName == "SUHOOR") "دخل الآن وقت السحور (قبل أذان الفجر بساعة)" else "حان الآن موعد صلاة $nameAr"
+                NotificationHelper.showPrayerNotification(context, title, body)
+            }
+
+            // Schedule next prayer alarm
+            AlarmScheduler.scheduleAlarms(context)
+
+            // Update all home screen prayer widgets
+            try {
+                val appWidgetManager = android.appwidget.AppWidgetManager.getInstance(context)
+                val idsNight = appWidgetManager.getAppWidgetIds(android.content.ComponentName(context, PrayerWidgetProvider::class.java))
+                val nightProvider = PrayerWidgetProvider()
+                for (id in idsNight) nightProvider.updateAppWidget(context, appWidgetManager, id)
+            } catch (_: Throwable) {}
+        } finally {
+            try {
+                if (wakeLock?.isHeld == true) {
+                    wakeLock.release()
+                }
+            } catch (_: Exception) {}
+        }
     }
 }

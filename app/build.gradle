@@ -1,8 +1,7 @@
 plugins {
     id 'com.android.application'
     id 'org.jetbrains.kotlin.android'
-    id 'org.jetbrains.kotlin.plugin.compose'
-    id 'kotlin-kapt'
+    id 'org.jetbrains.kotlin.plugin.serialization'
     id 'com.google.gms.google-services'
 }
 
@@ -14,8 +13,8 @@ android {
         applicationId "com.sabah.bikhushue"
         minSdk 24
         targetSdk 36
-        versionCode 12
-        versionName "2.4"
+        versionCode 32
+        versionName "4.8"
     }
 
     buildTypes {
@@ -27,7 +26,12 @@ android {
     }
 
     buildFeatures {
-        compose true
+        buildConfig true
+        viewBinding true
+    }
+
+    androidResources {
+        noCompress 'db', 'sqlite', 'zip'
     }
 
     compileOptions {
@@ -38,27 +42,38 @@ android {
         jvmTarget = '17'
         freeCompilerArgs += ['-Xmetadata-version=2.0']
     }
+    dependenciesInfo {
+        includeInApk true
+        includeInBundle true
+    }
+    buildToolsVersion '36.0.0'
 }
 
 dependencies {
     implementation platform('com.google.firebase:firebase-bom:33.1.2')
     implementation 'com.google.firebase:firebase-analytics'
-    
-    implementation platform('androidx.compose:compose-bom:2024.02.00')
-    implementation 'androidx.compose.ui:ui'
-    implementation 'androidx.compose.ui:ui-graphics'
-    implementation 'androidx.compose.material3:material3'
+    implementation 'com.google.firebase:firebase-auth-ktx'
+    implementation 'com.google.firebase:firebase-firestore-ktx'
+    implementation 'com.google.firebase:firebase-vertexai:16.0.2'
+    implementation 'com.google.android.gms:play-services-auth:21.2.0'
 
-    implementation 'androidx.core:core-ktx:1.12.0'
-    implementation 'androidx.activity:activity-ktx:1.8.2'
-    implementation 'androidx.appcompat:appcompat:1.6.1'
-    implementation 'com.google.android.material:material:1.11.0'
+    implementation 'androidx.core:core-ktx:1.13.1'
+    implementation 'androidx.activity:activity-ktx:1.9.0'
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+    implementation 'com.google.android.material:material:1.12.0'
     implementation 'androidx.recyclerview:recyclerview:1.3.2'
     implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    
+    implementation 'androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.4'
+    implementation 'androidx.lifecycle:lifecycle-runtime-ktx:2.8.4'
+    implementation 'androidx.lifecycle:lifecycle-livedata-ktx:2.8.4'
+    
     implementation 'com.batoulapps.adhan:adhan:1.2.1'
 
-    def room_version = "2.6.1"
-    implementation "androidx.room:room-runtime:$room_version"
-    implementation "androidx.room:room-ktx:$room_version"
-    kapt "androidx.room:room-compiler:$room_version"
+    // Security & AI SDK
+    implementation 'androidx.security:security-crypto:1.1.0'
+
+    // Testing
+    testImplementation 'junit:junit:4.13.2'
 }
+

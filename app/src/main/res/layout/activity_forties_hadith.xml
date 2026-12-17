@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="utf-8"?>
+<RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/fortiesRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F4ECD8">
+
+    <!-- Top Main App Bar & Controls -->
+    <LinearLayout android:id="@+id/llTopSection" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_alignParentTop="true" android:orientation="vertical" android:elevation="4dp">
+
+        <!-- Top Bar Card -->
+        <com.google.android.material.card.MaterialCardView android:id="@+id/cardTopBar" android:layout_width="match_parent" android:layout_height="wrap_content" app:cardElevation="2dp" app:cardCornerRadius="0dp" app:strokeWidth="0dp" app:cardBackgroundColor="#FFFFFF">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="12dp" android:paddingVertical="10dp">
+
+                <!-- Back Button -->
+                <ImageView android:id="@+id/btnBackForties" android:layout_width="38dp" android:layout_height="38dp" android:padding="7dp" android:src="@drawable/ic_back" android:background="?attr/selectableItemBackgroundBorderless" android:clickable="true" android:focusable="true" app:tint="#2E5B42" android:contentDescription="رجوع" />
+
+                <!-- Title & Subtitle -->
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp" android:orientation="vertical">
+
+                    <TextView android:id="@+id/tvFortiesTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="مكتبة الأحاديث النبوية" android:textColor="#2E5B42" android:textSize="18sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:fontFamily="@font/amiri_quran" />
+
+                    <TextView android:id="@+id/tvFortiesSubtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="رف الكتب الشامل • ١٧ مصنفاً في السنة الشريفة" android:textColor="#8B7355" android:textSize="11sp" android:maxLines="1" android:ellipsize="end" android:fontFamily="@font/uthman_taha_naskh_regular" />
+                </LinearLayout>
+
+                <!-- Quick Return to Bookshelf Button (Visible in Reader Mode) -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/btnReturnToShelf" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="4dp" android:visibility="gone" android:clickable="true" android:focusable="true" app:cardCornerRadius="12dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#1A2E5B42">
+
+                    <TextView android:id="@+id/tvReturnToShelf" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="10dp" android:paddingVertical="5dp" android:text="📚 رف الكتب" android:textColor="#2E5B42" android:textSize="11sp" android:textStyle="bold" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Font Size Button -->
+                <ImageView android:id="@+id/btnFontSize" android:layout_width="36dp" android:layout_height="36dp" android:padding="7dp" android:src="@drawable/ic_text_size" android:background="?attr/selectableItemBackgroundBorderless" android:clickable="true" android:focusable="true" app:tint="#2E5B42" android:contentDescription="حجم الخط" />
+
+                <!-- Search Toggle Button -->
+                <ImageView android:id="@+id/btnSearchToggle" android:layout_width="36dp" android:layout_height="36dp" android:padding="7dp" android:src="@drawable/ic_search" android:background="?attr/selectableItemBackgroundBorderless" android:clickable="true" android:focusable="true" app:tint="#2E5B42" android:contentDescription="بحث" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Search Bar (Expandable / Collapsible) -->
+        <com.google.android.material.card.MaterialCardView android:id="@+id/cardSearchContainer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="14dp" android:layout_marginTop="8dp" android:layout_marginBottom="4dp" android:visibility="gone" app:cardCornerRadius="14dp" app:cardElevation="2dp" app:strokeWidth="1dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="44dp" android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="12dp">
+
+                <ImageView android:layout_width="20dp" android:layout_height="20dp" android:src="@drawable/ic_search" app:tint="#8B7355" />
+
+                <EditText android:id="@+id/etFortiesSearch" android:layout_width="0dp" android:layout_height="match_parent" android:layout_weight="1" android:layout_marginStart="8dp" android:background="@null" android:hint="ابحث في الكتب أو نص الحديث أو رقم الحديث..." android:textColor="#212121" android:textColorHint="#9E9E9E" android:textSize="13sp" android:fontFamily="@font/uthman_taha_naskh_regular" android:imeOptions="actionSearch" android:singleLine="true" />
+
+                <ImageView android:id="@+id/btnClearSearch" android:layout_width="24dp" android:layout_height="24dp" android:padding="4dp" android:src="@drawable/ic_clear" android:background="?attr/selectableItemBackgroundBorderless" android:clickable="true" android:focusable="true" android:visibility="gone" app:tint="#8B7355" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Horizontal Category Shelves Chips -->
+        <HorizontalScrollView android:id="@+id/hsvChips" android:layout_width="match_parent" android:layout_height="wrap_content" android:scrollbars="none" android:paddingVertical="7dp" android:paddingHorizontal="12dp" android:clipToPadding="false">
+
+            <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+
+                <!-- Chip: كل الرفوف (17) -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/chipAll" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="7dp" app:cardCornerRadius="16dp" app:cardElevation="1dp" app:strokeWidth="1.2dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#2E5B42" android:clickable="true" android:focusable="true">
+
+                    <TextView android:id="@+id/tvChipAll" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="13dp" android:paddingVertical="6dp" android:text="📚 كل الكتب (١٧)" android:textColor="#FFFFFF" android:textSize="12sp" android:textStyle="bold" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Chip: الأربعينيات والقدسيات -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/chipNawawi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="7dp" app:cardCornerRadius="16dp" app:cardElevation="1dp" app:strokeWidth="1.2dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF" android:clickable="true" android:focusable="true">
+
+                    <TextView android:id="@+id/tvChipNawawi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="13dp" android:paddingVertical="6dp" android:text="✨ الأربعينيات (٣)" android:textColor="#2E5B42" android:textSize="12sp" android:fontFamily="@font/uthman_taha_naskh_regular" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Chip: الصحيحان -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/chipQudsi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="7dp" app:cardCornerRadius="16dp" app:cardElevation="1dp" app:strokeWidth="1.2dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF" android:clickable="true" android:focusable="true">
+
+                    <TextView android:id="@+id/tvChipQudsi" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="13dp" android:paddingVertical="6dp" android:text="👑 الصحيحان (٢)" android:textColor="#2E5B42" android:textSize="12sp" android:fontFamily="@font/uthman_taha_naskh_regular" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Chip: الآداب والشمائل -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/chipShah" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="7dp" app:cardCornerRadius="16dp" app:cardElevation="1dp" app:strokeWidth="1.2dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF" android:clickable="true" android:focusable="true">
+
+                    <TextView android:id="@+id/tvChipShah" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="13dp" android:paddingVertical="6dp" android:text="🌿 الآداب والشمائل (٤)" android:textColor="#2E5B42" android:textSize="12sp" android:fontFamily="@font/uthman_taha_naskh_regular" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Chip: السنن والمسانيد -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/chipSunan" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="7dp" app:cardCornerRadius="16dp" app:cardElevation="1dp" app:strokeWidth="1.2dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF" android:clickable="true" android:focusable="true">
+
+                    <TextView android:id="@+id/tvChipSunan" android:layout_width="wrap_content" android:layout_height="wrap_content" android:paddingHorizontal="13dp" android:paddingVertical="6dp" android:text="📜 السنن والمسانيد (٨)" android:textColor="#2E5B42" android:textSize="12sp" android:fontFamily="@font/uthman_taha_naskh_regular" />
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- Chip: المفضلة -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/chipFavorite" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="7dp" app:cardCornerRadius="16dp" app:cardElevation="1dp" app:strokeWidth="1.2dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF" android:clickable="true" android:focusable="true">
+
+                    <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="13dp" android:paddingVertical="6dp">
+
+                        <ImageView android:id="@+id/ivChipFavHeart" android:layout_width="14dp" android:layout_height="14dp" android:src="@drawable/ic_favorite_filled" app:tint="#E53935" android:layout_marginEnd="4dp" />
+
+                        <TextView android:id="@+id/tvChipFavorite" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="المفضلة" android:textColor="#2E5B42" android:textSize="12sp" android:fontFamily="@font/uthman_taha_naskh_regular" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+        </HorizontalScrollView>
+
+        <!-- بطاقة متابعة القراءة من نقطة التوقف (مدمجة وأنيقة) -->
+        <com.google.android.material.card.MaterialCardView android:id="@+id/cardContinueReadingHero" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="14dp" android:layout_marginBottom="4dp" android:visibility="gone" android:clickable="true" android:focusable="true" app:cardBackgroundColor="#173F30" app:cardCornerRadius="14dp" app:cardElevation="2dp" app:strokeColor="#D4AF37" app:strokeWidth="1.2dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="10dp" android:paddingVertical="8dp" android:foreground="?attr/selectableItemBackground">
+
+                <!-- مصغر غلاف الكتاب المفتوح -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardHeroBookSpine" android:layout_width="38dp" android:layout_height="46dp" android:layout_marginEnd="10dp" app:cardBackgroundColor="#24553A" app:cardCornerRadius="8dp" app:cardElevation="1dp" app:strokeColor="#FFD700" app:strokeWidth="1dp">
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:padding="2dp">
+
+                        <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="🔖" android:textSize="11sp" />
+
+                        <TextView android:id="@+id/tvHeroBookPct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/uthman_taha_naskh_bold" android:text="١٢٪" android:textColor="#FFD700" android:textSize="9.5sp" android:textStyle="bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+
+                <!-- تفاصيل آخر نقطة توقف -->
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+
+                    <TextView android:id="@+id/tvHeroBookTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="@font/amiri_quran" android:maxLines="1" android:text="رياض الصالحين" android:textColor="#FFFFFF" android:textSize="14.5sp" android:textStyle="bold" />
+
+                    <TextView android:id="@+id/tvHeroStopDetails" android:layout_width="wrap_content" android:layout_height="wrap_content" android:ellipsize="end" android:fontFamily="@font/uthman_taha_naskh_regular" android:maxLines="1" android:text="توقفت عند الحديث رقم ٢٤ من ١٨٩٦" android:textColor="#D1FAE5" android:textSize="10.5sp" />
+
+                    <ProgressBar android:id="@+id/pbHeroProgress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="3dp" android:layout_marginTop="4dp" android:max="100" android:progress="15" android:progressBackgroundTint="#33FFFFFF" android:progressTint="#FFD700" />
+                </LinearLayout>
+
+                <!-- زر إكمال القراءة -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/btnHeroContinueReading" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" app:cardBackgroundColor="#D4AF37" app:cardCornerRadius="10dp" app:cardElevation="0dp" app:strokeWidth="0dp">
+
+                    <TextView android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/uthman_taha_naskh_bold" android:paddingHorizontal="10dp" android:paddingVertical="6dp" android:text="إكمال ⬅" android:textColor="#163E31" android:textSize="11sp" android:textStyle="bold" />
+                </com.google.android.material.card.MaterialCardView>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- شريط التحكم داخل القارئ (Reader Mode Control Bar: Chapters, Jump to Hadith, Progress) -->
+        <com.google.android.material.card.MaterialCardView android:id="@+id/cardReaderControlBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="14dp" android:layout_marginTop="4dp" android:layout_marginBottom="4dp" android:visibility="gone" app:cardBackgroundColor="#FFFFFF" app:cardCornerRadius="14dp" app:cardElevation="2dp" app:strokeColor="#C5A059" app:strokeWidth="1dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical">
+
+                <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="10dp" android:paddingVertical="7dp">
+
+                    <!-- مؤشر التقدم الحي أثناء التمرير -->
+                    <TextView android:id="@+id/tvReaderCurrentStatus" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:ellipsize="end" android:fontFamily="@font/uthman_taha_naskh_bold" android:maxLines="1" android:text="🔖 الحديث ١ من ٤٢" android:textColor="#2E5B42" android:textSize="11.5sp" android:textStyle="bold" />
+
+                    <!-- زر فهرس الأبواب -->
+                    <com.google.android.material.card.MaterialCardView android:id="@+id/btnReaderChapters" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginEnd="6dp" android:clickable="true" android:focusable="true" app:cardBackgroundColor="#142E5B42" app:cardCornerRadius="10dp" app:cardElevation="0dp" app:strokeColor="#40C5A059" app:strokeWidth="1dp">
+
+                        <TextView android:id="@+id/tvReaderChaptersBtn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/uthman_taha_naskh_bold" android:paddingHorizontal="9dp" android:paddingVertical="4dp" android:text="📑 الأبواب" android:textColor="#2E5B42" android:textSize="11sp" />
+                    </com.google.android.material.card.MaterialCardView>
+
+                    <!-- زر الانتقال لرقم حديث -->
+                    <com.google.android.material.card.MaterialCardView android:id="@+id/btnReaderJumpHadith" android:layout_width="wrap_content" android:layout_height="wrap_content" android:clickable="true" android:focusable="true" app:cardBackgroundColor="#14C5A059" app:cardCornerRadius="10dp" app:cardElevation="0dp" app:strokeColor="#60C5A059" app:strokeWidth="1dp">
+
+                        <TextView android:id="@+id/tvReaderJumpBtn" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/uthman_taha_naskh_bold" android:paddingHorizontal="9dp" android:paddingVertical="4dp" android:text="🔢 انتقال لحديث" android:textColor="#8B7355" android:textSize="11sp" />
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+
+                <!-- شريط التنقل بين الأجزاء للكتب الكبرى (يظهر فقط في الكتب الكبيرة > 300 حديث) -->
+                <LinearLayout android:id="@+id/llWindowPaginationBar" android:layout_width="match_parent" android:layout_height="wrap_content" android:background="#0D8B7355" android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="10dp" android:paddingVertical="5dp" android:visibility="gone">
+
+                    <TextView android:id="@+id/btnPrevWindow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true" android:fontFamily="@font/uthman_taha_naskh_bold" android:paddingHorizontal="8dp" android:paddingVertical="2dp" android:text="⬆ الأحاديث السابقة" android:textColor="#2E5B42" android:textSize="11sp" android:textStyle="bold" />
+
+                    <TextView android:id="@+id/tvWindowRangeInfo" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:fontFamily="@font/uthman_taha_naskh_regular" android:gravity="center" android:text="عرض ١ - ٢٥٠" android:textColor="#8B7355" android:textSize="11sp" />
+
+                    <TextView android:id="@+id/btnNextWindow" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="?attr/selectableItemBackground" android:clickable="true" android:focusable="true" android:fontFamily="@font/uthman_taha_naskh_bold" android:paddingHorizontal="8dp" android:paddingVertical="2dp" android:text="الأحاديث التالية ⬇" android:textColor="#2E5B42" android:textSize="11sp" android:textStyle="bold" />
+                </LinearLayout>
+
+                <!-- شريط التقدم الرفيع للكتاب -->
+                <ProgressBar android:id="@+id/pbReaderTopProgress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="3dp" android:max="100" android:progress="0" android:progressBackgroundTint="#228B7355" android:progressTint="#D4AF37" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </LinearLayout>
+
+    <!-- 1. Bookshelf Grid RecyclerView (رف الكتب المصور - ١٧ مجلداً) -->
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvBookshelf" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_below="@id/llTopSection" android:clipToPadding="false" android:paddingHorizontal="8dp" android:paddingTop="4dp" android:paddingBottom="98dp" android:scrollbars="vertical" />
+
+    <!-- 2. Main Hadith Reader List (RecyclerView) -->
+    <androidx.recyclerview.widget.RecyclerView android:id="@+id/rvFortiesHadith" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_below="@id/llTopSection" android:clipToPadding="false" android:paddingTop="6dp" android:paddingBottom="95dp" android:scrollbars="vertical" android:visibility="gone" />
+
+    <!-- Empty State (When no results found) -->
+    <LinearLayout android:id="@+id/llEmptyState" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_centerInParent="true" android:orientation="vertical" android:gravity="center" android:padding="24dp" android:visibility="gone">
+
+        <ImageView android:id="@+id/ivEmptyIcon" android:layout_width="64dp" android:layout_height="64dp" android:src="@drawable/ic_hadith_book" app:tint="#8B7355" android:layout_marginBottom="12dp" />
+
+        <TextView android:id="@+id/tvEmptyTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="لا توجد أحاديث مطابقة" android:textColor="#2E5B42" android:textSize="16.5sp" android:textStyle="bold" android:fontFamily="@font/amiri_quran" android:layout_marginBottom="4dp" />
+
+        <TextView android:id="@+id/tvEmptySubtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="جرب البحث بكلمات أخرى أو اختر رفاً مختلفاً" android:textColor="#8B7355" android:textSize="12.5sp" android:fontFamily="@font/uthman_taha_naskh_regular" android:gravity="center" />
+    </LinearLayout>
+
+    <!-- Bottom Bar (Subtle Navigation) -->
+    <include layout="@layout/layout_bottom_bar" />
+
+</RelativeLayout>

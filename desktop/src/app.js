@@ -90,8 +90,11 @@ const state = {
     currentPageNum: 1,
     currentJuzNum: 1,
     currentManzilNum: 1,
-    totalRukoo: 0,
+    totalRukoo: 1,
+    suraRukoo: 1,
     sessionRukoo: 0,
+    sessionStartTotalRukoo: null,
+    rukuMode: localStorage.getItem('sb_quran_ruku_mode') || 'ar',
     sessionTimerSeconds: 0,
     sessionTimerInterval: null,
     reviewMode: false,
@@ -330,13 +333,18 @@ function setupNavigation() {
     tasbeeh: 'السبحة الذكية',
     quran: 'المصحف الشريف',
     azkar: 'موسوعة الأذكار والأوراد',
-    hadith: 'الأحاديث النبوية الشريفة',
+    hadith: 'مكتبة الأحاديث النبوية (١٧ كتاباً)',
     prayer: 'مواقيت الصلاة والأذان',
     assistant: 'مساعد التدبر الذكي',
     settings: 'الإعدادات'
   };
 
   window.switchTab = function(tabName, skipAutoRestore = false) {
+    // If leaving hadith tab while reading a book, flush current scroll position
+    if (state.activeTab === 'hadith' && tabName !== 'hadith' && typeof flushHadithReadingPositionNow === 'function') {
+      flushHadithReadingPositionNow();
+    }
+
     state.activeTab = tabName;
     const mainContent = document.querySelector('.main-content');
     if (mainContent) mainContent.scrollTop = 0;
@@ -352,6 +360,23 @@ function setupNavigation() {
       }
     }
     if (viewTitle) viewTitle.textContent = titles[tabName] || 'سبح بخشوع';
+
+    // If Home tab is opened, refresh Hadith library resume strip
+    if (tabName === 'home' && typeof updateHomeHadithLibraryCard === 'function') {
+      updateHomeHadithLibraryCard();
+    }
+
+    // If Hadith tab is opened, auto-resume open book or refresh bookshelf hero card
+    if (tabName === 'hadith' && !skipAutoRestore && typeof handleHadithTabActivated === 'function') {
+      setTimeout(() => {
+        handleHadithTabActivated();
+      }, 40);
+    }
+
+    // تحديث حالة منع وضع الاستعداد (إبقاء الشاشة مضاءة عند قراءة القرآن)
+    if (typeof syncKeepScreenAwakeState === 'function') {
+      syncKeepScreenAwakeState();
+    }
 
     // If Tasbeeh tab is opened, render and update canvas immediately
     if (tabName === 'tasbeeh' && window.renderTasbeehEngine) {
@@ -1623,6 +1648,52 @@ function setupTasbeehEngine() {
   const btnResetTasbeeh = document.getElementById('btnResetTasbeeh');
   const btnToggleTasbeehSound = document.getElementById('btnToggleTasbeehSound');
   const tasbeehSoundIcon = document.getElementById('tasbeehSoundIcon');
+
+  // Tasbeeh Session Timer (يعمل تلقائياً أثناء فتح المسبحة بجميع أوضاعها)
+  const tvTasbeehTimer = document.getElementById('tvTasbeehSessionTimer');
+  const btnTasbeehTimerToggle = document.getElementById('btnTasbeehTimerToggle');
+  const tasbeehTimerIcon = document.getElementById('tasbeehTimerIcon');
+  const btnTasbeehTimerReset = document.getElementById('btnTasbeehTimerReset');
+
+  let tasbeehSessionSeconds = 0;
+  let tasbeehTimerPaused = false;
+
+  function renderTasbeehTimer() {
+    if (!tvTasbeehTimer) return;
+    const h = Math.floor(tasbeehSessionSeconds / 3600);
+    const m = Math.floor((tasbeehSessionSeconds % 3600) / 60);
+    const s = tasbeehSessionSeconds % 60;
+    tvTasbeehTimer.textContent = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    if (tasbeehTimerIcon) tasbeehTimerIcon.textContent = tasbeehTimerPaused ? '⏸' : '⏱';
+    btnTasbeehTimerToggle?.classList.toggle('paused', tasbeehTimerPaused);
+  }
+
+  if (btnTasbeehTimerToggle && !btnTasbeehTimerToggle.dataset.bound) {
+    btnTasbeehTimerToggle.dataset.bound = 'true';
+    btnTasbeehTimerToggle.addEventListener('click', () => {
+      tasbeehTimerPaused = !tasbeehTimerPaused;
+      renderTasbeehTimer();
+    });
+  }
+
+  if (btnTasbeehTimerReset && !btnTasbeehTimerReset.dataset.bound) {
+    btnTasbeehTimerReset.dataset.bound = 'true';
+    btnTasbeehTimerReset.addEventListener('click', () => {
+      tasbeehSessionSeconds = 0;
+      tasbeehTimerPaused = false;
+      renderTasbeehTimer();
+    });
+  }
+
+  if (!window._tasbeehSessionTimerInterval) {
+    window._tasbeehSessionTimerInterval = setInterval(() => {
+      if (state.activeTab === 'tasbeeh' && !tasbeehTimerPaused) {
+        tasbeehSessionSeconds++;
+        renderTasbeehTimer();
+      }
+    }, 1000);
+  }
+  renderTasbeehTimer();
   const tasbeehSoundLabel = document.getElementById('tasbeehSoundLabel');
   const btnOpenAddZikrModal = document.getElementById('btnOpenAddZikrModal');
 
@@ -2197,10 +2268,13 @@ function setupTasbeehEngine() {
     }
   });
 
-  // Reset counter
+  // Reset counter with accidental-tap confirmation
   if (btnResetTasbeeh) {
     btnResetTasbeeh.addEventListener('click', () => {
       const curZikr = getCurrentZikr();
+      const curCount = getCount(curZikr.id);
+      if (curCount === 0 && (currentMode !== '100' || hundredsCount === 0)) return;
+      if (!window.confirm('هل تريد تصفير العداد؟')) return;
       setCount(curZikr.id, 0);
       animOffset = 0;
       if (currentMode === '100') {
@@ -2603,7 +2677,11 @@ function renderPageBlockContent(pageEl, pageNum) {
     span.setAttribute('data-page', pageNum);
     span.setAttribute('data-sura-name', a.sura_name);
 
-    span.innerHTML = `${verseText} <span class="verse-symbol-glyph">۝${toArabicDigits(a.aya)}</span> `;
+    const rukuCheck = getRukooInfoForVerse(a.sura, a.aya);
+    const rukuMarkerHtml = rukuCheck.isEndOfRuku
+      ? ' <span class="verse-rukoo-marker" style="color: var(--accent-emerald, #00A86B); font-size: 0.78em; font-weight: bold;">۞(ع)۞</span> '
+      : '';
+    span.innerHTML = `${verseText} <span class="verse-symbol-glyph">۝${toArabicDigits(a.aya)}</span>${rukuMarkerHtml} `;
 
     span.addEventListener('click', (e) => {
       e.stopPropagation();
@@ -2738,8 +2816,41 @@ function saveQuranProgress(pageNum, suraName, verseNum, force = false) {
   } catch (_) {}
 }
 
+// Lookup exact DB-fixed Ruku numbers for any (sura, aya) for both Khatma 29 (ar: 540) and Khatma 30 (sh: 558)
+function getRukooInfoForVerse(suraId, ayaNum) {
+  const mode = state.quran.rukuMode === 'sh' ? 'sh' : 'ar';
+  const maxTotal = mode === 'sh' ? 558 : 540;
+  const list = window.QURAN_RUKU_DATA && window.QURAN_RUKU_DATA[mode];
+  if (!list || !list.length) {
+    return { suraRuku: 1, totalRuku: 1, maxTotal, isEndOfRuku: false };
+  }
+  const s = Number(suraId) || 1;
+  const a = Number(ayaNum) || 1;
+  // Binary search for first entry [rs, ra, suraRuku, totalRuku] where (rs > s) or (rs == s && ra >= a)
+  let lo = 0;
+  let hi = list.length - 1;
+  let ansIdx = list.length - 1;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    const entry = list[mid];
+    if (entry[0] > s || (entry[0] === s && entry[1] >= a)) {
+      ansIdx = mid;
+      hi = mid - 1;
+    } else {
+      lo = mid + 1;
+    }
+  }
+  const entry = list[ansIdx];
+  return {
+    suraRuku: entry[2],
+    totalRuku: entry[3],
+    maxTotal,
+    isEndOfRuku: entry[0] === s && entry[1] === a
+  };
+}
+
 // Update Top Bar on Scroll & Reading Tracking
-function updateQuranTopBar(pageNum, activeVerseInfo = null) {
+function updateQuranTopBar(pageNum, activeVerseInfo = null, isManualJump = false) {
   state.quran.currentPageNum = pageNum;
   const pageAyahs = window.QURAN_PAGES ? window.QURAN_PAGES[String(pageNum)] || [] : [];
   const first = pageAyahs[0];
@@ -2766,16 +2877,39 @@ function updateQuranTopBar(pageNum, activeVerseInfo = null) {
   const manzilEl = document.getElementById('topBarManzilText');
   if (manzilEl) manzilEl.textContent = `المنزل ${toArabicDigits(manzilNum)}`;
 
+  // حساب الركوعات الدقيق الثابت من قاعدة البيانات + الصيغة الرياضية لركوعات الجلسة
+  const rukuInfo = getRukooInfoForVerse(suraId, ayaNum);
+  if (state.quran.sessionStartTotalRukoo === null) {
+    state.quran.sessionStartTotalRukoo = rukuInfo.totalRuku;
+  } else if (isManualJump) {
+    state.quran.sessionStartTotalRukoo = rukuInfo.totalRuku - (state.quran.sessionRukoo || 0);
+  }
+  const sessionRukoo = Math.max(0, rukuInfo.totalRuku - state.quran.sessionStartTotalRukoo);
+  state.quran.suraRukoo = rukuInfo.suraRuku;
+  state.quran.totalRukoo = rukuInfo.totalRuku;
+  state.quran.sessionRukoo = sessionRukoo;
+
   const suraRukooEl = document.getElementById('tvSuraRukoo');
-  if (suraRukooEl) suraRukooEl.textContent = `ع سورة ${suraId}`;
+  if (suraRukooEl) suraRukooEl.textContent = `ع سورة ${rukuInfo.suraRuku}`;
+
+  const sessionRukooEl = document.getElementById('tvSessionRukoo');
+  if (sessionRukooEl) sessionRukooEl.textContent = `ع جلسة ${sessionRukoo}`;
+
+  const totalRukooEl = document.getElementById('tvTotalRukoo');
+  if (totalRukooEl) {
+    totalRukooEl.textContent = `ع كلي ${rukuInfo.totalRuku}`;
+    totalRukooEl.title = state.quran.rukuMode === 'sh'
+      ? 'ختمة 30 يوماً (558 ركوعاً) — انقر للتبديل إلى ختمة 29'
+      : 'ختمة 29 يوماً (540 ركوعاً) — انقر للتبديل إلى ختمة 30';
+  }
 
   const pageEl = document.getElementById('topBarPageText');
   if (pageEl) pageEl.textContent = `صـ ${toArabicDigits(pageNum)}`;
 
-  // Rukoo Progress Bar (percentage of Quran read)
+  // Rukoo Progress Bar (exact ratio of current total ruku out of 540 / 558)
   const bar = document.getElementById('rukooProgressBar');
   if (bar) {
-    const pct = ((pageNum / 604) * 100).toFixed(1);
+    const pct = ((rukuInfo.totalRuku / rukuInfo.maxTotal) * 100).toFixed(1);
     bar.style.width = `${pct}%`;
   }
 }
@@ -2855,7 +2989,7 @@ function jumpToQuranPage(pageNum, verseAyaNum = null, isSmooth = false, targetSu
       const aya = targetAyahData ? targetAyahData.aya : (verseAyaNum || 1);
       const suraId = targetAyahData ? targetAyahData.sura : (targetSuraId || 1);
 
-      updateQuranTopBar(p, { aya, sura: suraId, sura_name: suraName });
+      updateQuranTopBar(p, { aya, sura: suraId, sura_name: suraName }, true);
       saveQuranProgress(p, suraName, aya, true);
       updateBookmarkVisualRibbon(p, aya);
 
@@ -2867,11 +3001,33 @@ function jumpToQuranPage(pageNum, verseAyaNum = null, isSmooth = false, targetSu
   });
 }
 
-// Session Timer (tvSessionTimer)
+// Session Timer (tvSessionTimer) & Ruku Mode Toggle
 function setupQuranSessionTimer() {
   const timerEl = document.getElementById('tvSessionTimer');
-  const sessionRukooEl = document.getElementById('tvSessionRukoo');
   const totalRukooEl = document.getElementById('tvTotalRukoo');
+
+  if (totalRukooEl && !totalRukooEl.dataset.rukuToggleBound) {
+    totalRukooEl.dataset.rukuToggleBound = 'true';
+    totalRukooEl.style.cursor = 'pointer';
+    totalRukooEl.addEventListener('click', () => {
+      state.quran.rukuMode = state.quran.rukuMode === 'sh' ? 'ar' : 'sh';
+      localStorage.setItem('sb_quran_ruku_mode', state.quran.rukuMode);
+      // Re-render already rendered page blocks so ۞(ع)۞ markers match selected mode
+      document.querySelectorAll('[id^="page-block-"]').forEach((el) => {
+        if (el.dataset.rendered === 'true') {
+          const pNum = parseInt(el.getAttribute('data-page'), 10);
+          el.dataset.rendered = 'false';
+          el.innerHTML = '';
+          if (pNum) renderPageBlockContent(el, pNum);
+        }
+      });
+      updateQuranTopBar(state.quran.currentPageNum, {
+        aya: state.quran.currentVerseNum || 1,
+        sura: state.quran.currentSurahId || 1,
+        sura_name: document.getElementById('topBarSuraText')?.textContent?.replace(/^سورة\s+|\s*\(.*\)$/g, '') || ''
+      }, true);
+    });
+  }
 
   if (state.quran.sessionTimerInterval) {
     clearInterval(state.quran.sessionTimerInterval);
@@ -2886,10 +3042,6 @@ function setupQuranSessionTimer() {
 
     const formatted = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
     if (timerEl) timerEl.textContent = formatted;
-
-    // Track approximate session rukoo
-    if (sessionRukooEl) sessionRukooEl.textContent = `ع جلسة ${Math.floor(state.quran.currentPageNum / 2)}`;
-    if (totalRukooEl) totalRukooEl.textContent = `ع كلي ${Math.floor(state.quran.currentPageNum / 2)}`;
   }, 1000);
 }
 
@@ -3752,6 +3904,34 @@ function setupFontSettingsDialog() {
   document.querySelectorAll('.theme-choice-btn').forEach(b => {
     b.classList.toggle('active', b.getAttribute('data-theme') === curTheme);
   });
+
+  // منع وضع الاستعداد أثناء قراءة القرآن (إبقاء الشاشة مضاءة عبر powerSaveBlocker)
+  const btnKeepAwake = document.getElementById('btnToggleKeepScreenAwake');
+  function updateKeepAwakeButtonUI() {
+    const enabled = localStorage.getItem('sb_keep_screen_awake') !== 'false';
+    if (btnKeepAwake) {
+      btnKeepAwake.classList.toggle('active', enabled);
+      btnKeepAwake.textContent = enabled ? 'مفعّل ✓' : 'متوقف';
+    }
+    syncKeepScreenAwakeState();
+  }
+  if (btnKeepAwake && !btnKeepAwake.dataset.bound) {
+    btnKeepAwake.dataset.bound = 'true';
+    btnKeepAwake.addEventListener('click', () => {
+      const currentlyEnabled = localStorage.getItem('sb_keep_screen_awake') !== 'false';
+      localStorage.setItem('sb_keep_screen_awake', currentlyEnabled ? 'false' : 'true');
+      updateKeepAwakeButtonUI();
+    });
+  }
+  updateKeepAwakeButtonUI();
+}
+
+function syncKeepScreenAwakeState() {
+  const enabled = localStorage.getItem('sb_keep_screen_awake') !== 'false';
+  const shouldKeepAwake = enabled && state.activeTab === 'quran';
+  if (window.electronAPI && typeof window.electronAPI.setKeepScreenAwake === 'function') {
+    window.electronAPI.setKeepScreenAwake(shouldKeepAwake);
+  }
 }
 
 // Refresh Inline Translations Across Rendered Pages
@@ -4902,10 +5082,14 @@ function getEffectiveMorningEveningMode() {
 function adjustZikrTextForTime(text, isMorning) {
   if (!text) return '';
   let adjusted = String(text);
+  // الذكر السادس: معالجة خاصة دقيقة لمنع تكرار "بك أصبحنا" أو "بك أمسينا"
+  if (adjusted.includes('بِكَ أَصْبَحْنَا') || adjusted.includes('بِكَ أَمْسَيْنَا') ||
+      adjusted.includes('بك أصبحنا') || adjusted.includes('بك أمسينا')) {
+    return isMorning
+      ? 'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ.'
+      : 'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ.';
+  }
   if (isMorning) {
-    if (adjusted.includes('اللَّهُمَّ بِكَ أَمْسَيْنَا')) {
-      return 'اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ.';
-    }
     adjusted = adjusted.replace(/أَمْسَيْتُ/g, 'أَصْبَحْتُ');
     adjusted = adjusted.replace(/أَمْسَيْنَا/g, 'أَصْبَحْنَا');
     adjusted = adjusted.replace(/وَأَمْسَى/g, 'وَأَصْبَحَ');
@@ -4913,16 +5097,13 @@ function adjustZikrTextForTime(text, isMorning) {
     adjusted = adjusted.replace(/أمسيت/g, 'أصبحت');
     adjusted = adjusted.replace(/أمسينا/g, 'أصبحنا');
     adjusted = adjusted.replace(/أمسى/g, 'أصبح');
-    adjusted = adjusted.replace(/اللَّيْلَةِ/g, 'الْيَوْمِ');
     adjusted = adjusted.replace(/هَذِهِ اللَّيْلَةِ/g, 'هَذَا الْيَوْمِ');
+    adjusted = adjusted.replace(/اللَّيْلَةِ/g, 'الْيَوْمِ');
     adjusted = adjusted.replace(/هذه الليلة/g, 'هذا اليوم');
     adjusted = adjusted.replace(/ليلتنا/g, 'يومنا');
     adjusted = adjusted.replace(/امسى/g, 'اصبح');
     adjusted = adjusted.replace(/فَتْحَهَا، وَنَصْرَهَا، وَنُورَهَا، وَبَرَكَتَهَا، وَهُدَاهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِيهَا وَشَرِّ مَا بَعْدَهَا/g, 'فَتْحَهُ، وَنَصْرَهُ، وَنُورَهُ، وَبَرَكَتَهُ، وَهُدَاهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِيهِ وَشَرِّ مَا بَعْدَهُ');
   } else {
-    if (adjusted.includes('اللَّهُمَّ بِكَ أَصْبَحْنَا')) {
-      return 'اللَّهُمَّ بِكَ أَمْسَيْنَا، وَبِكَ أَصْبَحْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ الْمَصِيرُ.';
-    }
     adjusted = adjusted.replace(/أَصْبَحْتُ/g, 'أَمْسَيْتُ');
     adjusted = adjusted.replace(/أَصْبَحْنَا/g, 'أَمْسَيْنَا');
     adjusted = adjusted.replace(/وَأَصْبَحَ/g, 'وَأَمْسَى');
@@ -4930,8 +5111,8 @@ function adjustZikrTextForTime(text, isMorning) {
     adjusted = adjusted.replace(/أصبحت/g, 'أمسيت');
     adjusted = adjusted.replace(/أصبحنا/g, 'أمسينا');
     adjusted = adjusted.replace(/أصبح/g, 'أمسى');
-    adjusted = adjusted.replace(/الْيَوْمِ/g, 'اللَّيْلَةِ');
     adjusted = adjusted.replace(/هَذَا الْيَوْمِ/g, 'هَذِهِ اللَّيْلَةِ');
+    adjusted = adjusted.replace(/الْيَوْمِ/g, 'اللَّيْلَةِ');
     adjusted = adjusted.replace(/هذا اليوم/g, 'هذه الليلة');
     adjusted = adjusted.replace(/يومنا/g, 'ليلتنا');
     adjusted = adjusted.replace(/اصبح/g, 'امسى');
@@ -5203,6 +5384,7 @@ function setupAzkarControls() {
 
   if (btnResetCounters) {
     btnResetCounters.addEventListener('click', () => {
+      if (!window.confirm('هل تريد تصفير جميع عدادات الأذكار لليوم؟')) return;
       azkarState.progress = {};
       try {
         localStorage.removeItem('sb_azkar_progress_v2');
@@ -5842,6 +6024,244 @@ const hadithState = {
   isRestoringProgress: false // Lock to prevent feed scroll listener from overwriting restored progress
 };
 
+// Royal Leather Spine Themes for the 17 Books (matching Android HadithBook.kt & HadithBookshelfAdapter.kt)
+const HADITH_BOOK_SPINE_THEMES = {
+  1:  { spineBg: '#163E31', spineAccent: '#FFD700', shortBadge: 'الصحيحان' },          // صحيح البخاري
+  2:  { spineBg: '#2D4739', spineAccent: '#F3E5AB', shortBadge: 'الصحيحان' },          // صحيح مسلم
+  3:  { spineBg: '#1D4E4A', spineAccent: '#E6C280', shortBadge: 'السنن الأربعة' },     // سنن النسائي
+  4:  { spineBg: '#543824', spineAccent: '#F0D58C', shortBadge: 'السنن الأربعة' },     // سنن أبي داود
+  5:  { spineBg: '#2C3E50', spineAccent: '#E5C158', shortBadge: 'السنن الأربعة' },     // جامع الترمذي
+  6:  { spineBg: '#3E2723', spineAccent: '#D4AF37', shortBadge: 'السنن الأربعة' },     // سنن ابن ماجه
+  7:  { spineBg: '#1A3C40', spineAccent: '#F5DEB3', shortBadge: 'المسانيد والموطأ' },  // موطأ مالك
+  8:  { spineBg: '#4A2E1B', spineAccent: '#FFD700', shortBadge: 'المسانيد والموطأ' },  // مسند أحمد
+  9:  { spineBg: '#5D4037', spineAccent: '#E6C280', shortBadge: 'المسانيد والموطأ' },  // سنن الدارمي
+  10: { spineBg: '#24553A', spineAccent: '#FFD700', shortBadge: 'الجوامع والآداب' },   // رياض الصالحين
+  11: { spineBg: '#283747', spineAccent: '#E5C158', shortBadge: 'الجوامع والآداب' },   // الأدب المفرد
+  12: { spineBg: '#4E1A24', spineAccent: '#FFD700', shortBadge: 'الجوامع والآداب' },   // الشمائل المحمدية
+  13: { spineBg: '#1E3A5F', spineAccent: '#F0D58C', shortBadge: 'الجوامع والآداب' },   // بلوغ المرام
+  14: { spineBg: '#21463E', spineAccent: '#F3E5AB', shortBadge: 'الجوامع والآداب' },   // حصن المسلم
+  15: { spineBg: '#1B4D3E', spineAccent: '#D4AF37', shortBadge: 'الأربعينيات' },       // الأربعون النووية
+  16: { spineBg: '#5A1F27', spineAccent: '#E5C158', shortBadge: 'الأربعينيات' },       // الأحاديث القدسية
+  17: { spineBg: '#4A2545', spineAccent: '#E6C280', shortBadge: 'الأربعينيات' }        // الأربعون للدهلوي
+};
+
+function getBookSpineTheme(bookId) {
+  return HADITH_BOOK_SPINE_THEMES[bookId] || HADITH_BOOK_SPINE_THEMES[1];
+}
+
+// Centralized Persistence: Save Book Choice & Stopping Hadith Progress
+function saveHadithReadingProgress(bookId, hadithNum, explicitIndex = null) {
+  if (!bookId || !hadithNum) return;
+  const book = hadithState.books.find(b => b.id === Number(bookId)) || hadithState.currentBook;
+  if (!book) return;
+
+  const totalCount = Math.max(1, book.count || (hadithState.currentBookData ? hadithState.currentBookData.length : 1));
+  let idxInBook = explicitIndex;
+  if (idxInBook === null && hadithState.currentBook && hadithState.currentBook.id === Number(bookId) && hadithState.currentBookData.length > 0) {
+    const foundIdx = hadithState.currentBookData.findIndex(h => h.num === Number(hadithNum));
+    if (foundIdx >= 0) idxInBook = foundIdx + 1;
+  }
+  if (!idxInBook || idxInBook < 1) {
+    idxInBook = Math.min(totalCount, Math.max(1, Number(hadithNum)));
+  }
+
+  const percent = Math.min(100, Math.max(1, Math.round((idxInBook / totalCount) * 100)));
+
+  try {
+    const payload = {
+      bookId: book.id,
+      bookTitle: book.title,
+      hadithNum: Number(hadithNum),
+      indexInBook: idxInBook,
+      totalCount: totalCount,
+      percent: percent,
+      timestamp: Date.now()
+    };
+    localStorage.setItem(`sb_book_progress_${book.id}`, JSON.stringify(payload));
+    localStorage.setItem('sb_hadith_last_book_id', String(book.id));
+    localStorage.setItem('sb_hadith_last_book_title', book.title);
+    localStorage.setItem('sb_hadith_last_num', String(hadithNum));
+    localStorage.setItem('sb_hadith_last_total', String(totalCount));
+    localStorage.setItem('sb_hadith_last_percent', String(percent));
+  } catch (_) {}
+
+  updateReadingLiveProgressPill(hadithNum, percent, totalCount);
+  updateHadithContinueHeroCard();
+  updateHomeHadithLibraryCard();
+}
+
+function updateReadingLiveProgressPill(hadithNum, percent = null, totalCount = null) {
+  const pill = document.getElementById('readingLiveProgressPill');
+  const textEl = document.getElementById('readingLiveProgressText');
+  if (!pill || !textEl || !hadithState.currentBook) return;
+
+  const total = totalCount || hadithState.currentBook.count || 1;
+  const pct = percent !== null ? percent : Math.min(100, Math.max(1, Math.round((Number(hadithNum) / total) * 100)));
+  textEl.textContent = `موضع التوقف: حديث ${Number(hadithNum).toLocaleString('ar-SA')} • ${pct.toLocaleString('ar-SA')}٪`;
+}
+
+// Update Home Screen Card ("مكتبة الأحاديث النبوية") & Experimental Bead with Live Stopping Point
+function updateHomeHadithLibraryCard() {
+  const resumeWrap = document.getElementById('homeHadithResumeWrap');
+  const resumeLabel = document.getElementById('tvHomeHadithResume');
+  const resumeBar = document.getElementById('pbHomeHadithResume');
+  const subtitleEl = document.getElementById('tvCardHadithSubtitle');
+  const expBadge = document.getElementById('tvExpHadithResume');
+
+  try {
+    const lastBookId = parseInt(localStorage.getItem('sb_hadith_last_book_id') || '0', 10);
+    const lastTitle = localStorage.getItem('sb_hadith_last_book_title') || '';
+    const lastNum = parseInt(localStorage.getItem('sb_hadith_last_num') || '0', 10);
+    const lastTotal = parseInt(localStorage.getItem('sb_hadith_last_total') || '0', 10);
+    const lastPct = parseInt(localStorage.getItem('sb_hadith_last_percent') || '0', 10);
+
+    if (lastBookId > 0 && lastTitle && lastNum > 0) {
+      const pct = Math.min(100, Math.max(2, lastPct || Math.round((lastNum / Math.max(1, lastTotal)) * 100)));
+      if (resumeWrap) resumeWrap.style.display = 'flex';
+      if (resumeBar) resumeBar.style.width = `${pct}%`;
+      if (resumeLabel) resumeLabel.style.display = 'none';
+      if (subtitleEl) {
+        subtitleEl.textContent = `🔖 متابعة: ${lastTitle} • الحديث ${lastNum.toLocaleString('ar-SA')} (${pct.toLocaleString('ar-SA')}٪)`;
+      }
+      if (expBadge) {
+        expBadge.textContent = `حديث ${lastNum.toLocaleString('ar-SA')}`;
+      }
+    } else {
+      if (resumeWrap) resumeWrap.style.display = 'none';
+      if (subtitleEl) {
+        subtitleEl.textContent = 'رف الكتب الشامل • الصحيحان والسنن والأربعينيات';
+      }
+      if (expBadge) {
+        expBadge.textContent = '١٧ كتاباً';
+      }
+    }
+  } catch (_) {}
+}
+
+// Update the "Continue Reading from Stopping Point" Hero Banner above the Bookshelf
+function updateHadithContinueHeroCard() {
+  const heroCard = document.getElementById('hadithContinueHeroCard');
+  if (!heroCard) return;
+
+  // Hide hero card if reading stage or global search stage is open, or if in Favorites tab
+  const readingStage = document.getElementById('hadithReadingStage');
+  const globalStage = document.getElementById('hadithGlobalSearchStage');
+  const isReadingOrGlobal = (readingStage && readingStage.style.display !== 'none') ||
+                            (globalStage && globalStage.style.display !== 'none') ||
+                            hadithState.activeCategory === '⭐ المفضلة';
+
+  if (isReadingOrGlobal) {
+    heroCard.style.display = 'none';
+    return;
+  }
+
+  try {
+    const lastBookId = parseInt(localStorage.getItem('sb_hadith_last_book_id') || '0', 10);
+    const lastNum = parseInt(localStorage.getItem('sb_hadith_last_num') || '0', 10);
+    if (!lastBookId || !lastNum) {
+      heroCard.style.display = 'none';
+      return;
+    }
+
+    const book = hadithState.books.find(b => b.id === lastBookId);
+    const lastTitle = (book ? book.title : localStorage.getItem('sb_hadith_last_book_title')) || '';
+    const lastTotal = (book ? book.count : parseInt(localStorage.getItem('sb_hadith_last_total') || '1', 10)) || 1;
+    const lastPct = parseInt(localStorage.getItem('sb_hadith_last_percent') || '0', 10) || Math.min(100, Math.max(1, Math.round((lastNum / lastTotal) * 100)));
+
+    if (!lastTitle) {
+      heroCard.style.display = 'none';
+      return;
+    }
+
+    const theme = getBookSpineTheme(lastBookId);
+    const coverEl = document.getElementById('continueHeroBookCover');
+    const iconEl = document.getElementById('continueHeroBookIcon');
+    const titleEl = document.getElementById('continueHeroBookTitle');
+    const metaEl = document.getElementById('continueHeroStopMeta');
+    const pctEl = document.getElementById('continueHeroPercent');
+    const fillEl = document.getElementById('continueHeroProgressFill');
+    const btnContinue = document.getElementById('btnContinueReadingNow');
+
+    if (coverEl) {
+      coverEl.style.background = `linear-gradient(145deg, ${theme.spineBg}, #0F172A)`;
+      coverEl.style.borderColor = theme.spineAccent;
+    }
+    if (iconEl) iconEl.textContent = (book && book.icon) ? book.icon : '📖';
+    if (titleEl) titleEl.textContent = `${lastTitle} ${book && book.author ? `• ${book.author}` : ''}`;
+    if (metaEl) metaEl.textContent = `توقفت عند الحديث رقم (${lastNum.toLocaleString('ar-SA')}) من أصل ${lastTotal.toLocaleString('ar-SA')} حديثاً شريفاً`;
+    if (pctEl) pctEl.textContent = `${lastPct.toLocaleString('ar-SA')}٪ مكتمل`;
+    if (fillEl) fillEl.style.width = `${Math.max(2, lastPct)}%`;
+
+    if (btnContinue) {
+      btnContinue.onclick = (e) => {
+        e.stopPropagation();
+        openHadithBook(lastBookId, lastNum);
+      };
+    }
+    heroCard.onclick = () => {
+      openHadithBook(lastBookId, lastNum);
+    };
+
+    heroCard.style.display = 'flex';
+  } catch (_) {
+    heroCard.style.display = 'none';
+  }
+}
+
+// Flush current reading position immediately when user leaves tab or closes book
+function flushHadithReadingPositionNow() {
+  if (hadithState.isRestoringProgress || !hadithState.currentBook) return;
+  const readingStage = document.getElementById('hadithReadingStage');
+  if (!readingStage || readingStage.style.display === 'none') return;
+
+  const panel = document.getElementById('panel-hadith');
+  const feed = document.getElementById('hadithCardsFeed');
+  if (!feed) return;
+
+  const cards = feed.querySelectorAll('.hadith-jewel-card');
+  if (!cards.length) return;
+
+  const viewportTop = panel ? panel.getBoundingClientRect().top : 0;
+  const readingLine = viewportTop + 170;
+
+  let detectedNum = null;
+  for (const c of cards) {
+    const cr = c.getBoundingClientRect();
+    if (cr.bottom > readingLine) {
+      const hNum = parseInt(c.id.replace('hadith-card-', ''), 10);
+      if (hNum && hNum > 0) {
+        detectedNum = hNum;
+        break;
+      }
+    }
+  }
+
+  if (detectedNum) {
+    saveHadithReadingProgress(hadithState.currentBook.id, detectedNum);
+  }
+}
+
+// Handle Hadith Tab Activation: Auto-Resume Last Open Book or Refresh Shelf Hero
+function handleHadithTabActivated() {
+  updateHomeHadithLibraryCard();
+  const wasReading = localStorage.getItem('sb_hadith_was_reading') === 'true';
+  const lastBookId = parseInt(localStorage.getItem('sb_hadith_last_book_id') || '0', 10);
+  const lastNum = parseInt(localStorage.getItem('sb_hadith_last_num') || '0', 10);
+
+  if (wasReading && lastBookId > 0 && hadithState.books.length > 0) {
+    // If the book is already open in memory, just ensure Reading Stage is visible and scrolled to stopping point
+    const readingStage = document.getElementById('hadithReadingStage');
+    if (hadithState.currentBook && hadithState.currentBook.id === lastBookId && readingStage && readingStage.style.display !== 'none') {
+      updateReadingLiveProgressPill(lastNum || 1);
+      return;
+    }
+    openHadithBook(lastBookId, lastNum > 0 ? lastNum : null);
+  } else {
+    updateHadithContinueHeroCard();
+    renderHadithShelf();
+  }
+}
+
 // Helper: Show notification toast
 function showHadithToast(msg, icon = '📖') {
   if (typeof showAzkarToast === 'function') {
@@ -5883,7 +6303,14 @@ async function loadHadithData() {
 
     setupHadithCategoryPills();
     setupHadithControls();
+    updateHomeHadithLibraryCard();
     renderHadithShelf();
+    updateHadithContinueHeroCard();
+
+    // Save reading progress before window unload / app exit
+    window.addEventListener('beforeunload', () => {
+      flushHadithReadingPositionNow();
+    });
 
     // Preload global search index lazily in background after 1.5 seconds
     setTimeout(() => {
@@ -6121,46 +6548,43 @@ function setupHadithControls() {
     }
   }
 
-  // Scroll listener on hadithCardsFeed for seamless infinite scroll and reading progress tracking
+  // Scroll listener on #panel-hadith (the actual scrollable container) & #hadithCardsFeed
+  // for seamless infinite scroll and automatic stopping-point persistence
+  const panelHadith = document.getElementById('panel-hadith');
   const feed = document.getElementById('hadithCardsFeed');
+  let hadithScrollSaveTimer = null;
+
+  function onHadithScroll(scrollContainer) {
+    const readingStage = document.getElementById('hadithReadingStage');
+    if (!readingStage || readingStage.style.display === 'none') return;
+
+    if (scrollContainer.scrollTop + scrollContainer.clientHeight >= scrollContainer.scrollHeight - 420) {
+      appendMoreHadiths();
+    }
+
+    if (hadithState.isRestoringProgress || !hadithState.currentBook) return;
+
+    clearTimeout(hadithScrollSaveTimer);
+    hadithScrollSaveTimer = setTimeout(() => {
+      flushHadithReadingPositionNow();
+    }, 280);
+  }
+
+  if (panelHadith) {
+    panelHadith.addEventListener('scroll', () => onHadithScroll(panelHadith), { passive: true });
+  }
   if (feed) {
-    let hadithScrollSaveTimer = null;
-    feed.addEventListener('scroll', () => {
-      if (feed.scrollTop + feed.clientHeight >= feed.scrollHeight - 300) {
-        appendMoreHadiths();
-      }
-
-      if (hadithState.isRestoringProgress || !hadithState.currentBook) return;
-
-      clearTimeout(hadithScrollSaveTimer);
-      hadithScrollSaveTimer = setTimeout(() => {
-        if (hadithState.isRestoringProgress || !hadithState.currentBook) return;
-        const cards = feed.querySelectorAll('.hadith-jewel-card');
-        const feedRect = feed.getBoundingClientRect();
-        const readingLine = feedRect.top + 80;
-
-        for (const c of cards) {
-          const cr = c.getBoundingClientRect();
-          if (cr.top <= readingLine && cr.bottom > readingLine) {
-            const hNum = parseInt(c.id.replace('hadith-card-', ''), 10);
-            if (hNum && hNum > 0) {
-              try {
-                localStorage.setItem(`sb_book_progress_${hadithState.currentBook.id}`, JSON.stringify({
-                  hadithNum: hNum,
-                  timestamp: Date.now()
-                }));
-              } catch (_) {}
-            }
-            break;
-          }
-        }
-      }, 350);
-    }, { passive: true });
+    feed.addEventListener('scroll', () => onHadithScroll(feed), { passive: true });
   }
 }
 
 // 4. View Transitions (Shelf vs Reading vs Global Search)
 function showHadithShelfStage() {
+  flushHadithReadingPositionNow();
+  try {
+    localStorage.setItem('sb_hadith_was_reading', 'false');
+  } catch (_) {}
+
   const shelf = document.getElementById('hadithShelfGrid');
   const reading = document.getElementById('hadithReadingStage');
   const global = document.getElementById('hadithGlobalSearchStage');
@@ -6179,18 +6603,25 @@ function showHadithShelfStage() {
   const stats = document.getElementById('hadithStatsLabel');
   if (stats) stats.textContent = '١٧ كتاباً • ٥٠,٨٨٤ حديثاً شريفاً';
 
-  // Automatically refresh shelf badges with latest saved reading progress
+  // Refresh Continue Reading Hero Card & Bookshelf Progress Badges
+  updateHadithContinueHeroCard();
   renderHadithShelf();
 }
 
 function showHadithReadingStage() {
+  try {
+    localStorage.setItem('sb_hadith_was_reading', 'true');
+  } catch (_) {}
+
   const shelf = document.getElementById('hadithShelfGrid');
   const reading = document.getElementById('hadithReadingStage');
   const global = document.getElementById('hadithGlobalSearchStage');
+  const heroCard = document.getElementById('hadithContinueHeroCard');
   const crumbSep = document.getElementById('crumbSep');
   const crumbBook = document.getElementById('crumbBookTitle');
 
   if (shelf) shelf.style.display = 'none';
+  if (heroCard) heroCard.style.display = 'none';
   if (reading) reading.style.display = 'block';
   if (global) global.style.display = 'none';
 
@@ -6205,10 +6636,12 @@ function showHadithGlobalSearchStage() {
   const shelf = document.getElementById('hadithShelfGrid');
   const reading = document.getElementById('hadithReadingStage');
   const global = document.getElementById('hadithGlobalSearchStage');
+  const heroCard = document.getElementById('hadithContinueHeroCard');
   const crumbSep = document.getElementById('crumbSep');
   const crumbBook = document.getElementById('crumbBookTitle');
 
   if (shelf) shelf.style.display = 'none';
+  if (heroCard) heroCard.style.display = 'none';
   if (reading) reading.style.display = 'none';
   if (global) global.style.display = 'block';
 
@@ -6219,11 +6652,13 @@ function showHadithGlobalSearchStage() {
   }
 }
 
-// 5. Render Books Shelf
+// 5. Render Books Shelf (3D Wooden Bookshelf & Leather Volumes)
 function renderHadithShelf() {
   const shelf = document.getElementById('hadithShelfGrid');
   if (!shelf) return;
   shelf.innerHTML = '';
+
+  updateHadithContinueHeroCard();
 
   // If "Favorites" category is selected
   if (hadithState.activeCategory === '⭐ المفضلة') {
@@ -6262,66 +6697,147 @@ function renderHadithShelf() {
     return;
   }
 
-  filteredBooks.forEach(book => {
-    const card = document.createElement('div');
-    card.className = 'hadith-book-card';
-    card.setAttribute('data-book-id', book.id);
+  const lastActiveBookId = parseInt(localStorage.getItem('sb_hadith_last_book_id') || '0', 10);
 
-    const chapterCount = book.chapters ? book.chapters.length : 0;
+  filteredBooks.forEach((book, idx) => {
+    const theme = getBookSpineTheme(book.id);
+    const isLastActive = book.id === lastActiveBookId;
+
+    const slot = document.createElement('div');
+    slot.className = 'android-shelf-book-slot';
+    slot.setAttribute('data-book-id', book.id);
+
     const countFmt = book.count.toLocaleString('ar-SA');
-    const chFmt = chapterCount.toLocaleString('ar-SA');
+    const volumeIndexAr = (idx + 1).toLocaleString('ar-SA');
+    const shortBadgeText = theme.shortBadge || book.category || 'كتب السنة';
 
-    let savedBadgeHtml = '';
+    let savedNum = 0;
+    let savedPct = 0;
     try {
       const savedRaw = localStorage.getItem(`sb_book_progress_${book.id}`);
       if (savedRaw) {
         const saved = JSON.parse(savedRaw);
         if (saved && saved.hadithNum) {
-          savedBadgeHtml = `
-            <div class="book-progress-saved-badge" style="display: inline-flex; align-items: center; gap: 4px; font-size: 11px; padding: 2px 8px; border-radius: 12px; background: rgba(16,185,129,0.15); color: var(--emerald-primary); border: 1px solid rgba(16,185,129,0.3); font-weight: bold; margin-bottom: 6px;">
-              <span>🔖</span>
-              <span>موضع القراءة: حديث (${saved.hadithNum.toLocaleString('ar-SA')})</span>
-            </div>
-          `;
+          savedNum = Number(saved.hadithNum);
+          savedPct = saved.percent || Math.min(100, Math.max(1, Math.round((savedNum / Math.max(1, book.count)) * 100)));
         }
       }
     } catch (_) {}
 
-    card.innerHTML = `
-      <div class="book-card-gilded-spine">
-        <span class="spine-dot">۞</span>
-      </div>
-      <div class="book-card-content">
-        <div class="book-card-header">
-          <div class="book-icon-badge">${book.icon || '📖'}</div>
-          <div class="book-category-tag">${book.category}</div>
-          <div class="book-count-badge">${countFmt} حَدِيثاً</div>
-        </div>
+    const hasProgress = savedNum > 0;
+    const strokeColor = isLastActive ? '#FFD700' : theme.spineAccent;
+    const strokeWidth = isLastActive ? '2px' : '1.5px';
 
-        <h3 class="book-title-ar">${book.title}</h3>
-        <div class="book-title-en">${book.title_en || ''}</div>
-        <div class="book-author">${book.author}</div>
-        ${savedBadgeHtml}
-        <p class="book-desc">${book.description || ''}</p>
+    let bookmarkRibbonHtml = '';
+    if (hasProgress) {
+      if (isLastActive) {
+        bookmarkRibbonHtml = `<span class="android-shelf-bookmark-flag active-flag">🔖 آخر قراءة</span>`;
+      } else {
+        bookmarkRibbonHtml = `<span class="android-shelf-bookmark-flag saved-flag">🔖 محفوظ</span>`;
+      }
+    }
 
-        <div class="book-card-footer">
-          <div class="book-chapters-chip">
-            <span>📑</span>
-            <span>${chapterCount > 1 ? `${chFmt} باباً` : 'كتاب جامع'}</span>
+    const pctHtml = hasProgress
+      ? `<span class="android-shelf-progress-pct" style="color: ${savedPct >= 95 ? '#FFD700' : '#A7F3D0'};">${savedPct.toLocaleString('ar-SA')}٪</span>`
+      : '';
+
+    const progressTrackHtml = hasProgress
+      ? `<div class="android-shelf-progress-bar-track">
+           <div class="android-shelf-progress-bar-fill" style="width: ${Math.max(4, savedPct)}%; background: ${isLastActive ? '#FFD700' : '#4ADE80'};"></div>
+         </div>`
+      : '';
+
+    const actionStatusText = hasProgress
+      ? `🔖 أكمل من الحديث ${savedNum.toLocaleString('ar-SA')}`
+      : '📖 افتح الكتاب للقراءة';
+    const actionStatusColor = hasProgress ? '#FFE082' : '#FFFFFF';
+
+    slot.innerHTML = `
+      <div class="android-book-volume-frame">
+        <!-- 3D Book Drop Shadow behind cover -->
+        <div class="android-book-3d-shadow"></div>
+
+        <!-- Main Leather Book Cover (cardBookVolume) -->
+        <div class="android-book-leather-cover ${isLastActive ? 'is-last-active-volume' : ''}"
+             style="background-color: ${theme.spineBg}; border: ${strokeWidth} solid ${strokeColor};">
+
+          <!-- Right Leather Spine Strip (14px wide with 3 gold bands + vertical thread) -->
+          <div class="android-book-spine-strip">
+            <span class="android-spine-gold-band" style="background-color: ${theme.spineAccent}; margin-top: 18px;"></span>
+            <span class="android-spine-gold-band" style="background-color: ${theme.spineAccent}; margin-top: 8px;"></span>
+            <span class="android-spine-vertical-thread"></span>
+            <span class="android-spine-gold-band" style="background-color: ${theme.spineAccent}; margin-bottom: 18px;"></span>
           </div>
-          <button class="btn-open-hadith-book">
-            <span>${savedBadgeHtml ? 'متابعة القراءة' : 'تصفح وقراءة'}</span>
-            <span>←</span>
-          </button>
+
+          <!-- Gold Spine Divider Line -->
+          <div class="android-book-spine-divider"></div>
+
+          <!-- Book Cover Content Area -->
+          <div class="android-book-cover-body">
+            <!-- Inner Decorative Gold Engraved Frame -->
+            <div class="android-book-inner-gold-frame">
+
+              <!-- Top Row: Category Pill + Bookmark Ribbon -->
+              <div class="android-book-top-row">
+                <span class="android-shelf-cat-badge">${shortBadgeText}</span>
+                ${bookmarkRibbonHtml}
+              </div>
+
+              <!-- Center Volume Medallion (Ornamental Gold Circle with Arabic Number) -->
+              <div class="android-volume-medallion-wrap">
+                <div class="android-volume-medallion">
+                  <span class="android-volume-number">${volumeIndexAr}</span>
+                </div>
+              </div>
+
+              <!-- Book Title (Centered, Bold Quran Font, White) -->
+              <h3 class="android-shelf-book-title">${book.title}</h3>
+
+              <!-- Author Name (Centered, Cream) -->
+              <div class="android-shelf-book-author">${book.author}</div>
+
+              <!-- Book Description (2 lines, Centered) -->
+              <p class="android-shelf-book-desc">${book.description || ''}</p>
+
+              <!-- Spacer to push bottom section down evenly -->
+              <div class="android-book-flex-spacer"></div>
+
+              <!-- Subtle Gold Divider -->
+              <div class="android-book-gold-divider"></div>
+
+              <!-- Hadith Count + Progress Percentage Row -->
+              <div class="android-book-stats-row">
+                <span class="android-shelf-hadith-count">📚 ${countFmt} حديث</span>
+                ${pctHtml}
+              </div>
+
+              <!-- Progress Bar (shown when started) -->
+              ${progressTrackHtml}
+
+              <!-- Bottom Action / Resume Status Text -->
+              <div class="android-shelf-status-action" style="color: ${actionStatusColor};">
+                ${actionStatusText}
+              </div>
+
+            </div>
+          </div>
         </div>
+      </div>
+
+      <!-- 4-Layer Carved Wooden Bookshelf Ledge directly beneath the book -->
+      <div class="android-wooden-shelf-ledge">
+        <div class="android-shelf-wood-top"></div>
+        <div class="android-shelf-wood-front"></div>
+        <div class="android-shelf-wood-gold-trim"></div>
+        <div class="android-shelf-wood-shadow"></div>
       </div>
     `;
 
-    card.addEventListener('click', () => {
+    slot.addEventListener('click', () => {
       openHadithBook(book.id);
     });
 
-    shelf.appendChild(card);
+    shelf.appendChild(slot);
   });
 }
 
@@ -6359,7 +6875,7 @@ function renderFavoritesShelf(container) {
 
 // 6. Open Book & Fetch Hadiths On Demand
 async function openHadithBook(bookId, targetHadithNum = null) {
-  const book = hadithState.books.find(b => b.id === bookId);
+  const book = hadithState.books.find(b => b.id === Number(bookId));
   if (!book) return;
 
   hadithState.currentBook = book;
@@ -6401,44 +6917,44 @@ async function openHadithBook(bookId, targetHadithNum = null) {
       <div style="text-align: center; padding: 60px 20px;">
         <div class="hadith-loading-spinner" style="width: 44px; height: 44px; border: 3.5px solid rgba(197,160,89,0.3); border-top-color: var(--border-gold); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px;"></div>
         <h4 style="color: var(--text-dark); margin-bottom: 6px;">جاري فتح ${book.title}...</h4>
-        <p style="color: var(--text-muted); font-size: 13px;">تحميل الأحاديث والتحقيقات الشرعية</p>
+        <p style="color: var(--text-muted); font-size: 13px;">تحميل الأحاديث واستعادة موضع قراءتك</p>
       </div>
     `;
   }
 
   try {
-    const res = await fetch(`data/hadiths/book_${bookId}.json`);
+    const res = await fetch(`data/hadiths/book_${book.id}.json`);
     if (!res.ok) throw new Error(`HTTP error ${res.status}`);
     hadithState.currentBookData = await res.json();
 
     applyBookFilters();
     renderHadithFeed();
 
-    // If target hadith was requested (e.g. from global search or jump)
-    if (targetHadithNum) {
-      setTimeout(() => {
-        jumpToHadithNumber(targetHadithNum, false);
-      }, 100);
-    } else {
-      // Check saved progress for this book
-      let restored = false;
+    // Determine stopping Hadith to restore
+    let resumeNum = targetHadithNum ? Number(targetHadithNum) : null;
+    if (!resumeNum) {
       try {
-        const savedRaw = localStorage.getItem(`sb_book_progress_${bookId}`);
+        const savedRaw = localStorage.getItem(`sb_book_progress_${book.id}`);
         if (savedRaw) {
           const saved = JSON.parse(savedRaw);
-          if (saved && saved.hadithNum && saved.hadithNum > 1) {
-            restored = true;
-            setTimeout(() => {
-              jumpToHadithNumber(saved.hadithNum, false);
-              showHadithToast(`تمت استعادة موضع وقوفك الأخير: حديث (${saved.hadithNum.toLocaleString('ar-SA')})`, '🔖');
-            }, 120);
+          if (saved && saved.hadithNum) {
+            resumeNum = Number(saved.hadithNum);
           }
         }
       } catch (_) {}
+    }
 
-      if (!restored && feed) {
-        feed.scrollTop = 0;
-      }
+    if (resumeNum && resumeNum > 1) {
+      saveHadithReadingProgress(book.id, resumeNum);
+      setTimeout(() => {
+        jumpToHadithNumber(resumeNum, false, true);
+      }, 90);
+    } else {
+      const firstNum = hadithState.currentBookData.length > 0 ? hadithState.currentBookData[0].num : 1;
+      saveHadithReadingProgress(book.id, firstNum, 1);
+      const panelHadith = document.getElementById('panel-hadith');
+      if (panelHadith) panelHadith.scrollTop = 0;
+      if (feed) feed.scrollTop = 0;
     }
 
   } catch (e) {
@@ -6449,7 +6965,7 @@ async function openHadithBook(bookId, targetHadithNum = null) {
           <div style="font-size: 34px; margin-bottom: 10px;">⚠️</div>
           <h3 style="color: var(--text-dark); margin-bottom: 6px;">تعذر تحميل أحاديث هذا الكتاب</h3>
           <p style="color: var(--text-muted); font-size: 13px;">يرجى التحقق من اتصالك بالملفات المحلية وإعادة المحاولة.</p>
-          <button class="btn-hadith-scope active" onclick="openHadithBook(${bookId})" style="margin-top: 12px; padding: 8px 20px;">إعادة المحاولة ↺</button>
+          <button class="btn-hadith-scope active" onclick="openHadithBook(${book.id})" style="margin-top: 12px; padding: 8px 20px;">إعادة المحاولة ↺</button>
         </div>
       `;
     }
@@ -6577,20 +7093,20 @@ function appendMoreHadiths() {
   }
 }
 
-// Jump to specific hadith number in current book
-function jumpToHadithNumber(hadithNum, isSmooth = false) {
+// Jump to specific hadith number in current book (scrolls #panel-hadith accurately)
+function jumpToHadithNumber(hadithNum, isSmooth = false, isAutoResume = false) {
   const list = hadithState.currentFilteredData;
-  const targetIndex = list.findIndex(h => h.num === hadithNum);
+  const targetIndex = list.findIndex(h => h.num === Number(hadithNum));
 
   if (targetIndex === -1) {
     // If not in current filtered list, maybe it's in another chapter
-    const inFull = hadithState.currentBookData.find(h => h.num === hadithNum);
+    const inFull = hadithState.currentBookData.find(h => h.num === Number(hadithNum));
     if (inFull) {
       hadithState.activeChapter = 'all';
       const selectCh = document.getElementById('selectHadithChapter');
       if (selectCh) selectCh.value = 'all';
       applyBookFilters();
-      jumpToHadithNumber(hadithNum, isSmooth);
+      jumpToHadithNumber(hadithNum, isSmooth, isAutoResume);
       return;
     }
     showHadithToast(`الحديث رقم (${hadithNum}) غير موجود في هذا الكتاب`, '⚠️');
@@ -6599,7 +7115,7 @@ function jumpToHadithNumber(hadithNum, isSmooth = false) {
 
   // Ensure renderLimit covers the target index
   if (targetIndex >= hadithState.renderLimit) {
-    hadithState.renderLimit = targetIndex + 20;
+    hadithState.renderLimit = targetIndex + 25;
     renderHadithFeed();
   }
 
@@ -6609,32 +7125,33 @@ function jumpToHadithNumber(hadithNum, isSmooth = false) {
   requestAnimationFrame(() => {
     setTimeout(() => {
       const card = document.getElementById(`hadith-card-${hadithNum}`);
-      const feed = document.getElementById('hadithCardsFeed');
-      if (card && feed) {
+      const panelHadith = document.getElementById('panel-hadith');
+      if (card && panelHadith) {
         const cardRect = card.getBoundingClientRect();
-        const feedRect = feed.getBoundingClientRect();
-        const targetTop = feed.scrollTop + (cardRect.top - feedRect.top) - 16;
-        feed.scrollTo({ top: Math.max(0, targetTop), behavior: isSmooth ? 'smooth' : 'auto' });
+        const panelRect = panelHadith.getBoundingClientRect();
+        const targetTop = panelHadith.scrollTop + (cardRect.top - panelRect.top) - 95;
+        panelHadith.scrollTo({ top: Math.max(0, targetTop), behavior: isSmooth ? 'smooth' : 'auto' });
+
         card.classList.add('hadith-card-glow-target');
         setTimeout(() => {
           card.classList.remove('hadith-card-glow-target');
         }, 3200);
-        showHadithToast(`تم الانتقال للحديث رقم (${hadithNum})`, '🎯');
+
+        if (isAutoResume) {
+          showHadithToast(`تمت استعادة موضع توقفك: حديث رقم (${Number(hadithNum).toLocaleString('ar-SA')})`, '🔖');
+        } else {
+          showHadithToast(`تم الانتقال للحديث رقم (${Number(hadithNum).toLocaleString('ar-SA')})`, '🎯');
+        }
 
         if (hadithState.currentBook) {
-          try {
-            localStorage.setItem(`sb_book_progress_${hadithState.currentBook.id}`, JSON.stringify({
-              hadithNum: hadithNum,
-              timestamp: Date.now()
-            }));
-          } catch (_) {}
+          saveHadithReadingProgress(hadithState.currentBook.id, hadithNum, targetIndex + 1);
         }
       }
 
       setTimeout(() => {
         hadithState.isRestoringProgress = false;
-      }, 800);
-    }, 50);
+      }, 750);
+    }, 55);
   });
 }
 
@@ -6667,6 +7184,12 @@ function createHadithCard(item, isGlobalResult = false, isFavoriteCard = false) 
       </div>
 
       <div class="hadith-card-actions">
+        ${!isFavoriteCard ? `
+          <button class="btn-hadith-act btn-bookmark-stop" title="تعيين هذا الحديث كموضع التوقف الحالي">
+            <span>🔖</span>
+            <span>توقف هنا</span>
+          </button>
+        ` : ''}
         <button class="btn-hadith-act btn-fav ${isFav ? 'active' : ''}" title="${isFav ? 'إزالة من المفضلة' : 'إضافة إلى المفضلة'}">
           <span>${isFav ? '★' : '☆'}</span>
           <span>${isFav ? 'المفضلة' : 'حفظ'}</span>
@@ -6742,16 +7265,24 @@ function createHadithCard(item, isGlobalResult = false, isFavoriteCard = false) 
     });
   }
 
+  // Bookmark stopping point button
+  const stopBtn = card.querySelector('.btn-bookmark-stop');
+  if (stopBtn) {
+    stopBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const bId = item.book_id || (hadithState.currentBook ? hadithState.currentBook.id : null);
+      if (bId && item.num) {
+        saveHadithReadingProgress(bId, item.num);
+        showHadithToast(`تم حفظ موضع التوقف عند الحديث رقم (${item.num.toLocaleString('ar-SA')})`, '🔖');
+      }
+    });
+  }
+
   // Record reading progress when clicking on card
   card.addEventListener('click', (e) => {
     if (e.target.closest('.hadith-card-actions') || e.target.closest('.btn-hadith-act') || e.target.closest('.btn-hadith-open-origin')) return;
     if (hadithState.currentBook && item.num) {
-      try {
-        localStorage.setItem(`sb_book_progress_${hadithState.currentBook.id}`, JSON.stringify({
-          hadithNum: item.num,
-          timestamp: Date.now()
-        }));
-      } catch (_) {}
+      saveHadithReadingProgress(hadithState.currentBook.id, item.num);
     }
   });
 

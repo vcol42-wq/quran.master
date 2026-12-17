@@ -5,356 +5,483 @@
     android:layout_height="match_parent"
     android:background="@drawable/bg_widget_prayer">
 
-    <!-- Background Image -->
+    <!-- خلفية المسجد بدرجة شفافية مدروسة لوضوح الجدول -->
     <ImageView
         android:id="@+id/iv_widget_bg_mosque"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="centerCrop"
-        android:alpha="1.0" />
+        android:alpha="0.35" />
 
-    <!-- Dark Overlay for text contrast -->
+    <!-- طبقة تباين داكنة ناعمة -->
     <FrameLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#33000000" />
+        android:background="#66071117" />
 
-    <!-- Main Container -->
+    <!-- الحاوية الرئيسية للودجت -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:orientation="vertical"
-        android:padding="12dp">
+        android:gravity="center_vertical"
+        android:padding="8dp">
 
-        <!-- ======================= -->
-        <!-- LEVEL 3: TOP ROW (INFO) -->
-        <!-- ======================= -->
-        <RelativeLayout
+        <!-- ======================================================= -->
+        <!-- LEVEL 3: صف المعلومات العلوي (جدول من 3 خلايا متناسقة) -->
+        <!-- ======================================================= -->
+        <LinearLayout
             android:id="@+id/layout_widget_info"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:visibility="gone">
+            android:layout_marginBottom="6dp"
+            android:background="@drawable/bg_widget_table_container"
+            android:orientation="horizontal"
+            android:padding="4dp"
+            android:visibility="gone"
+            android:weightSum="3">
 
-            <!-- Next Prayer (Top Left) -->
+            <!-- الخلية 1: الصلاة القادمة + العداد التنازلي (تتدرج نحو الأحمر كلما اقترب الوقت) -->
             <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentStart="true"
+                android:id="@+id/cell_next_prayer"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginEnd="3dp"
+                android:layout_weight="1.05"
+                android:background="@drawable/bg_widget_cell_next_1"
+                android:gravity="center"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:paddingHorizontal="4dp"
+                android:paddingVertical="5dp">
+
                 <TextView
                     android:id="@+id/tv_next_prayer_title_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:text="الصلاة القادمة"
                     android:textColor="#FEF3C7"
-                    android:textSize="12sp"
+                    android:textSize="10sp"
                     android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginHorizontal="6dp"
+                    android:layout_marginVertical="3dp"
+                    android:background="#33FFFFFF" />
+
                 <TextView
                     android:id="@+id/tv_next_prayer_name_info"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:text="..."
                     android:textColor="#FFFFFF"
-                    android:textSize="11sp" />
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
                 <TextView
                     android:id="@+id/tv_remaining_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:text="00:00"
-                    android:textColor="#FFFFFF"
-                    android:textSize="16sp"
+                    android:textColor="#FEF3C7"
+                    android:textSize="15sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Clock & City -->
+            <!-- الخلية 2: الساعة والمدينة (النقر المزدوج يفتح التطبيق) -->
             <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_toStartOf="@+id/layout_sunrise"
-                android:layout_marginEnd="24dp"
-                android:layout_centerVertical="true"
+                android:id="@+id/view_center_open_app"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginHorizontal="2dp"
+                android:layout_weight="1.10"
+                android:background="@drawable/bg_widget_cell_normal"
+                android:gravity="center"
                 android:orientation="vertical"
-                android:gravity="center">
-                <TextView
+                android:paddingHorizontal="4dp"
+                android:paddingVertical="5dp">
+
+                <TextClock
                     android:id="@+id/widget_clock"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:format12Hour="h:mm"
+                    android:format24Hour="HH:mm"
+                    android:maxLines="1"
                     android:textColor="#FFFFFF"
-                    android:textSize="28sp"
+                    android:textSize="22sp"
                     android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginHorizontal="8dp"
+                    android:layout_marginVertical="3dp"
+                    android:background="#26FFFFFF" />
+
                 <TextView
                     android:id="@+id/tv_widget_city"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:ellipsize="end"
+                    android:maxLines="1"
                     android:text="الموقع"
                     android:textColor="#FEF3C7"
-                    android:textSize="14sp" />
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Sunrise (Top Right) -->
+            <!-- الخلية 3: وقت السحور / السحر -->
             <LinearLayout
                 android:id="@+id/layout_sunrise"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
+                android:layout_width="0dp"
+                android:layout_height="match_parent"
+                android:layout_marginStart="3dp"
+                android:layout_weight="0.85"
+                android:background="@drawable/bg_widget_cell_normal"
+                android:gravity="center"
                 android:orientation="vertical"
-                android:gravity="center">
+                android:paddingHorizontal="4dp"
+                android:paddingVertical="5dp">
+
                 <TextView
+                    android:id="@+id/tv_suhoor_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="🌤️"
-                    android:textSize="28sp" />
+                    android:maxLines="1"
+                    android:text="السحر 🌙"
+                    android:textColor="#FEF3C7"
+                    android:textSize="10.5sp"
+                    android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginHorizontal="6dp"
+                    android:layout_marginVertical="3dp"
+                    android:background="#26FFFFFF" />
+
                 <TextView
                     android:id="@+id/tv_sunrise_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:text="00:00"
                     android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
-        </RelativeLayout>
+        </LinearLayout>
 
-        <!-- Spacer containing the App Icon centered and moved down slightly (under center) -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
-
-            <ImageView
-                android:layout_width="64dp"
-                android:layout_height="64dp"
-                android:layout_gravity="center"
-                android:layout_marginTop="32dp"
-                android:src="@drawable/nnbb"
-                android:alpha="0.8" />
-        </FrameLayout>
-
-        <!-- ======================= -->
-        <!-- LEVEL 1: PRAYERS -->
-        <!-- ======================= -->
+        <!-- ======================================================= -->
+        <!-- LEVEL 1: جدول مواقيت الصلوات الخمس (5 خلايا احترافية)  -->
+        <!-- ======================================================= -->
         <LinearLayout
             android:id="@+id/layout_prayers_row"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:orientation="horizontal"
+            android:background="@drawable/bg_widget_table_container"
             android:gravity="center"
-            android:padding="6dp"
+            android:orientation="horizontal"
+            android:padding="4dp"
             android:weightSum="5">
 
-            <!-- Fajr -->
+            <!-- خلية الفجر -->
             <LinearLayout
                 android:id="@+id/layout_fajr"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
                 android:layout_weight="1"
+                android:background="@drawable/bg_widget_cell_normal"
                 android:gravity="center"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingHorizontal="2dp"
+                android:paddingVertical="5dp">
+
                 <TextView
                     android:id="@+id/tv_fajr_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="فجر"
-                    android:textColor="#FEF3C7"
-                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:text="الفجر"
+                    android:textColor="#E6D5A7"
+                    android:textSize="10.5sp"
                     android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:layout_marginVertical="3dp"
+                    android:background="#2EFFFFFF" />
+
                 <TextView
                     android:id="@+id/tv_fajr_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:text="00:00"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Dhuhr -->
+            <!-- خلية الظهر -->
             <LinearLayout
                 android:id="@+id/layout_dhuhr"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
                 android:layout_weight="1"
+                android:background="@drawable/bg_widget_cell_normal"
                 android:gravity="center"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingHorizontal="2dp"
+                android:paddingVertical="5dp">
+
                 <TextView
                     android:id="@+id/tv_dhuhr_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="ظهر"
-                    android:textColor="#FEF3C7"
-                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:text="الظهر"
+                    android:textColor="#E6D5A7"
+                    android:textSize="10.5sp"
                     android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:layout_marginVertical="3dp"
+                    android:background="#2EFFFFFF" />
+
                 <TextView
                     android:id="@+id/tv_dhuhr_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:text="00:00"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Asr -->
+            <!-- خلية العصر -->
             <LinearLayout
                 android:id="@+id/layout_asr"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
                 android:layout_weight="1"
+                android:background="@drawable/bg_widget_cell_normal"
                 android:gravity="center"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingHorizontal="2dp"
+                android:paddingVertical="5dp">
+
                 <TextView
                     android:id="@+id/tv_asr_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="عصر"
-                    android:textColor="#FEF3C7"
-                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:text="العصر"
+                    android:textColor="#E6D5A7"
+                    android:textSize="10.5sp"
                     android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:layout_marginVertical="3dp"
+                    android:background="#2EFFFFFF" />
+
                 <TextView
                     android:id="@+id/tv_asr_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:text="00:00"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Maghrib -->
+            <!-- خلية المغرب -->
             <LinearLayout
                 android:id="@+id/layout_maghrib"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
                 android:layout_weight="1"
+                android:background="@drawable/bg_widget_cell_normal"
                 android:gravity="center"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingHorizontal="2dp"
+                android:paddingVertical="5dp">
+
                 <TextView
                     android:id="@+id/tv_maghrib_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="مغرب"
-                    android:textColor="#FEF3C7"
-                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:text="المغرب"
+                    android:textColor="#E6D5A7"
+                    android:textSize="10.5sp"
                     android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:layout_marginVertical="3dp"
+                    android:background="#2EFFFFFF" />
+
                 <TextView
                     android:id="@+id/tv_maghrib_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:text="00:00"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Isha -->
+            <!-- خلية العشاء -->
             <LinearLayout
                 android:id="@+id/layout_isha"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
+                android:layout_marginHorizontal="2dp"
                 android:layout_weight="1"
+                android:background="@drawable/bg_widget_cell_normal"
                 android:gravity="center"
-                android:orientation="vertical">
+                android:orientation="vertical"
+                android:paddingHorizontal="2dp"
+                android:paddingVertical="5dp">
+
                 <TextView
                     android:id="@+id/tv_isha_label"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="عشاء"
-                    android:textColor="#FEF3C7"
-                    android:textSize="11sp"
+                    android:maxLines="1"
+                    android:text="العشاء"
+                    android:textColor="#E6D5A7"
+                    android:textSize="10.5sp"
                     android:textStyle="bold" />
+
+                <ImageView
+                    android:layout_width="match_parent"
+                    android:layout_height="1dp"
+                    android:layout_marginHorizontal="5dp"
+                    android:layout_marginVertical="3dp"
+                    android:background="#2EFFFFFF" />
+
                 <TextView
                     android:id="@+id/tv_isha_time"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
+                    android:maxLines="1"
                     android:text="00:00"
                     android:textColor="#FFFFFF"
-                    android:textSize="13sp"
+                    android:textSize="12.5sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
 
-        <!-- ======================= -->
-        <!-- LEVEL 2: TASBEEH -->
-        <!-- ======================= -->
-        <RelativeLayout
+        <!-- ======================================================= -->
+        <!-- LEVEL 2: شريط الصلاة على النبي والعداد (خلايا جدولية)  -->
+        <!-- ======================================================= -->
+        <LinearLayout
             android:id="@+id/layout_widget_salawat"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:paddingTop="8dp"
-            android:paddingBottom="4dp"
+            android:layout_marginTop="6dp"
+            android:background="@drawable/bg_widget_table_container"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="4dp"
             android:visibility="gone">
 
-            <!-- Reset and Rounds (Left side) -->
+            <!-- خلية التصفير والدورات -->
             <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_alignParentStart="true"
-                android:layout_centerVertical="true"
-                android:layout_marginStart="12dp"
+                android:background="@drawable/bg_widget_cell_normal"
                 android:gravity="center_vertical"
-                android:orientation="horizontal">
+                android:orientation="horizontal"
+                android:paddingHorizontal="8dp"
+                android:paddingVertical="4dp">
 
                 <ImageView
                     android:id="@+id/iv_widget_reset"
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:padding="4dp"
-                    android:src="@drawable/ic_refresh_widget"
-                    android:alpha="0.9" />
+                    android:layout_width="24dp"
+                    android:layout_height="24dp"
+                    android:alpha="0.95"
+                    android:padding="2dp"
+                    android:src="@drawable/ic_refresh_widget" />
 
                 <TextView
                     android:id="@+id/tv_widget_rounds"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:layout_marginStart="4dp"
+                    android:layout_marginStart="5dp"
                     android:text="0"
                     android:textColor="#FEF3C7"
+                    android:textSize="13sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <!-- خلية ذكر الصلاة على النبي -->
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="4dp"
+                android:layout_weight="1"
+                android:background="@drawable/bg_widget_cell_normal"
+                android:gravity="center"
+                android:paddingHorizontal="6dp"
+                android:paddingVertical="5dp">
+
+                <TextView
+                    android:id="@+id/tv_motivational_msg"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:maxLines="1"
+                    android:text="صَلِّ عَلَى النَّبِيِّ ﷺ"
+                    android:textColor="#FFFFFF"
                     android:textSize="14sp"
                     android:textStyle="bold" />
             </LinearLayout>
 
-            <!-- Salawat Phrase (Center) -->
-            <TextView
-                android:id="@+id/tv_motivational_msg"
+            <!-- خلية عداد التسبيح -->
+            <LinearLayout
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:layout_centerInParent="true"
-                android:text="صَلِّ عَلَى النَّبِيِّ"
-                android:textColor="#FFFFFF"
-                android:textSize="18sp"
-                android:textStyle="bold" />
+                android:background="@drawable/bg_widget_cell_normal"
+                android:gravity="center"
+                android:minWidth="52dp"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp">
 
-            <!-- Counter (Right side) -->
-            <TextView
-                android:id="@+id/tv_widget_salawat_counter"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_alignParentEnd="true"
-                android:layout_centerVertical="true"
-                android:paddingEnd="16dp"
-                android:text="0"
-                android:textColor="#FEF3C7"
-                android:textSize="26sp"
-                android:textStyle="bold" />
-        </RelativeLayout>
+                <TextView
+                    android:id="@+id/tv_widget_salawat_counter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="0"
+                    android:textColor="#FEF3C7"
+                    android:textSize="18sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
 
     </LinearLayout>
-
-    <!-- Decorative Border over the whole widget -->
-    <ImageView
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:src="@drawable/bg_decorative_frame"
-        android:scaleType="fitXY" />
-
-    <!-- Center transparent area for opening app via double tap -->
-    <FrameLayout
-        android:id="@+id/view_center_open_app"
-        android:layout_width="100dp"
-        android:layout_height="100dp"
-        android:layout_gravity="center"
-        android:background="@android:color/transparent" />
 
 </FrameLayout>

@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/recitationControlsRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginBottom="16dp"
+    app:cardCornerRadius="20dp"
+    app:cardElevation="10dp"
+    app:cardBackgroundColor="#FAF7F0"
+    app:strokeWidth="1.5dp"
+    app:strokeColor="#2E5B42"
+    android:visibility="gone">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="12dp">
+
+        <!-- الصف العلوي: شارة النمط + عنوان الآية + نسبة الكلمات -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical">
+
+            <TextView
+                android:id="@+id/tvRecitationModeBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="🎙️ التسميع الذكي"
+                android:textSize="12sp"
+                android:textStyle="bold"
+                android:textColor="#FFFFFF"
+                android:background="@drawable/bg_pill"
+                android:backgroundTint="#2E5B42"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="4dp" />
+
+            <TextView
+                android:id="@+id/tvRecitationVerseInfo"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:text="سورة الفاتحة - آية 1"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:textColor="#1F3A2B"
+                android:gravity="center"
+                android:fontFamily="@font/uthman_taha_naskh_bold" />
+
+            <TextView
+                android:id="@+id/tvWordProgress"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="0/0 كلمات"
+                android:textSize="12sp"
+                android:textColor="#5D4037"
+                android:fontFamily="@font/amiri_quran" />
+        </LinearLayout>
+
+        <!-- شريط تقدم الكلمات المنجزة في الآية -->
+        <ProgressBar
+            android:id="@+id/pbWordProgress"
+            style="@style/Widget.AppCompat.ProgressBar.Horizontal"
+            android:layout_width="match_parent"
+            android:layout_height="6dp"
+            android:layout_marginTop="8dp"
+            android:layout_marginBottom="6dp"
+            android:max="100"
+            android:progress="0"
+            android:progressTint="#2E5B42"
+            android:progressBackgroundTint="#D0E1D4" />
+
+        <!-- نص الحالة وتفاعل الكلام اللحظي -->
+        <TextView
+            android:id="@+id/tvLiveSpeech"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:text="استمع إليك... اقرأ الآية الآن"
+            android:textColor="#2E5B42"
+            android:textSize="16sp"
+            android:gravity="center"
+            android:fontFamily="@font/amiri_quran"
+            android:minLines="1"
+            android:maxLines="2"
+            android:ellipsize="end"
+            android:layout_marginBottom="8dp" />
+
+        <!-- أزرار التحكم -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center">
+
+            <!-- زر الآية السابقة -->
+            <ImageView
+                android:id="@+id/btnPrevRecitationAyah"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@android:drawable/ic_media_previous"
+                app:tint="#2E5B42"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="6dp"
+                android:contentDescription="الآية السابقة" />
+
+            <Space android:layout_width="8dp" android:layout_height="0dp" />
+
+            <!-- زر إعادة التسميع / إعادة المحفظ -->
+            <ImageView
+                android:id="@+id/btnRestartRecitationAyah"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@android:drawable/ic_menu_rotate"
+                app:tint="#2E5B42"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="6dp"
+                android:contentDescription="إعادة المحفظ أو التسميع" />
+
+            <Space android:layout_width="8dp" android:layout_height="0dp" />
+
+            <!-- زر إيقاف مؤقت / استئناف الميكروفون -->
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnToggleRecitation"
+                style="@style/Widget.MaterialComponents.Button"
+                android:layout_width="wrap_content"
+                android:layout_height="38dp"
+                android:text="إيقاف مؤقت"
+                android:textSize="12sp"
+                app:icon="@android:drawable/ic_media_pause"
+                app:iconSize="16dp"
+                app:cornerRadius="12dp"
+                app:backgroundTint="#2E5B42" />
+
+            <Space android:layout_width="8dp" android:layout_height="0dp" />
+
+            <!-- زر الآية التالية -->
+            <ImageView
+                android:id="@+id/btnNextRecitationAyah"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@android:drawable/ic_media_next"
+                app:tint="#2E5B42"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="6dp"
+                android:contentDescription="الآية التالية" />
+
+            <Space android:layout_width="8dp" android:layout_height="0dp" />
+
+            <!-- زر إنهاء وضع التسميع -->
+            <ImageView
+                android:id="@+id/btnStopRecitation"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:src="@android:drawable/ic_menu_close_clear_cancel"
+                app:tint="#D32F2F"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:padding="6dp"
+                android:contentDescription="إنهاء وضع التسميع" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

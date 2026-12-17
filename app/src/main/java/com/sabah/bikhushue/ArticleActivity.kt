@@ -16,7 +16,7 @@ class ArticleActivity : AppCompatActivity() {
         setContentView(R.layout.activity_article)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.articleRoot)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }

@@ -3,52 +3,95 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>سياسة الخصوصية</title>
+    <title>سياسة الخصوصية - سبح بخشوع</title>
     <style>
         body {
-            font-family: Arial, sans-serif;
-            line-height: 1.6;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            line-height: 1.8;
             margin: 20px;
-            color: #333;
-            background-color: #f9f9f9;
+            color: #2c3e50;
+            background-color: #f8fafc;
         }
         h1 {
-            color: #2c3e50;
+            color: #1e293b;
             text-align: center;
+            margin-bottom: 25px;
         }
         h2 {
-            color: #2980b9;
+            color: #0f766e;
+            border-bottom: 2px solid #e2e8f0;
+            padding-bottom: 8px;
+            margin-top: 25px;
         }
-        p {
-            margin-bottom: 15px;
+        p, li {
+            margin-bottom: 12px;
+            font-size: 15px;
         }
         .container {
-            background-color: #fff;
-            padding: 20px;
-            border-radius: 8px;
-            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            max-width: 850px;
+            margin: 0 auto;
+            background-color: #ffffff;
+            padding: 35px;
+            border-radius: 12px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.05);
+        }
+        .highlight {
+            background-color: #f0fdf4;
+            border-right: 4px solid #16a34a;
+            padding: 14px 18px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+        .tag {
+            display: inline-block;
+            background: #e2e8f0;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-family: monospace;
         }
     </style>
 </head>
 <body>
     <div class="container">
-        <h1>سياسة الخصوصية</h1>
-        <p>مرحباً بك في تطبيقنا. نحن نولي خصوصيتك أهمية بالغة ونلتزم بحمايتها.</p>
+        <h1>سياسة الخصوصية لتطبيق "سبح بخشوع"</h1>
+        <p><strong>تاريخ السريان:</strong> 24 أغسطس 2026</p>
         
-        <h2>جمع المعلومات</h2>
-        <p>هذا التطبيق مخصص للقرآن الكريم والأذكار ولا يقوم بجمع، تخزين، أو مشاركة أي معلومات شخصية أو بيانات تحديد الهوية الخاصة بك. جميع البيانات والخطط الخاصة بك (الأهداف) يتم حفظها محلياً على جهازك فقط.</p>
-        
-        <h2>صلاحيات التطبيق</h2>
-        <p>قد يطلب التطبيق بعض الصلاحيات الأساسية لعمل بعض الميزات (مثل الإشعارات لتنبيهك بمواعيد الأذكار والأهداف)، ولكن لا يتم إرسال أي من هذه البيانات إلى خوادم خارجية.</p>
-        
-        <h2>قواعد البيانات والإنترنت</h2>
-        <p>يستخدم التطبيق الاتصال بالإنترنت فقط عند تشغيله للمرة الأولى لتحميل ملفات قواعد البيانات الأساسية (القرآن والأذكار) لضمان حصولك على أحدث نسخة وتخفيف حجم التطبيق.</p>
-        
-        <h2>التعديلات على سياسة الخصوصية</h2>
-        <p>نحتفظ بالحق في تعديل هذه السياسة في أي وقت إذا لزم الأمر، وسيتم تحديثها داخل التطبيق لضمان بقائك على علم بأي تغييرات.</p>
-        
-        <h2>التواصل معنا</h2>
-        <p>إذا كان لديك أي أسئلة أو استفسارات حول سياسة الخصوصية الخاصة بنا، لا تتردد في التواصل معنا عبر قنوات الاتصال المتاحة في التطبيق.</p>
+        <div class="highlight">
+            <p><strong>مقدمة والتزام بالأمان:</strong> نلتزم في تطبيق "سبح بخشوع" (Sabah Bikhushue) بأعلى معايير الشفافية وحماية خصوصية المستخدمين وفق سياسات Google Play Developer وسياسات أمان البيانات (Data Safety).</p>
+        </div>
+
+        <h2>1. جمع واستخدام البيانات وتخزينها</h2>
+        <ul>
+            <li><strong>البيانات المحلية (الوضع الافتراضي):</strong> يعمل التطبيق بدون إنترنت لمعظم الميزات. تُحفظ مواضع القراءة، فواصل الختمة، وأعداد التسبيح والأذكار محلياً على جهاز المستخدم وبشكل آمن ومحمي.</li>
+            <li><strong>المزامنة السحابية الاختيارية (Firebase Auth & Cloud Firestore):</strong> إذا اختار المستخدم تسجيل الدخول اختيارياً لحفظ تقدمه، يتم تخزين البريد الإلكتروني ومواضع القراءة وأعداد التسبيح في قاعدة بيانات Google Firestore لتمكين استعادتها عبر أجهزته الشخصية. لا يتم بيع أو مشاركة هذه البيانات إطلاقاً.</li>
+            <li><strong>تحليلات الأداء واستقرار التطبيق (Firebase Analytics):</strong> يجمع التطبيق بيانات تقنية مجهولة المصدر لتشخيص الأعطال وتحسين الأداء واستقرار التطبيق.</li>
+            <li><strong>مساعد التدبر بالذكاء الاصطناعي (Google Gemini API):</strong> ميزة اختيارية تتطلب إدخال المستخدم لمفتاحه الشخصي؛ يتم تشفير المفتاح محلياً على الجهاز بواسطة <code>EncryptedSharedPreferences</code> ولا يُرفع إلى السحابة أو خوادمنا إطلاقاً، وتُرسل أسئلة التدبر مباشرة ومحمية عبر HTTPS إلى واجهة برمجة تطبيقات Google Gemini.</li>
+        </ul>
+
+        <h2>2. الصلاحيات المطلوبة واستخدامها العادل</h2>
+        <ul>
+            <li><span class="tag">ACCESS_FINE_LOCATION</span> / <span class="tag">ACCESS_COARSE_LOCATION</span>: تُستخدم الصلاحية على الجهاز محلياً لحساب مواقيت الصلاة واتجاه القبلة بدقة. لا يتم تتبع أو مشاركة إحداثيات الموقع خارج الجهاز، ويمكن للمستخدم رفض الصلاحية واختيار مدينته يدوياً.</li>
+            <li><span class="tag">POST_NOTIFICATIONS</span>: تُستخدم لإرسال تنبيهات دخول أوقات الصلاة وتذكيرات الأذكار اليومية في الوقت المحدد.</li>
+            <li><span class="tag">SCHEDULE_EXACT_ALARM</span>: تُستخدم لجدولة منبهات الأذان بدقة متناهية عند حلول موعد الصلاة.</li>
+            <li><span class="tag">FOREGROUND_SERVICE_MEDIA_PLAYBACK</span>: تُستخدم لتشغيل صوت الأذان وتلاوات القرآن الكريم في الخلفية مع إظهار إشعار دائم يحتوي على أزرار التحكم (تشغيل/إيقاف).</li>
+            <li><span class="tag">USE_FULL_SCREEN_INTENT</span>: تُستخدم لعرض شاشة منبه الأذان بملء الشاشة عند قفل الهاتف لإتاحة إيقاف الأذان بسهولة.</li>
+        </ul>
+
+        <h2>3. خدمات الطرف الثالث (Third-Party Services)</h2>
+        <p>يستخدم التطبيق الخدمات المعتمدة التالية:</p>
+        <ul>
+            <li><strong>Google Play Services & Firebase (Authentication, Firestore, Analytics):</strong> لمعالجة تسجيل الدخول الاختياري ومزامنة بيانات القراءة وتحسين استقرار التطبيق.</li>
+            <li><strong>Google Gemini API:</strong> لخدمة التدبر القرآني الاختيارية بمفتاح المستخدم الشخصي المشفر.</li>
+            <li><strong>خوادم الصوتيات المعتمدة:</strong> خوادم تلاوات القرآن الكريم المفتوحة (مثل EveryAyah و Mp3Quran) عبر اتصال آمن HTTPS.</li>
+        </ul>
+
+        <h2>4. حذف البيانات وحقوق المستخدم</h2>
+        <p>يحق للمستخدم تسجيل الخروج أو طلب حذف حسابه والبيانات المتزامنة نهائياً في أي وقت بالتواصل عبر البريد الإلكتروني.</p>
+
+        <h2>5. التواصل والدعم</h2>
+        <p>إذا كان لديك أي استفسار أو اقتراح بشأن سياسة الخصوصية، يسعدنا تواصلك معنا عبر:</p>
+        <p><strong>البريد الإلكتروني:</strong> <a href="mailto:vcol42@gmail.com">vcol42@gmail.com</a></p>
     </div>
 </body>
 </html>

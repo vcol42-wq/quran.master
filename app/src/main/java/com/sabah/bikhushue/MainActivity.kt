@@ -1,32 +1,60 @@
 package com.sabah.bikhushue
 
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
 import android.graphics.Color
-import android.media.AudioAttributes
-import android.media.MediaPlayer
+import android.net.Uri
 import android.os.Bundle
 import android.os.Handler
 import android.os.Looper
 import android.util.Log
+import android.view.MotionEvent
 import android.view.ScaleGestureDetector
 import android.view.View
+import android.view.ViewGroup
 import android.widget.*
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.viewModels
 import androidx.appcompat.app.AlertDialog
 import androidx.appcompat.app.AppCompatActivity
-import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.recyclerview.widget.RecyclerView
-import androidx.activity.enableEdgeToEdge
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
+import android.content.pm.PackageManager
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import com.google.android.material.card.MaterialCardView
 import com.google.android.material.tabs.TabLayout
-import java.util.*
+import com.sabah.bikhushue.data.repository.QuranRepository
+import com.sabah.bikhushue.data.repository.SettingsRepository
+import com.sabah.bikhushue.ui.quran.QuranUiState
+import com.sabah.bikhushue.ui.quran.QuranViewModel
+import com.sabah.bikhushue.utils.QuranAudioPlayer
+import com.sabah.bikhushue.utils.QuranSpeechEngine
+import com.sabah.bikhushue.utils.QuranTextMatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.File
+import java.io.FileOutputStream
+import java.net.URL
+import java.util.Calendar
+import java.util.Locale
 
 class MainActivity : AppCompatActivity() {
 
+    private val viewModel: QuranViewModel by viewModels()
+
     private lateinit var mainRootLayout: RelativeLayout
     private lateinit var quranRecyclerView: RecyclerView
-    
+    private lateinit var quranAdapter: QuranAdapter
+
     private lateinit var thinTopBar: View
     private lateinit var tvSuraRukoo: TextView
     private lateinit var tvSessionRukoo: TextView
@@ -40,180 +68,75 @@ class MainActivity : AppCompatActivity() {
     private lateinit var rukooProgressBar: ProgressBar
 
     private lateinit var tvScrollSpeedOverlay: TextView
-    private lateinit var fixedBottomBar: com.google.android.material.card.MaterialCardView
+    private lateinit var fixedBottomBar: MaterialCardView
     private lateinit var btnExitApp: ImageView
     private lateinit var btnAutoScrollToggle: ImageView
     private lateinit var tvRukooClock: TextView
     private lateinit var btnMainSearch: ImageView
     private lateinit var btnTopSettings: ImageView
+    private var btnReviewMode: ImageView? = null
+    private var btnTopReviewMode: ImageView? = null
 
-    private lateinit var dbHelper: DatabaseHelper
-    private var blockList = ArrayList<VerseBlock>()
-    private lateinit var quranAdapter: QuranAdapter
-    private var isBarsVisible = true
-    private var countdownTimer: android.os.CountDownTimer? = null
+    private var isBottomBarVisible = true
+    private var areBarsVisible = true
+    private var hideBarsRunnable: Runnable? = null
+    private var isRukooSettingsActive = false
     private lateinit var scaleGestureDetector: ScaleGestureDetector
-    
-    private var mediaPlayer: MediaPlayer? = null
-    
+
+    // Audio Playback
+    private var audioPlayer: QuranAudioPlayer? = null
+    private var currentAudioSura = -1
+    private var currentAudioAya = -1
+    private var currentReciterId = "EveryAyah_DB"
+    private var currentReciterUrlTemplate = ""
+    private var isDownloadingAudio = false
+
+    // Recitation & Speech Recognition Controls
+    private var speechEngine: QuranSpeechEngine? = null
+    private var recitationControlsRoot: MaterialCardView? = null
+    private var tvRecitationModeBadge: TextView? = null
+    private var tvRecitationVerseInfo: TextView? = null
+    private var tvWordProgress: TextView? = null
+    private var pbWordProgress: ProgressBar? = null
+    private var tvLiveSpeech: TextView? = null
+    private var btnPrevRecitationAyah: ImageView? = null
+    private var btnRestartRecitationAyah: ImageView? = null
+    private var btnToggleRecitation: com.google.android.material.button.MaterialButton? = null
+    private var btnNextRecitationAyah: ImageView? = null
+    private var btnStopRecitation: ImageView? = null
+
+    private var activeRecitingVerse: VerseModel? = null
+    private var activeRecitingWords: List<String> = emptyList()
+    private var isRecitationMicPaused = false
+    private var isTransitioningToNextAyah = false
+    private var pendingRecitationMode: ReviewMode? = null
+
     private val mainHandler = Handler(Looper.getMainLooper())
+    private var autoScrollRunnable: Runnable? = null
     private var isAutoScrolling = false
     private var scrollSpeedDelay = 20L
-    private var lastTouchY = 0f
-    private var isDraggingForSpeed = false
 
-    private val topBarContainer: View get() = if (::quranInfoBar.isInitialized) quranInfoBar else mainRootLayout
     private val bottomBarLayout: View get() = if (::fixedBottomBar.isInitialized) fixedBottomBar else mainRootLayout
-    private var isPrayerModeActive: Boolean
-        get() = isAutoScrolling
-        set(value) { isAutoScrolling = value }
-    private var isPrayerModePaused = false
-    private var immersiveHideRunnable: Runnable? = null
-
-    private var sessionRukooCount = 0
-    private var rukooClockSeconds = 0
-    private var sessionTimerSeconds = 0
-    private var currentCumulativeRuku = -1
-    private var isRukooTimerRunning = false
-    private var isSessionTimerRunning = false
-
-    private val sessionTimerRunnable = object : Runnable {
-        override fun run() {
-            if (isSessionTimerRunning) {
-                sessionTimerSeconds++
-                val hrs = sessionTimerSeconds / 3600
-                val mins = (sessionTimerSeconds % 3600) / 60
-                val secs = sessionTimerSeconds % 60
-                if (::tvSessionTimer.isInitialized) {
-                    tvSessionTimer.text = String.format(Locale.US, "%02d:%02d:%02d", hrs, mins, secs)
-                }
-                mainHandler.postDelayed(this, 1000)
-            }
-        }
-    }
-
-    private val rukooClockRunnable = object : Runnable {
-        override fun run() {
-            if (isRukooTimerRunning) {
-                rukooClockSeconds++
-                val mins = rukooClockSeconds / 60
-                val secs = rukooClockSeconds % 60
-                if (::tvRukooClock.isInitialized) {
-                    tvRukooClock.text = String.format(Locale.US, "%02d:%02d", mins, secs)
-                }
-                mainHandler.postDelayed(this, 1000)
-            }
-        }
-    }
-
-    private var autoScrollRunnable: Runnable? = null
-    private var isOpenTimerActive = false
-    private var isOpenTimerPaused = false
-    private var openTimerSeconds = 0
-    private var openTimerRunnable: Runnable? = null
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        stopService(android.content.Intent(this, AthanService::class.java))
+        stopService(Intent(this, AthanService::class.java))
         enableEdgeToEdge()
         ThemeHelper.applySystemWindowsColors(this)
         setContentView(R.layout.activity_main)
 
-        ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.mainRootLayout)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
-            insets
-        }
-
-        initViews()
-        
-        // تطبيق الثيم الأولي المحفوظ
-        val prefs = getSharedPreferences("app", MODE_PRIVATE)
-        val savedBg = prefs.getString("bg_color", "#121212") ?: "#121212"
-        val savedTxt = prefs.getString("txt_color", "#000000") ?: "#000000"
-        val savedBar = prefs.getString("bar_color", "#E6DCC8") ?: "#E6DCC8"
-        applyTheme(savedBg, savedTxt, savedBar)
-        
-        setupZoom()
-        showMainContent()
-        cleanTempAudioFiles()
-
-        // Hide bars if landscape
-        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
-            isBarsVisible = false
-            topBarContainer.visibility = View.GONE
-            bottomBarLayout.visibility = View.GONE
-        }
-        
-        if (intent.getBooleanExtra("OPEN_SEARCH", false)) {
-            openSearchDialog()
-        }
-        
-        handleSearchIntents(intent)
-    }
-    
-    override fun onNewIntent(intent: android.content.Intent) {
-        super.onNewIntent(intent)
-        setIntent(intent)
-        if (intent.getBooleanExtra("OPEN_SEARCH", false)) {
-            openSearchDialog()
-        }
-        handleSearchIntents(intent)
+        setupViews()
+        applyKeepScreenOnPreference()
+        setupRecitationControls()
+        setupRecitationEngine()
+        setupAudioPlayer()
+        setupGestures()
+        setupListeners()
+        observeViewModel()
+        handleIncomingIntent(intent)
     }
 
-    private fun handleSearchIntents(intent: android.content.Intent) {
-        if (intent.hasExtra("SCROLL_TO_SURA")) {
-            val sura = intent.getIntExtra("SCROLL_TO_SURA", 1)
-            val aya = intent.getIntExtra("SCROLL_TO_AYA", 1)
-            
-            Thread {
-                while(blockList.isEmpty()) Thread.sleep(100)
-                val blockIndex = blockList.indexOfFirst { b -> b.verses.any { it.sura == sura && it.aya == aya } }
-                val verse = blockList.flatMap { it.verses }.find { it.sura == sura && it.aya == aya }
-                if (blockIndex != -1 && verse != null) {
-                    runOnUiThread {
-                        val lm = quranRecyclerView.layoutManager as LinearLayoutManager
-                        lm.scrollToPositionWithOffset(blockIndex, 0)
-                        quranAdapter.highlightedSura = sura
-                        quranAdapter.highlightedAya = aya
-                        quranAdapter.notifyDataSetChanged()
-                        updateTopBar(blockList[blockIndex])
-                        
-                        if (intent.getBooleanExtra("ACTION_AUDIO", false)) {
-                            playInternalAudio(verse)
-                        } else if (intent.getBooleanExtra("ACTION_GEMINI", false)) {
-                            searchGemini(verse)
-                        }
-                    }
-                }
-            }.start()
-        }
-    }
-
-    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
-        super.onConfigurationChanged(newConfig)
-        if (newConfig.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
-            isBarsVisible = false
-            topBarContainer.visibility = View.GONE
-            bottomBarLayout.visibility = View.GONE
-        } else {
-            isBarsVisible = true
-            topBarContainer.visibility = View.VISIBLE
-            bottomBarLayout.visibility = View.VISIBLE
-            bottomBarLayout.translationY = 0f
-            topBarContainer.translationY = 0f
-        }
-    }
-
-    private fun cleanTempAudioFiles() {
-        Thread {
-            cacheDir.listFiles()?.forEach { 
-                if (it.name.startsWith("temp_audio_")) it.delete() 
-            }
-        }.start()
-    }
-
-    private fun initViews() {
+    private fun setupViews() {
         mainRootLayout = findViewById(R.id.mainRootLayout)
         quranRecyclerView = findViewById(R.id.quranRecyclerView)
 
@@ -233,107 +156,527 @@ class MainActivity : AppCompatActivity() {
         fixedBottomBar = findViewById(R.id.fixedBottomBar)
         btnExitApp = findViewById(R.id.btnExitApp)
         btnAutoScrollToggle = findViewById(R.id.btnAutoScrollToggle)
-        val btnSpeedUp = findViewById<ImageView>(R.id.btnSpeedUp)
-        val btnSpeedDown = findViewById<ImageView>(R.id.btnSpeedDown)
         tvRukooClock = findViewById(R.id.tvRukooClock)
         btnMainSearch = findViewById(R.id.btnMainSearch)
         btnTopSettings = findViewById(R.id.btnTopSettings)
+        btnReviewMode = findViewById(R.id.btnReviewMode)
+        btnTopReviewMode = findViewById(R.id.btnTopReviewMode)
 
-        btnExitApp.setOnClickListener { finish() }
-        btnMainSearch.setOnClickListener { openSearchDialog() }
-
-        btnTopSettings.setOnClickListener {
-            startActivity(android.content.Intent(this, SettingsActivity::class.java))
-        }
-
-        btnAutoScrollToggle.setOnClickListener {
-            if (isAutoScrolling) {
-                stopAutoScroll()
+        // Apply system bars (status bar top inset + cutouts left/right) so top bar never overlaps with notification area
+        ViewCompat.setOnApplyWindowInsetsListener(mainRootLayout) { v, insets ->
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val isLandscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            if (isLandscape) {
+                v.setPadding(systemBars.left, 0, systemBars.right, 0)
             } else {
-                startAutoScroll()
+                v.setPadding(systemBars.left, systemBars.top, systemBars.right, 0)
             }
+            insets
         }
 
-        btnSpeedUp?.setOnClickListener {
-            // Decrease delay to increase speed
-            scrollSpeedDelay = (scrollSpeedDelay - 2L).coerceAtLeast(4L)
-            showSpeedOverlay()
+        ViewCompat.setOnApplyWindowInsetsListener(fixedBottomBar) { v, insets ->
+            val navBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            val lp = v.layoutParams as? android.view.ViewGroup.MarginLayoutParams
+            if (lp != null) {
+                val isLandscape = v.resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                val baseMargin = (16 * v.resources.displayMetrics.density).toInt()
+                if (isLandscape) {
+                    lp.bottomMargin = baseMargin
+                } else {
+                    lp.bottomMargin = baseMargin + navBars.bottom
+                }
+                v.layoutParams = lp
+            }
+            insets
         }
 
-        btnSpeedDown?.setOnClickListener {
-            // Increase delay to decrease speed
-            scrollSpeedDelay = (scrollSpeedDelay + 2L).coerceAtMost(100L)
-            showSpeedOverlay()
-        }
-
-        topBarSuraText.setOnClickListener { openUnifiedIndex(0) }
-        topBarJuzText.setOnClickListener { openUnifiedIndex(1) }
-        tvSessionTimer.setOnClickListener { showTimerDialog() }
+        // تكييف هوامش العرض وأحجام الأشرطة لأجهزة Android TV والشاشات العريضة جداً
+        applyTvOrLargeScreenAdjustments()
     }
 
-    private fun setupZoom() {
-        scaleGestureDetector = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
-            override fun onScale(detector: ScaleGestureDetector): Boolean {
+    /**
+     * منع دخول الجهاز في وضع الاستعداد/السكون (إبقاء الشاشة مضاءة) أثناء قراءة القرآن
+     * حسب تفضيل المستخدم في الإعدادات (مفعّل افتراضياً).
+     */
+    private fun applyKeepScreenOnPreference() {
+        val keepOn = SettingsRepository.getInstance(this).isKeepScreenOnDuringReading()
+        if (keepOn) {
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        } else {
+            window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        }
+    }
+
+    private fun applyTvOrLargeScreenAdjustments() {
+        val isTv = QuranAdapter.isTelevisionDevice(this)
+        val screenWidthDp = resources.configuration.screenWidthDp
+        val isLandscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+        if (isTv || (isLandscape && screenWidthDp >= 840)) {
+            val density = resources.displayMetrics.density
+            // هوامش أفقية مريحة لقراءة المصحف على التلفاز دون تمدد مفرط للسطور
+            val sidePadPx = (screenWidthDp * 0.08f * density).toInt().coerceIn((24 * density).toInt(), (96 * density).toInt())
+            quranRecyclerView.setPadding(
+                sidePadPx,
+                (38 * density).toInt(),
+                sidePadPx,
+                (20 * density).toInt()
+            )
+            // تكبير خط المؤقت والأشرطة قليلاً لوضوح ممتاز على شاشة التلفاز
+            tvSessionTimer.textSize = 14f
+            topBarSuraText.textSize = 12f
+            topBarPageText.textSize = 11f
+            topBarJuzText.textSize = 11f
+            tvRukooClock.textSize = 12f
+            findViewById<View>(R.id.cardRightSidebar)?.let { bar ->
+                bar.layoutParams = bar.layoutParams.apply { width = (64 * density).toInt() }
+            }
+            if (isLandscape) {
+                fixedBottomBar.layoutParams = fixedBottomBar.layoutParams.apply { width = (64 * density).toInt() }
+            }
+        }
+    }
+
+    /**
+     * يحافظ على ظهور مؤقت الجلسة (tvSessionTimer) دائماً في أعلى المصحف
+     * سواء كانت الركوعات مفعلة أم غير مفعلة، ويُظهر عدادات الركوعات فقط عند تفعيلها.
+     */
+    private fun applyPersistentTimerAndRukooBar(isRukooActive: Boolean) {
+        val cardPill = findViewById<View>(R.id.cardTopRukooPill)
+
+        thinTopBar.visibility = View.VISIBLE
+        thinTopBar.translationY = 0f
+        thinTopBar.alpha = 1f
+
+        cardPill?.visibility = View.VISIBLE
+        cardPill?.translationY = 0f
+        cardPill?.alpha = 1f
+
+        tvSessionTimer.visibility = View.VISIBLE
+
+        val rukooVis = if (isRukooActive) View.VISIBLE else View.GONE
+        tvSuraRukoo.visibility = rukooVis
+        tvSessionRukoo.visibility = rukooVis
+        tvTotalRukoo.visibility = rukooVis
+        rukooProgressBar.visibility = rukooVis
+        if (isRukooActive) {
+            rukooProgressBar.translationY = 0f
+            rukooProgressBar.alpha = 1f
+        }
+    }
+
+    override fun onConfigurationChanged(newConfig: android.content.res.Configuration) {
+        super.onConfigurationChanged(newConfig)
+        mainHandler.removeCallbacksAndMessages("HIDE_BARS_TAG")
+
+        applyPersistentTimerAndRukooBar(isRukooSettingsActive)
+
+        // إعادة ضبط التحويلات الهندسية للشريطين لمنع اختفائهما أو انهيار العرض
+        quranInfoBar.translationY = 0f
+        quranInfoBar.alpha = 1f
+        fixedBottomBar.translationY = 0f
+        fixedBottomBar.alpha = 1f
+        quranInfoBar.visibility = View.VISIBLE
+        fixedBottomBar.visibility = View.VISIBLE
+        areBarsVisible = true
+    }
+
+    private fun setupAudioPlayer() {
+        audioPlayer = QuranAudioPlayer(
+            onTrackPrepared = { sura, aya ->
+                if (viewModel.uiState.value.reviewMode != ReviewMode.MEMORIZATION_TUTOR) {
+                    setupMiniPlayerControls()
+                    findViewById<View>(R.id.mini_player)?.visibility = View.VISIBLE
+                    findViewById<TextView>(R.id.tvMiniPlayerTitle)?.text = "سورة $sura - آية $aya"
+                    findViewById<ImageView>(R.id.btnMiniPlayPause)?.setImageResource(android.R.drawable.ic_media_pause)
+                }
                 if (::quranAdapter.isInitialized) {
-                    if (detector.scaleFactor > 1.0f) {
-                        if (quranAdapter.quranFontSize < 80f) quranAdapter.quranFontSize += 0.6f
-                    } else {
-                        if (quranAdapter.quranFontSize > 18f) quranAdapter.quranFontSize -= 0.6f
-                    }
+                    quranAdapter.highlightedSura = sura
+                    quranAdapter.highlightedAya = aya
                     quranAdapter.notifyDataSetChanged()
+                }
+            },
+            onTrackCompleted = { sura, aya ->
+                if (viewModel.uiState.value.reviewMode == ReviewMode.MEMORIZATION_TUTOR) {
+                    onTutorAudioFinished(sura, aya)
+                } else {
+                    currentAudioAya++
+                    playNextVerse()
+                }
+            },
+            onPlaybackStateChanged = { isPlaying ->
+                viewModel.setAudioHighlight(currentAudioSura, currentAudioAya, isPlaying)
+            },
+            onError = { _, _, _ ->
+                if (viewModel.uiState.value.reviewMode == ReviewMode.MEMORIZATION_TUTOR) {
+                    onTutorAudioFinished(currentAudioSura, currentAudioAya)
+                } else {
+                    currentAudioAya++
+                    playNextVerse()
+                }
+            }
+        )
+    }
+
+    private fun setupGestures() {
+        scaleGestureDetector = ScaleGestureDetector(this, object : ScaleGestureDetector.SimpleOnScaleGestureListener() {
+            private var lastSpan = 0f
+            override fun onScaleBegin(detector: ScaleGestureDetector): Boolean {
+                lastSpan = detector.currentSpan
+                return true
+            }
+
+            override fun onScale(detector: ScaleGestureDetector): Boolean {
+                val span = detector.currentSpan
+                val delta = span - lastSpan
+                if (Math.abs(delta) > 20) {
+                    val currentSize = viewModel.uiState.value.fontSize
+                    val newSize = if (delta > 0) (currentSize + 1).coerceAtMost(36) else (currentSize - 1).coerceAtLeast(16)
+                    if (newSize != currentSize) {
+                        viewModel.setFontSize(newSize)
+                        if (::quranAdapter.isInitialized) {
+                            quranAdapter.notifyDataSetChanged()
+                        }
+                    }
+                    lastSpan = span
                 }
                 return true
             }
         })
-        quranRecyclerView.setOnTouchListener { _, event ->
-            scaleGestureDetector.onTouchEvent(event)
-            
-            if (event.action == android.view.MotionEvent.ACTION_DOWN) {
-                lastTouchY = event.y
-                isDraggingForSpeed = true
-            } else if (event.action == android.view.MotionEvent.ACTION_MOVE && isDraggingForSpeed && isAutoScrolling) {
-                val deltaY = event.y - lastTouchY
-                if (Math.abs(deltaY) > 4) { // Ultra-responsive threshold
-                    val step = (Math.abs(deltaY) / 3).toInt().coerceAtLeast(1)
-                    if (deltaY < 0) { // Dragged UP -> increase speed (smaller delay)
-                        scrollSpeedDelay = (scrollSpeedDelay - step).coerceAtLeast(4L)
-                    } else { // Dragged DOWN -> decrease speed (larger delay)
-                        scrollSpeedDelay = (scrollSpeedDelay + step).coerceAtMost(100L)
-                    }
-                    lastTouchY = event.y
-                    showSpeedOverlay()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        if (::scaleGestureDetector.isInitialized) {
+            scaleGestureDetector.onTouchEvent(ev)
+        }
+        return super.dispatchTouchEvent(ev)
+    }
+
+    private fun setupListeners() {
+        btnExitApp.setOnClickListener { finish() }
+
+        btnMainSearch.setOnClickListener {
+            GlobalSearchHelper.show(this)
+        }
+
+        btnTopSettings.setOnClickListener {
+            SettingsHelper.showSettingsDialog(this)
+        }
+
+        val openIndexAction = View.OnClickListener { showModernIndexDialog() }
+        topBarPageText.setOnClickListener(openIndexAction)
+        topBarSuraText.setOnClickListener(openIndexAction)
+        topBarJuzText.setOnClickListener(openIndexAction)
+
+        btnAutoScrollToggle.setOnClickListener {
+            toggleAutoScroll()
+        }
+
+        findViewById<View>(R.id.btnSpeedDown)?.setOnClickListener {
+            scrollSpeedDelay = (scrollSpeedDelay + 5L).coerceAtMost(100L)
+            showScrollSpeedOverlay("السرعة: ${105L - scrollSpeedDelay}")
+        }
+
+        findViewById<View>(R.id.btnSpeedUp)?.setOnClickListener {
+            scrollSpeedDelay = (scrollSpeedDelay - 5L).coerceAtLeast(5L)
+            showScrollSpeedOverlay("السرعة: ${105L - scrollSpeedDelay}")
+        }
+
+        btnReviewMode?.setOnClickListener { showReviewModeDialog() }
+        btnTopReviewMode?.setOnClickListener { showReviewModeDialog() }
+    }
+
+    private fun showScrollSpeedOverlay(text: String) {
+        tvScrollSpeedOverlay.text = text
+        tvScrollSpeedOverlay.visibility = View.VISIBLE
+        mainHandler.removeCallbacksAndMessages("SPEED_OVERLAY_TAG")
+        mainHandler.postAtTime({
+            tvScrollSpeedOverlay.visibility = View.GONE
+        }, "SPEED_OVERLAY_TAG", android.os.SystemClock.uptimeMillis() + 1200)
+    }
+
+    private fun observeViewModel() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                viewModel.uiState.collect { state ->
+                    renderQuranUiState(state)
                 }
-            } else if (event.action == android.view.MotionEvent.ACTION_UP || event.action == android.view.MotionEvent.ACTION_CANCEL) {
-                isDraggingForSpeed = false
             }
-            false
         }
     }
 
-    private fun startAutoScroll() {
-        isAutoScrolling = true
-        isSessionTimerRunning = true
-        isRukooTimerRunning = true
+    private fun renderQuranUiState(state: QuranUiState) {
+        if (state.isLoading) return
 
-        if (::btnAutoScrollToggle.isInitialized) {
-            btnAutoScrollToggle.setImageResource(R.drawable.ic_pause_scroll)
+        if (!::quranAdapter.isInitialized && state.blocks.isNotEmpty()) {
+            val prefs = AppPreferences.app(this)
+            val bgHex = prefs.getString("bg_color", "#121212") ?: "#121212"
+            val theme = ThemeHelper.getThemeColors(this)
+            val txtHex = if (theme.isDark) "#FFFFFF" else (prefs.getString("txt_color", "#000000") ?: "#000000")
+
+            quranAdapter = QuranAdapter(
+                ArrayList(state.blocks),
+                { toggleBottomBarVisibility() },
+                { showVerseOptions(it) }
+            )
+            quranAdapter.currentBgColor = bgHex
+            quranAdapter.currentTextColor = txtHex
+            quranAdapter.quranFontSize = state.fontSize.toFloat()
+            quranAdapter.currentSeparator = state.separatorType
+            quranAdapter.showHizb = state.showHizb
+            quranAdapter.showManzil = state.showManzil
+            quranAdapter.reviewMode = state.reviewMode
+            quranAdapter.onSelectRecitationVerse = { verse ->
+                val curMode = viewModel.uiState.value.reviewMode
+                if (curMode in listOf(ReviewMode.RECITATION_VISIBLE, ReviewMode.RECITATION_HIDDEN, ReviewMode.MEMORIZATION_TUTOR)) {
+                    startRecitationForVerse(curMode, verse)
+                }
+            }
+
+            quranRecyclerView.layoutManager = LinearLayoutManager(this)
+            quranRecyclerView.adapter = quranAdapter
+
+            quranRecyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
+                    val isPortrait = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
+                    if (isPortrait && Math.abs(dy) > 10) {
+                        if (dy > 12 && areBarsVisible) {
+                            // التمرير لأسفل (متابعة القراءة) -> إخفاء الأشرطة فوراً لتفريغ الشاشة للمصحف
+                            updateBarsVisibility(false, animated = true)
+                        } else if (dy < -14 && !areBarsVisible) {
+                            // التمرير العكسي لأعلى -> إظهار الأشرطة
+                            updateBarsVisibility(true, animated = true)
+                        }
+                    }
+
+                    val layoutManager = rv.layoutManager as LinearLayoutManager
+                    val (visiblePos, visibleVerse) = findCurrentVisibleVerse(rv, viewModel.uiState.value.blocks)
+                    val pos = if (visiblePos != RecyclerView.NO_POSITION) visiblePos else layoutManager.findFirstVisibleItemPosition()
+                    if (pos != RecyclerView.NO_POSITION && pos < viewModel.uiState.value.blocks.size) {
+                        val firstView = layoutManager.findViewByPosition(pos)
+                        val offset = firstView?.top ?: 0
+                        viewModel.onScrolled(pos, offset, visibleVerse)
+                    }
+                }
+            })
+
+            if (state.currentPosition < state.blocks.size) {
+                (quranRecyclerView.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(state.currentPosition, state.currentOffset)
+                quranRecyclerView.post {
+                    val (visiblePos, visibleVerse) = findCurrentVisibleVerse(quranRecyclerView, viewModel.uiState.value.blocks)
+                    val pos = if (visiblePos != RecyclerView.NO_POSITION) visiblePos else state.currentPosition
+                    viewModel.onVerseOpenedOrJumped(pos, state.currentOffset, visibleVerse, isInitialOpen = true)
+                }
+            }
+        } else if (::quranAdapter.isInitialized) {
+            var needNotify = false
+            if (quranAdapter.currentSeparator != state.separatorType) {
+                quranAdapter.currentSeparator = state.separatorType
+                needNotify = true
+            }
+            if (quranAdapter.showHizb != state.showHizb) {
+                quranAdapter.showHizb = state.showHizb
+                needNotify = true
+            }
+            if (quranAdapter.showManzil != state.showManzil) {
+                quranAdapter.showManzil = state.showManzil
+                needNotify = true
+            }
+            if (quranAdapter.reviewMode != state.reviewMode) {
+                quranAdapter.reviewMode = state.reviewMode
+                needNotify = true
+            }
+            if (quranAdapter.quranFontSize != state.fontSize.toFloat()) {
+                quranAdapter.quranFontSize = state.fontSize.toFloat()
+                needNotify = true
+            }
+            if (needNotify) {
+                quranAdapter.notifyDataSetChanged()
+            }
         }
-        if (::quranInfoBar.isInitialized) {
-            quranInfoBar.animate().alpha(0f).setDuration(300).withEndAction {
+
+        // Top info bar - مؤقت الجلسة دائم الظهور حتى عند عدم تفعيل الركوعات
+        val isRukooActive = state.separatorType == SeparatorType.RUKOO_KHATMA_29 || state.separatorType == SeparatorType.RUKOO_KHATMA_30
+        isRukooSettingsActive = isRukooActive
+        applyPersistentTimerAndRukooBar(isRukooActive)
+
+        val block = state.currentBlock
+        if (block != null) {
+            topBarPageText.text = "ص ${block.pageNumber}"
+            topBarSuraText.text = "${block.suraNumber} ${block.suraName}"
+            topBarJuzText.text = "الجزء ${block.juzNumber}"
+            tvSuraRukoo.text = "ع سورة ${state.currentSuraRukoo}"
+            tvTotalRukoo.text = "ع كلي ${state.currentTotalRukoo}"
+            val maxRukoo = if (state.separatorType == SeparatorType.RUKOO_KHATMA_30) 558 else 540
+            rukooProgressBar.max = maxRukoo
+            rukooProgressBar.progress = state.currentTotalRukoo.coerceIn(0, maxRukoo)
+        }
+
+        tvSessionTimer.text = state.sessionTimerText
+        tvSessionRukoo.text = "ع جلسة ${state.sessionRukooCount}"
+
+        // Update Bottom Clock
+        val cal = Calendar.getInstance()
+        tvRukooClock.text = String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
+
+        // Theme
+        val theme = ThemeHelper.getThemeColors(this)
+        applyThemeColors(theme)
+    }
+
+    private fun applyThemeColors(theme: ThemeColors) {
+        val prefs = AppPreferences.app(this)
+        val bgHex = prefs.getString("bg_color", "#121212") ?: "#121212"
+        val txtHex = if (theme.isDark) "#FFFFFF" else (prefs.getString("txt_color", "#000000") ?: "#000000")
+
+        mainRootLayout.setBackgroundColor(theme.bg)
+        quranInfoBar.setBackgroundColor(theme.bar)
+        fixedBottomBar.setCardBackgroundColor(theme.bar)
+        fixedBottomBar.strokeColor = theme.stroke
+        findViewById<MaterialCardView>(R.id.cardRightSidebar)?.apply {
+            setCardBackgroundColor(theme.bar)
+            strokeColor = theme.stroke
+        }
+        findViewById<MaterialCardView>(R.id.cardTopRukooPill)?.apply {
+            setCardBackgroundColor(theme.bar)
+            strokeColor = theme.stroke
+        }
+        thinTopBar.setBackgroundColor(theme.bar)
+
+        // الألوان الفاتحة لأزرار وأشرطة التحكم في الوضع الليلي / الداكن
+        val iconLightColor = if (theme.isDark) Color.parseColor("#FEF3C7") else Color.parseColor("#3D2B1F")
+        val textBrightColor = if (theme.isDark) Color.WHITE else Color.parseColor("#2E5B42")
+        val clockColor = if (theme.isDark) Color.WHITE else Color.parseColor("#3D2B1F")
+
+        topBarJuzText.setTextColor(textBrightColor)
+        topBarSuraText.setTextColor(textBrightColor)
+        topBarPageText.setTextColor(if (theme.isDark) Color.parseColor("#FEF3C7") else Color.parseColor("#8B7355"))
+        tvRukooClock.setTextColor(clockColor)
+        tvSessionTimer.setTextColor(clockColor)
+
+        // تلوين أيقونات أزرار التحكم (الهوم، الضبط، الحفظ، البحث، + و -)
+        btnExitApp.setColorFilter(iconLightColor)
+        btnTopSettings.setColorFilter(iconLightColor)
+        btnTopReviewMode?.setColorFilter(iconLightColor)
+        btnMainSearch.setColorFilter(iconLightColor)
+
+        val btnSpeedDown = findViewById<ImageView>(R.id.btnSpeedDown)
+        val btnSpeedUp = findViewById<ImageView>(R.id.btnSpeedUp)
+        btnSpeedDown?.setColorFilter(iconLightColor)
+        btnSpeedUp?.setColorFilter(iconLightColor)
+        if (theme.isDark) {
+            btnSpeedDown?.alpha = 0.9f
+            btnSpeedUp?.alpha = 0.9f
+        } else {
+            btnSpeedDown?.alpha = 0.6f
+            btnSpeedUp?.alpha = 0.6f
+        }
+
+        // أرقام الركوعات
+        tvSuraRukoo.setTextColor(if (theme.isDark) Color.parseColor("#00E676") else Color.parseColor("#00A86B"))
+        tvSessionRukoo.setTextColor(if (theme.isDark) Color.parseColor("#00E676") else Color.parseColor("#00A86B"))
+        tvTotalRukoo.setTextColor(if (theme.isDark) Color.parseColor("#FFD700") else Color.parseColor("#1B5E20"))
+
+        if (::quranAdapter.isInitialized) {
+            var changed = false
+            if (quranAdapter.currentBgColor != bgHex) {
+                quranAdapter.currentBgColor = bgHex
+                changed = true
+            }
+            if (quranAdapter.currentTextColor != txtHex) {
+                quranAdapter.currentTextColor = txtHex
+                changed = true
+            }
+            val curSize = viewModel.uiState.value.fontSize.toFloat()
+            if (quranAdapter.quranFontSize != curSize) {
+                quranAdapter.quranFontSize = curSize
+                changed = true
+            }
+            if (changed) {
+                quranAdapter.notifyDataSetChanged()
+            }
+        }
+    }
+
+    private fun toggleBottomBarVisibility() {
+        updateBarsVisibility(!areBarsVisible, animated = true)
+    }
+
+    private fun updateBarsVisibility(visible: Boolean, animated: Boolean = true) {
+        areBarsVisible = visible
+        mainHandler.removeCallbacksAndMessages("HIDE_BARS_TAG")
+
+        val duration = if (animated) 220L else 0L
+        val isLandscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+
+        // شريط المؤقت العلوي (مع الركوعات عند تفعيلها) ثابت ودائم الظهور دائماً
+        applyPersistentTimerAndRukooBar(isRukooSettingsActive)
+
+        if (visible) {
+            quranInfoBar.visibility = View.VISIBLE
+            if (animated) {
+                quranInfoBar.animate().translationY(0f).alpha(1f).setDuration(duration).start()
+                fixedBottomBar.animate().translationY(0f).alpha(1f).setDuration(duration).start()
+            } else {
+                quranInfoBar.translationY = 0f
+                quranInfoBar.alpha = 1f
+                fixedBottomBar.translationY = 0f
+                fixedBottomBar.alpha = 1f
+            }
+            fixedBottomBar.visibility = View.VISIBLE
+
+            // في الوضع العمودي: إذا لم يتفاعل المستخدم ولم تكن الركوعات مفعلة، تختفي الأشرطة تلقائياً لتفريغ مساحة القراءة
+            if (!isLandscape && !isAutoScrolling && !isRukooSettingsActive) {
+                hideBarsRunnable = Runnable {
+                    val currentOrientation = resources.configuration.orientation
+                    if (currentOrientation == android.content.res.Configuration.ORIENTATION_PORTRAIT) {
+                        updateBarsVisibility(false, animated = true)
+                    }
+                }
+                mainHandler.postAtTime(hideBarsRunnable!!, "HIDE_BARS_TAG", android.os.SystemClock.uptimeMillis() + 4200)
+            }
+        } else {
+            val topH = quranInfoBar.height.takeIf { it > 0 } ?: 120
+            val topOffset = -topH.toFloat()
+            val bottomH = (fixedBottomBar.height.takeIf { it > 0 } ?: 150) + 120
+            val bottomOffset = bottomH.toFloat()
+
+            if (animated) {
+                quranInfoBar.animate().translationY(topOffset).alpha(0f).setDuration(duration)
+                    .withEndAction { quranInfoBar.visibility = View.GONE }.start()
+                fixedBottomBar.animate().translationY(bottomOffset).alpha(0f).setDuration(duration)
+                    .withEndAction { fixedBottomBar.visibility = View.GONE }.start()
+            } else {
+                quranInfoBar.translationY = topOffset
+                quranInfoBar.alpha = 0f
                 quranInfoBar.visibility = View.GONE
-            }.start()
+
+                fixedBottomBar.translationY = bottomOffset
+                fixedBottomBar.alpha = 0f
+                fixedBottomBar.visibility = View.GONE
+            }
         }
+    }
 
-        mainHandler.removeCallbacks(sessionTimerRunnable)
-        mainHandler.removeCallbacks(rukooClockRunnable)
-        mainHandler.post(sessionTimerRunnable)
-        mainHandler.post(rukooClockRunnable)
+    private fun toggleAutoScroll() {
+        isAutoScrolling = !isAutoScrolling
+        viewModel.setAutoScrolling(isAutoScrolling)
+        if (isAutoScrolling) {
+            btnAutoScrollToggle.setImageResource(android.R.drawable.ic_media_pause)
+            startAutoScrollLoop()
+            Toast.makeText(this, "بدء التمرير التلقائي", Toast.LENGTH_SHORT).show()
+        } else {
+            btnAutoScrollToggle.setImageResource(android.R.drawable.ic_media_play)
+            stopAutoScrollLoop()
+            Toast.makeText(this, "إيقاف التمرير التلقائي", Toast.LENGTH_SHORT).show()
+        }
+    }
 
-        autoScrollRunnable?.let { mainHandler.removeCallbacks(it) }
+    private fun startAutoScrollLoop() {
+        stopAutoScrollLoop()
         autoScrollRunnable = object : Runnable {
             override fun run() {
-                if (isAutoScrolling && ::quranRecyclerView.isInitialized) {
-                    quranRecyclerView.scrollBy(0, 1)
+                if (isAutoScrolling) {
+                    quranRecyclerView.scrollBy(0, 2)
                     mainHandler.postDelayed(this, scrollSpeedDelay)
                 }
             }
@@ -341,1148 +684,52 @@ class MainActivity : AppCompatActivity() {
         mainHandler.post(autoScrollRunnable!!)
     }
 
-    private fun stopAutoScroll() {
-        isAutoScrolling = false
-        isSessionTimerRunning = false
-        isRukooTimerRunning = false
-
-        if (::btnAutoScrollToggle.isInitialized) {
-            btnAutoScrollToggle.setImageResource(R.drawable.ic_play_scroll)
-        }
+    private fun stopAutoScrollLoop() {
         autoScrollRunnable?.let { mainHandler.removeCallbacks(it) }
-        mainHandler.removeCallbacks(sessionTimerRunnable)
-        mainHandler.removeCallbacks(rukooClockRunnable)
-
-        if (::quranInfoBar.isInitialized) {
-            quranInfoBar.visibility = View.VISIBLE
-            quranInfoBar.animate().alpha(1f).setDuration(300).start()
-        }
+        autoScrollRunnable = null
     }
 
-    private fun showSpeedOverlay() {
-        if (::tvScrollSpeedOverlay.isInitialized) {
-            val speedFactor = String.format(Locale.US, "%.1fx", 20.0 / scrollSpeedDelay.toDouble())
-            tvScrollSpeedOverlay.text = "سرعة التمرير: $speedFactor"
-            tvScrollSpeedOverlay.visibility = View.VISIBLE
-            tvScrollSpeedOverlay.alpha = 1f
-            mainHandler.removeCallbacks(hideSpeedOverlayRunnable)
-            mainHandler.postDelayed(hideSpeedOverlayRunnable, 1200)
-        }
-    }
+    // Audio Playback Helpers
+    private fun playAyahAudio(sura: Int, aya: Int) {
+        currentAudioSura = sura
+        currentAudioAya = aya
+        val audioDir = getAudioDir(currentReciterId, sura)
+        val file = File(audioDir, String.format(Locale.US, "%03d%03d.mp3", sura, aya))
 
-    private val hideSpeedOverlayRunnable = Runnable {
-        if (::tvScrollSpeedOverlay.isInitialized) {
-            tvScrollSpeedOverlay.animate().alpha(0f).setDuration(300).withEndAction {
-                tvScrollSpeedOverlay.visibility = View.GONE
-            }.start()
-        }
-    }
+        val block = viewModel.uiState.value.blocks.find { b -> b.verses.any { it.sura == sura && it.aya == aya } }
+        val verse = block?.verses?.find { it.sura == sura && it.aya == aya }
 
-    private fun showMainContent() {
-        quranRecyclerView.visibility = View.VISIBLE
-        topBarContainer.visibility = View.VISIBLE
-        bottomBarLayout.visibility = View.VISIBLE
-
-        loadQuranData()
-    }
-
-    private fun loadQuranData() {
-        Thread {
-            dbHelper = DatabaseHelper(this@MainActivity)
-            dbHelper.checkAndCopyDatabase()
+        val dataSource = if (file.exists() && file.length() > 0) {
+            file.absolutePath
+        } else if (currentReciterId == "EveryAyah_DB" && verse != null && verse.audioUrl.isNotEmpty()) {
+            verse.audioUrl
+        } else {
             try {
-                val verses = dbHelper.getAllQuranVerses()
-                val suraNames = dbHelper.getSuraNames()
-                val processedBlocks = groupVersesByPage(verses, suraNames)
-                
-                runOnUiThread {
-                    blockList = processedBlocks
-                    if (blockList.isNotEmpty()) {
-                        quranAdapter = QuranAdapter(blockList, { toggleBarsVisibility() }, { showVerseOptions(it) })
-                        
-                        val prefs = getSharedPreferences("app", MODE_PRIVATE)
-                        val savedBg = prefs.getString("bg_color", "#121212") ?: "#121212"
-                        val savedTxt = prefs.getString("txt_color", "#000000") ?: "#000000"
-                        val savedBar = prefs.getString("bar_color", "#E6DCC8") ?: "#E6DCC8"
-                        val savedSepStr = prefs.getString("separator_type", "PAGE")
-                        quranAdapter.currentSeparator = SeparatorType.fromString(savedSepStr)
-                        quranAdapter.showHizb = prefs.getBoolean("show_hizb", false)
-                        quranAdapter.showManzil = prefs.getBoolean("show_manzil", false)
-                        
-                        applyTheme(savedBg, savedTxt, savedBar)
-
-                        quranRecyclerView.layoutManager = LinearLayoutManager(this@MainActivity)
-                        quranRecyclerView.adapter = quranAdapter
-                        
-                        quranRecyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
-                            override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
-                                if (dy > 30 && isBarsVisible) toggleBarsVisibility()
-                                else if (dy < -30 && !isBarsVisible) toggleBarsVisibility()
-
-                                val layoutManager = rv.layoutManager as LinearLayoutManager
-                                val pos = layoutManager.findFirstVisibleItemPosition()
-                                if (pos != RecyclerView.NO_POSITION && pos < blockList.size) {
-                                    val firstView = layoutManager.findViewByPosition(pos)
-                                    val offset = firstView?.top ?: 0
-                                    updateTopBar(blockList[pos])
-                                    getSharedPreferences("app", MODE_PRIVATE).edit()
-                                        .putInt("last_page", pos)
-                                        .putInt("last_offset", offset)
-                                        .apply()
-                                }
-                            }
-                        })
-                        
-                        val lastPage = prefs.getInt("last_page", 0)
-                        val lastOffset = prefs.getInt("last_offset", 0)
-                        if (lastPage < blockList.size) {
-                            (quranRecyclerView.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(lastPage, lastOffset)
-                            updateTopBar(blockList[lastPage])
-                        } else {
-                            updateTopBar(blockList[0])
-                        }
-
-                        updateRukooBarsVisibility()
-                    }
-                }
-            } catch (e: Exception) { Log.e("Quran", "Load: ${e.message}") }
-        }.start()
-    }
-
-    private fun groupVersesByPage(verses: List<VerseModel>, suraNames: Map<Int, String>): ArrayList<VerseBlock> {
-        val blocks = ArrayList<VerseBlock>()
-        for (v in verses) {
-            v.suraName = suraNames[v.sura] ?: "سورة ${v.sura}"
-        }
-        
-        var currentBlockVerses = ArrayList<VerseModel>()
-        var currentBlockPage = if (verses.isNotEmpty()) verses[0].page else -1
-        
-        for (v in verses) {
-            val isNewSura = (v.sura != 1 && v.aya == 1) || (v.sura == 1 && v.aya == 2)
-            
-            if (v.page != currentBlockPage || isNewSura) {
-                if (currentBlockVerses.isNotEmpty()) {
-                    val firstV = currentBlockVerses[0]
-                    // Determine showHeader: if it's the start of a surah
-                    val showH = (firstV.sura != 1 && firstV.aya == 1) || (firstV.sura == 1 && firstV.aya == 2)
-                    blocks.add(VerseBlock(ArrayList(currentBlockVerses), currentBlockPage, firstV.juz, firstV.sura, firstV.suraName, showH))
-                }
-                currentBlockPage = v.page
-                currentBlockVerses = ArrayList()
-            }
-            currentBlockVerses.add(v)
-        }
-        
-        if (currentBlockVerses.isNotEmpty()) {
-            val firstV = currentBlockVerses[0]
-            val showH = (firstV.sura != 1 && firstV.aya == 1) || (firstV.sura == 1 && firstV.aya == 2)
-            blocks.add(VerseBlock(ArrayList(currentBlockVerses), currentBlockPage, firstV.juz, firstV.sura, firstV.suraName, showH))
-        }
-        return blocks
-    }
-
-    private fun updateTopBar(b: VerseBlock) {
-        val firstV = b.verses.firstOrNull()
-        if (firstV != null) {
-            val rukuInSura = (QuranMetaData.ARABIC_RUKUS[firstV.sura]?.count { it < firstV.aya } ?: 0) + 1
-            val cumulativeRuku = (1 until firstV.sura).sumOf { QuranMetaData.getTotalArabicRuku(it) } + rukuInSura
-
-            if (currentCumulativeRuku != -1 && cumulativeRuku != currentCumulativeRuku) {
-                sessionRukooCount++
-                if (::tvSessionRukoo.isInitialized) {
-                    tvSessionRukoo.text = "ع جلسة $sessionRukooCount"
-                }
-                if (::tvRukooClock.isInitialized) {
-                    tvRukooClock.setTextColor(Color.parseColor("#00A86B"))
-                    mainHandler.postDelayed({
-                        if (::tvRukooClock.isInitialized) {
-                            tvRukooClock.setTextColor(Color.parseColor("#3D2B1F"))
-                        }
-                    }, 2500)
-                }
-                rukooClockSeconds = 0
-                stopTopBarPulsingAnimation()
-            }
-            currentCumulativeRuku = cumulativeRuku
-
-            if (::tvSuraRukoo.isInitialized) {
-                tvSuraRukoo.text = "ع سورة $rukuInSura"
-            }
-            if (::tvSessionRukoo.isInitialized) {
-                tvSessionRukoo.text = "ع جلسة $sessionRukooCount"
-            }
-            if (::tvTotalRukoo.isInitialized) {
-                tvTotalRukoo.text = "ع كلي $cumulativeRuku"
-            }
-            if (::topBarPageText.isInitialized) {
-                topBarPageText.text = "ص ${b.pageNumber}"
-            }
-            if (::topBarSuraText.isInitialized) {
-                topBarSuraText.text = "${b.suraNumber} ${b.suraName}"
-            }
-            if (::topBarJuzText.isInitialized) {
-                topBarJuzText.text = "الجزء ${b.juzNumber}"
-            }
-
-            updateRukooProgressBar(firstV, rukuInSura)
-        }
-    }
-
-    private var isTopBarPulsing = false
-
-    private fun triggerTopBarPulsingAnimation() {
-        if (isTopBarPulsing || !::thinTopBar.isInitialized) return
-        isTopBarPulsing = true
-        val anim = android.view.animation.AlphaAnimation(0.35f, 1.0f).apply {
-            duration = 600
-            repeatMode = android.view.animation.Animation.REVERSE
-            repeatCount = android.view.animation.Animation.INFINITE
-        }
-        thinTopBar.startAnimation(anim)
-    }
-
-    private fun stopTopBarPulsingAnimation() {
-        if (!isTopBarPulsing || !::thinTopBar.isInitialized) return
-        isTopBarPulsing = false
-        thinTopBar.clearAnimation()
-    }
-
-    override fun onResume() {
-        super.onResume()
-        if (::quranAdapter.isInitialized) {
-            val prefs = getSharedPreferences("app", MODE_PRIVATE)
-            val savedBg = prefs.getString("bg_color", "#121212") ?: "#121212"
-            val savedTxt = prefs.getString("txt_color", "#000000") ?: "#000000"
-            val savedBar = prefs.getString("bar_color", "#E6DCC8") ?: "#E6DCC8"
-            applyTheme(savedBg, savedTxt, savedBar)
-
-            val savedSepStr = prefs.getString("separator_type", "PAGE")
-            quranAdapter.currentSeparator = SeparatorType.fromString(savedSepStr)
-            quranAdapter.notifyDataSetChanged()
-            updateRukooBarsVisibility()
-        }
-    }
-
-    private fun updateRukooBarsVisibility() {
-        val prefs = getSharedPreferences("app", MODE_PRIVATE)
-        val savedSepStr = prefs.getString("separator_type", "PAGE")
-        val isRukooActive = savedSepStr == "RUKOO_KHATMA_29" || savedSepStr == "RUKOO_KHATMA_30"
-
-        if (::thinTopBar.isInitialized) {
-            thinTopBar.visibility = if (isRukooActive && isBarsVisible) View.VISIBLE else View.GONE
-        }
-        if (::rukooProgressBar.isInitialized) {
-            rukooProgressBar.visibility = if (isRukooActive && isBarsVisible) View.VISIBLE else View.GONE
-        }
-        if (::tvRukooClock.isInitialized) {
-            tvRukooClock.visibility = if (isRukooActive) View.VISIBLE else View.GONE
-        }
-        if (::tvSessionRukoo.isInitialized) {
-            tvSessionRukoo.text = if (isRukooActive) "ع جلسة $sessionRukooCount" else ""
-            tvSessionRukoo.visibility = if (isRukooActive) View.VISIBLE else View.GONE
-        }
-        if (::quranRecyclerView.isInitialized) {
-            val topPadding = if (isRukooActive) (75 * resources.displayMetrics.density).toInt() else (45 * resources.displayMetrics.density).toInt()
-            quranRecyclerView.setPadding(quranRecyclerView.paddingLeft, topPadding, quranRecyclerView.paddingRight, quranRecyclerView.paddingBottom)
-        }
-    }
-
-    private fun checkRukooPulseOnScreen() {
-        if (!isBarsVisible || !::thinTopBar.isInitialized) return
-        val prefs = getSharedPreferences("app", MODE_PRIVATE)
-        val savedSepStr = prefs.getString("separator_type", "PAGE")
-        val isRukooActive = savedSepStr == "RUKOO_KHATMA_29" || savedSepStr == "RUKOO_KHATMA_30"
-        if (!isRukooActive) {
-            stopTopBarPulsingAnimation()
-            return
-        }
-
-        val layoutManager = quranRecyclerView.layoutManager as? LinearLayoutManager ?: return
-        val firstPos = layoutManager.findFirstVisibleItemPosition()
-        val lastPos = layoutManager.findLastVisibleItemPosition()
-
-        var rukooInUpperQuarter = false
-        val screenHeight = quranRecyclerView.height
-        val topQuarterThreshold = screenHeight / 4
-
-        if (firstPos != RecyclerView.NO_POSITION && lastPos != RecyclerView.NO_POSITION) {
-            for (pos in firstPos..lastPos) {
-                if (pos < blockList.size) {
-                    val block = blockList[pos]
-                    val hasRukooEnd = block.verses.any { v ->
-                        val rTotal = if (savedSepStr == "RUKOO_KHATMA_30") v.rukooShTotal else v.rukooArTotal
-                        rTotal > 0
-                    }
-                    if (hasRukooEnd) {
-                        val view = layoutManager.findViewByPosition(pos)
-                        if (view != null) {
-                            val topY = view.top
-                            if (topY in 0..topQuarterThreshold) {
-                                rukooInUpperQuarter = true
-                                break
-                            }
-                        }
-                    }
-                }
+                String.format(Locale.ENGLISH, currentReciterUrlTemplate, sura, aya)
+            } catch (_: Exception) {
+                currentReciterUrlTemplate
             }
         }
 
-        if (rukooInUpperQuarter) {
-            triggerTopBarPulsingAnimation()
-        } else {
-            stopTopBarPulsingAnimation()
-        }
-    }
-
-    private fun updateRukooProgressBar(v: VerseModel, currentRukuInSura: Int) {
-        val rukus = QuranMetaData.ARABIC_RUKUS[v.sura] ?: return
-        val prevEndAya = if (currentRukuInSura > 1 && currentRukuInSura - 2 in rukus.indices) rukus[currentRukuInSura - 2] else 0
-        val endAyaOfRuku = if (currentRukuInSura - 1 in rukus.indices) rukus[currentRukuInSura - 1] else 1
-        
-        val totalAyahsInRuku = (endAyaOfRuku - prevEndAya).coerceAtLeast(1)
-        val ayahsCompleted = (v.aya - prevEndAya).coerceAtLeast(0)
-        
-        val progressPercent = ((ayahsCompleted.toFloat() / totalAyahsInRuku.toFloat()) * 100).toInt().coerceIn(0, 100)
-        rukooProgressBar.progress = progressPercent
-
-        checkRukooPulseOnScreen()
-    }
-
-    private fun getJuzArabicName(num: Int): String {
-        val names = arrayOf("الأول","الثاني","الثالث","الرابع","الخامس","السادس","السابع","الثامن","التاسع","العاشر","الحادي عشر","الثاني عشر","الثالث عشر","الرابع عشر","الخامس عشر","السادس عشر","السابع عشر","الثامن عشر","التاسع عشر","العشرون","الحادي والعشرون","الثاني والعشرون","الثالث والعشرون","الرابع والعشرون","الخامس والعشرون","السادس والعشرون","السابع والعشرون","الثامن والعشرون","التاسع والعشرون","الثلاثون")
-        return if (num in 1..30) names[num-1] else num.toString()
-    }
-
-    private fun toggleBarsVisibility() {
-        if (resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE) {
-            isBarsVisible = false
-            if (::quranInfoBar.isInitialized) quranInfoBar.visibility = View.GONE
-            return
-        }
-        isBarsVisible = !isBarsVisible
-        if (::quranInfoBar.isInitialized) {
-            quranInfoBar.animate()
-                .alpha(if (isBarsVisible) 1f else 0f)
-                .setDuration(300)
-                .withEndAction {
-                    quranInfoBar.visibility = if (isBarsVisible) View.VISIBLE else View.GONE
-                }
-                .start()
-        }
-    }
-
-    private fun applyTheme(bg: String, txt: String, bar: String) {
-        val isDarkMode = bg == "#121212"
-        val bgColor = Color.parseColor(bg)
-        val resolvedTxtHex = if (isDarkMode) "#E0E0E0" else (if (txt == "#000000" || txt.isBlank()) "#212121" else txt)
-        val txtColor = Color.parseColor(resolvedTxtHex)
-        val barColor = if (isDarkMode) Color.parseColor("#2D2D2D") else Color.parseColor(bar)
-        val subtleBorder = if (isDarkMode) Color.parseColor("#555555") else Color.parseColor("#E4D7B4")
-
-        if (::quranAdapter.isInitialized) {
-            quranAdapter.currentBgColor = bg
-            quranAdapter.currentTextColor = resolvedTxtHex
-            quranAdapter.notifyDataSetChanged()
-        }
-
-        mainRootLayout.setBackgroundColor(bgColor)
-        quranRecyclerView.setBackgroundColor(Color.TRANSPARENT)
-        
-        val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
-        windowInsetsController.isAppearanceLightStatusBars = !isDarkMode
-        windowInsetsController.isAppearanceLightNavigationBars = !isDarkMode
-
-        if (::thinTopBar.isInitialized) {
-            thinTopBar.setBackgroundColor(if (isDarkMode) Color.parseColor("#1E1E1E") else Color.parseColor("#E6DCC8"))
-        }
-        if (::quranInfoBar.isInitialized) {
-            quranInfoBar.setBackgroundColor(bgColor)
-        }
-        if (::fixedBottomBar.isInitialized) {
-            fixedBottomBar.setCardBackgroundColor(barColor)
-            fixedBottomBar.strokeColor = subtleBorder
-            fixedBottomBar.strokeWidth = 1
-        }
-
-        // Apply theme to mini player
-        val miniPlayer = findViewById<com.google.android.material.card.MaterialCardView>(R.id.mini_player)
-        if (miniPlayer != null) {
-            miniPlayer.setCardBackgroundColor(if (isDarkMode) Color.parseColor("#1A3025") else Color.parseColor("#FAF3E0"))
-            miniPlayer.strokeColor = subtleBorder
-            findViewById<TextView>(R.id.tvMiniPlayerTitle)?.setTextColor(txtColor)
-            findViewById<ImageView>(R.id.btnMiniRewind)?.setColorFilter(txtColor)
-            findViewById<ImageView>(R.id.btnMiniForward)?.setColorFilter(txtColor)
-            // btnMiniPlayPause is inside another card, maybe handle it too if needed
-        }
-
-        if (::tvSuraRukoo.isInitialized) tvSuraRukoo.setTextColor(if (isDarkMode) Color.parseColor("#81C784") else Color.parseColor("#00A86B"))
-        if (::tvSessionRukoo.isInitialized) tvSessionRukoo.setTextColor(if (isDarkMode) Color.parseColor("#81C784") else Color.parseColor("#00A86B"))
-        if (::tvSessionTimer.isInitialized) tvSessionTimer.setTextColor(txtColor)
-        if (::tvTotalRukoo.isInitialized) tvTotalRukoo.setTextColor(if (isDarkMode) Color.parseColor("#A5D6A7") else Color.parseColor("#1B5E20"))
-        if (::topBarJuzText.isInitialized) topBarJuzText.setTextColor(txtColor)
-        if (::topBarSuraText.isInitialized) topBarSuraText.setTextColor(txtColor)
-        if (::topBarPageText.isInitialized) topBarPageText.setTextColor(txtColor)
-        if (::btnExitApp.isInitialized) btnExitApp.setColorFilter(txtColor)
-        if (::btnMainSearch.isInitialized) btnMainSearch.setColorFilter(txtColor)
-        if (::btnTopSettings.isInitialized) btnTopSettings.setColorFilter(txtColor)
-        if (::btnAutoScrollToggle.isInitialized) {
-            val playIconColor = if (isDarkMode) Color.parseColor("#81C784") else (if (isAutoScrolling) Color.parseColor("#00A86B") else Color.parseColor("#2E5B42"))
-            btnAutoScrollToggle.setColorFilter(playIconColor)
-        }
-
-        getSharedPreferences("app", MODE_PRIVATE).edit()
-            .putString("bg_color", bg)
-            .putString("txt_color", txt)
-            .putString("bar_color", bar)
-            .apply()
-    }
-
-    private fun showTimerDialog() {
-        val options = arrayOf("5 دقائق", "10 دقائق", "15 دقيقة", "20 دقيقة", "الوقت المفتوح (تصاعدي)", "وضع التلاوة الذكي", "وقت مخصص")
-        AlertDialog.Builder(this).setTitle("الخيارات").setItems(options) { _, which ->
-            if (which < 4) {
-                stopOpenTimer()
-                startTimer((which + 1) * 5)
-            } else if (which == 4) {
-                startOpenTimer()
-            } else if (which == 5) {
-                stopOpenTimer()
-                startPrayerMode()
-            } else {
-                stopOpenTimer()
-                showCustomTimerInput()
-            }
-        }.show()
-    }
-    
-    private fun startOpenTimer() {
-        stopOpenTimer()
-        countdownTimer?.cancel()
-        isOpenTimerActive = true
-        isOpenTimerPaused = false
-        openTimerSeconds = 0
-        if (::tvSessionTimer.isInitialized) tvSessionTimer.text = "00:00"
-        
-        openTimerRunnable = object : Runnable {
-            override fun run() {
-                if (isOpenTimerActive) {
-                    if (!isOpenTimerPaused) {
-                        openTimerSeconds++
-                        val mins = openTimerSeconds / 60
-                        val secs = openTimerSeconds % 60
-                        if (::tvSessionTimer.isInitialized) tvSessionTimer.text = String.format(Locale.ENGLISH, "%02d:%02d", mins, secs)
-                    }
-                    mainHandler.postDelayed(this, 1000)
-                }
-            }
-        }
-        mainHandler.post(openTimerRunnable!!)
-        Toast.makeText(this, "تم تشغيل الوقت المفتوح. نقرة للإيقاف المؤقت، نقرة مطولة للإلغاء.", Toast.LENGTH_LONG).show()
-    }
-
-    private fun stopOpenTimer() {
-        isOpenTimerActive = false
-        isOpenTimerPaused = false
-        openTimerSeconds = 0
-        openTimerRunnable?.let { mainHandler.removeCallbacks(it) }
-        openTimerRunnable = null
-    }
-
-    private fun scheduleImmersiveHide() {
-        cancelImmersiveHide()
-        immersiveHideRunnable = Runnable {
-            if (isPrayerModeActive && !isPrayerModePaused) {
-                hideBarsWithAnimation()
-            }
-        }
-        mainHandler.postDelayed(immersiveHideRunnable!!, 3000)
-    }
-
-    private fun cancelImmersiveHide() {
-        immersiveHideRunnable?.let { mainHandler.removeCallbacks(it) }
-        immersiveHideRunnable = null
-    }
-
-    private fun hideBarsWithAnimation() {
-        if (::quranInfoBar.isInitialized) {
-            quranInfoBar.animate().alpha(0f).setDuration(400).withEndAction {
-                quranInfoBar.visibility = View.GONE
-            }.start()
-        }
-    }
-
-    private fun setupPrayerTimerWidget() {
-        // Updated for new persistent thin bar layout
-    }
-
-    private fun resumeNextRuku() {
-        rukooClockSeconds = 0
-    }
-
-    private fun startPrayerMode() {
-        startAutoScroll()
-    }
-
-    private fun stopPrayerMode() {
-        stopAutoScroll()
-    }
-
-    private fun checkPrayerRuku() {
-        // Handled dynamically in updateTopBar via cumulativeRuku
-    }
-
-    private fun startTimer(minutes: Int) {
-        countdownTimer?.cancel()
-        countdownTimer = object : android.os.CountDownTimer(minutes * 60 * 1000L, 1000) {
-            override fun onTick(ms: Long) {
-                if (::tvSessionTimer.isInitialized) {
-                    tvSessionTimer.text = String.format(Locale.US, "%02d:%02d", (ms / 60000), (ms % 60000) / 1000)
-                }
-            }
-            override fun onFinish() {
-                Toast.makeText(this@MainActivity, "انتهى وقتك المحدد", Toast.LENGTH_LONG).show()
-            }
-        }.start()
-    }
-
-    private fun showCustomTimerInput() {
-        val input = EditText(this); input.inputType = android.text.InputType.TYPE_CLASS_NUMBER
-        AlertDialog.Builder(this).setTitle("دقائق").setView(input).setPositiveButton("بدء") { _, _ ->
-            startTimer(input.text.toString().toIntOrNull() ?: 0)
-        }.show()
-    }
-
-    private fun setupExpandedBottomSheet(dialog: BottomSheetDialog) {
-        dialog.setOnShowListener {
-            val bottomSheet = (it as BottomSheetDialog).findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
-            bottomSheet?.let { sheet ->
-                val behavior = com.google.android.material.bottomsheet.BottomSheetBehavior.from(sheet)
-                behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
-                behavior.skipCollapsed = true
-            }
-        }
-    }
-
-    fun openSearchDialog() {
-        val dialog = BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.dialog_modern_search, null)
-        val themeColors = ThemeHelper.getThemeColors(this)
-        view.setBackgroundColor(themeColors.bg)
-        
-        view.findViewById<TextView>(R.id.tvSearchDialogTitle)?.setTextColor(themeColors.txt)
-        val et = view.findViewById<EditText>(R.id.etModernSearch)
-        et?.setTextColor(themeColors.txt)
-        et?.setHintTextColor(themeColors.txt)
-        
-        view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cvSearchShadow)?.setCardBackgroundColor(themeColors.shadow)
-        view.findViewById<com.google.android.material.card.MaterialCardView>(R.id.cvSearchCard)?.apply {
-            setCardBackgroundColor(themeColors.cardBg)
-            strokeColor = themeColors.stroke
-        }
-        
-        dialog.setContentView(view)
-        setupExpandedBottomSheet(dialog)
-        
-        // et is already defined above
-        val btnQuran = view.findViewById<Button>(R.id.btnSearchQuran)
-        val btnTafseer = view.findViewById<Button>(R.id.btnSearchTafseer)
-        val btnAzkar = view.findViewById<Button>(R.id.btnSearchAzkar)
-        val rv = view.findViewById<RecyclerView>(R.id.rvSearchResults)
-        rv.layoutManager = LinearLayoutManager(this)
-        
-        val incomingQuery = intent.getStringExtra("search_query")
-        if (!incomingQuery.isNullOrEmpty()) {
-            et.setText(incomingQuery)
-            intent.removeExtra("search_query")
-        }
-        
-        var currentSearchType = 0
-        
-        btnQuran.setOnClickListener {
-            currentSearchType = 0
-            performSearch(et.text.toString().trim(), currentSearchType, rv, dialog)
-        }
-        btnTafseer.setOnClickListener {
-            currentSearchType = 1
-            performSearch(et.text.toString().trim(), currentSearchType, rv, dialog)
-        }
-        btnAzkar?.setOnClickListener {
-            currentSearchType = 2
-            val q = et.text.toString().trim()
-            if (q.isNotEmpty()) {
-                val intentAzkar = android.content.Intent(this, AzkarActivity::class.java)
-                intentAzkar.putExtra("search_query", q)
-                startActivity(intentAzkar)
-                dialog.dismiss()
-            } else {
-                Toast.makeText(this, "يرجى كتابة كلمة للبحث", Toast.LENGTH_SHORT).show()
-            }
-        }
-
-        et.addTextChangedListener(object : android.text.TextWatcher {
-            override fun beforeTextChanged(s: CharSequence?, start: Int, count: Int, after: Int) {}
-            override fun onTextChanged(s: CharSequence?, start: Int, before: Int, count: Int) {
-                if (currentSearchType != 2) {
-                    performSearch(s.toString().trim(), currentSearchType, rv, dialog)
-                }
-            }
-            override fun afterTextChanged(s: android.text.Editable?) {}
-        })
-        
-        dialog.show()
-    }
-
-    private fun String.removeTashkeel(): String {
-        return this.replace(Regex("<[^>]*>"), "")
-            .replace(Regex("\\[[^\\]]*\\]"), "")
-            .replace(Regex("[\\u064B-\\u065F\\u0670\\u06D6-\\u06ED]"), "")
-            .replace(Regex("[أإآٱ]"), "ا")
-            .replace("ة", "ه")
-            .replace("ى", "ي")
-    }
-
-    private fun performSearch(q: String, type: Int, rv: RecyclerView, dialog: BottomSheetDialog) {
-        if (q.isEmpty()) return
-        
-        val llEmpty = dialog.findViewById<View>(R.id.llSearchEmptyState)
-        val tvEmpty = dialog.findViewById<TextView>(R.id.tvEmptyState)
-        val pb = dialog.findViewById<ProgressBar>(R.id.pbSearchLoading)
-        
-        rv.visibility = View.GONE
-        llEmpty?.visibility = View.GONE
-        pb?.visibility = View.VISIBLE
-        
-        val qClean = q.removeTashkeel()
-        
-        Thread {
-            val res = ArrayList<Triple<VerseModel, String, Int>>()
-            for (i in blockList.indices) {
-                for (v in blockList[i].verses) {
-                    val match = if (type == 0) {
-                        v.textClean.removeTashkeel().contains(qClean) || v.textTajweed.removeTashkeel().contains(qClean)
-                    } else {
-                        v.textClean.removeTashkeel().contains(qClean) || v.textTajweed.removeTashkeel().contains(qClean) || v.tafsirAr.contains(q)
-                    }
-                    if (match) {
-                        res.add(Triple(v, v.textTajweed, i))
-                    }
-                }
-            }
-            
-            runOnUiThread {
-                pb?.visibility = View.GONE
-                if (res.isNotEmpty()) {
-                    rv.visibility = View.VISIBLE
-                    rv.adapter = SearchAdapter(res, { verse, action ->
-                        if (action == "audio") playInternalAudio(verse)
-                        else if (action == "gemini") searchGemini(verse)
-                    }, { blockIndex, verse ->
-                        dialog.dismiss()
-                        quranRecyclerView.post {
-                            val lm = quranRecyclerView.layoutManager as LinearLayoutManager
-                            lm.scrollToPositionWithOffset(blockIndex, 0)
-                            quranAdapter.highlightedSura = verse.sura
-                            quranAdapter.highlightedAya = verse.aya
-                            quranAdapter.notifyDataSetChanged()
-                            updateTopBar(blockList[blockIndex])
-                        }
-                    })
-                } else {
-                    llEmpty?.visibility = View.VISIBLE
-                    tvEmpty?.text = "لا توجد نتائج لـ '$q'"
-                }
-            }
-        }.start()
-    }
-
-    private fun showAboutDialog() {
-        AlertDialog.Builder(this)            .setTitle("مساعدة")
-            .setMessage("سبح بخشوع\n\n- (¼ ح): أرباع الأحزاب.\n- (ع): الركوعات (اكتمال المعنى).\n- المنزل: تقسيم القراءة على 7 أيام.\n\nتطبيق مصمم للتدبر والقراءة اليومية.")
-            .setPositiveButton("حسناً", null).show()
-    }
-
-    private fun showVerseOptions(v: VerseModel) {
-        val dialog = BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.dialog_verse_options, null)
-        dialog.setContentView(view)
-
-        val preview = if (v.textClean.length > 50) v.textClean.take(50) + "..." else v.textClean
-        view.findViewById<TextView>(R.id.tvVersePreviewTitle).text = preview
-        
-        val tvTranslation = view.findViewById<TextView>(R.id.tvVerseTranslation)
-        val translationLang = getSharedPreferences("app", MODE_PRIVATE).getString("translation_lang", "none") ?: "none"
-        if (translationLang != "none") {
-            tvTranslation.visibility = View.VISIBLE
-            val transText = when (translationLang) {
-                "en" -> v.translationEn
-                "id" -> v.translationId
-                "ar" -> v.tafsirAr
-                else -> ""
-            }
-            tvTranslation.text = transText
-        } else {
-            tvTranslation.visibility = View.GONE
-        }
-
-        view.findViewById<View>(R.id.btnOptionTafsir).setOnClickListener {
-            dialog.dismiss()
-            showTafsirDialog(v)
-        }
-
-        // --- Conditional Logic for Asbab Nuzul ---
-        val btnAsbab = view.findViewById<View>(R.id.btnOptionAsbabNuzul)
-        val sepAsbab = view.findViewById<View>(R.id.sepAsbab)
-        val asbab = if (v.asbabNuzul.isNotBlank()) v.asbabNuzul else dbHelper.getAsbabNuzul(v.sura, v.aya)
-        if (asbab.isNullOrBlank()) {
-            btnAsbab?.visibility = View.GONE
-            sepAsbab?.visibility = View.GONE
-        } else {
-            btnAsbab?.visibility = View.VISIBLE
-            sepAsbab?.visibility = View.VISIBLE
-            btnAsbab?.setOnClickListener {
-                dialog.dismiss()
-                showAsbabNuzulDialog(v)
-            }
-        }
-
-        // --- Conditional Logic for AI Assistant ---
-        val btnAssistant = view.findViewById<View>(R.id.btnOptionAssistant)
-        val sepAssistant = view.findViewById<View>(R.id.sepAssistant)
-        btnAssistant?.visibility = View.VISIBLE
-        sepAssistant?.visibility = View.VISIBLE
-        btnAssistant?.setOnClickListener {
-            dialog.dismiss()
-            searchGemini(v)
-        }
-
-        view.findViewById<View>(R.id.btnOptionAudioAyah).setOnClickListener {
-            dialog.dismiss()
-            playVerseAudioFromUrl(v) // New method to play audio_url
-        }
-        view.findViewById<View>(R.id.btnOptionAudioSurah).setOnClickListener {
-            dialog.dismiss()
-            showAudioOptionsDialog(v) // Online/Offline options for Surah
-        }
-        view.findViewById<View>(R.id.btnOptionGoogle).setOnClickListener {
-            dialog.dismiss()
-            openGoogle(v)
-        }
-
-        dialog.show()
-    }
-
-    private fun playVerseAudioFromUrl(v: VerseModel) {
-        if (v.audioUrl.isNotEmpty()) {
-            currentReciterId = "EveryAyah_DB"
-            currentReciterUrlTemplate = v.audioUrl // Use the full URL
-            currentAudioSura = v.sura
-            currentAudioAya = v.aya
-            playNextVerse()
-        } else {
-            // Fallback
-            playInternalAudio(v)
-        }
-    }
-
-    private fun showTafsirDialog(v: VerseModel) {
-        val dialog = BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.dialog_tafsir, null)
-        dialog.setContentView(view)
-        setupExpandedBottomSheet(dialog)
-
-        val tvVerse = view.findViewById<TextView>(R.id.tvTafsirVerseText)
-        val tvTafsir = view.findViewById<TextView>(R.id.tvTafsirText)
-        val btnClose = view.findViewById<android.widget.Button>(R.id.btnCloseTafsir)
-
-        tvVerse.text = v.textTajweed.replace(Regex("<[^>]*>"), "")
-        tvTafsir.text = v.tafsirAr
-
-        btnClose.setOnClickListener { dialog.dismiss() }
-        dialog.show()
-    }
-
-    private fun showAsbabNuzulDialog(v: VerseModel) {
-        val dialog = BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.dialog_asbab_nuzul, null)
-        dialog.setContentView(view)
-        setupExpandedBottomSheet(dialog)
-
-        val tvVerse = view.findViewById<TextView>(R.id.tvAsbabVerseText)
-        val tvAsbab = view.findViewById<TextView>(R.id.tvAsbabText)
-        val btnClose = view.findViewById<android.widget.Button>(R.id.btnCloseAsbab)
-
-        tvVerse.text = v.textTajweed.replace(Regex("<[^>]*>"), "")
-
-        val asbab = if (v.asbabNuzul.isNotBlank()) {
-            v.asbabNuzul
-        } else {
-            dbHelper.getAsbabNuzul(v.sura, v.aya) ?: ""
-        }
-
-        if (asbab.isNotBlank()) {
-            tvAsbab.text = asbab
-        } else {
-            tvAsbab.text = "نعتذر، لم يرد سبب نزول خاص لهذه الآية الكريمة في المصادر المعتمدة."
-        }
-
-        btnClose.setOnClickListener { dialog.dismiss() }
-        dialog.show()
-    }
-
-    private fun searchGemini(v: VerseModel) {
-        val apiKey = GeminiHelper.getEffectiveApiKey(this)
-        
-        val dialog = BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.dialog_gemini_response, null)
-        dialog.setContentView(view)
-        setupExpandedBottomSheet(dialog)
-        val tvResponse = view.findViewById<TextView>(R.id.tvGeminiResponse)
-        view.findViewById<Button>(R.id.btnCloseGemini).setOnClickListener { dialog.dismiss() }
-        dialog.show()
-        
-        val prompt = "أريد تفسيراً وفوائد واستزادة لهذه الآية: سورة ${v.suraName} الآية ${v.aya} '${v.textTajweed}'. التفسير مقيد بالصحيح من تفسير أهل السنة والجماعة والمصادر الموثوقة وبأسلوب ميسر."
-        tvResponse.text = "جاري الاتصال بالمساعد..."
-        
-        Thread {
-            try {
-                val text = GeminiHelper.queryGemini(apiKey, prompt)
-                runOnUiThread { tvResponse.text = text }
-            } catch (e: Exception) {
-                runOnUiThread { 
-                    tvResponse.text = "تعذر الحصول على الاستزادة (${e.message}).\n\nالتفسير المحلي:\n${v.tafsirAr}"
-                }
-            }
-        }.start()
-    }
-
-    private fun openGoogle(v: VerseModel) {
-        val q = "تفسير سورة ${v.suraName} آية ${v.aya}"
-        startActivity(android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("https://www.google.com/search?q=$q")))
-    }
-
-    private fun openAssistantDialog() {
-        startActivity(android.content.Intent(this, AssistantActivity::class.java))
-    }
-
-    private fun openUnifiedIndex(tab: Int) {
-        val dialog = BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.dialog_unified_index, null)
-        dialog.setContentView(view)
-        setupExpandedBottomSheet(dialog)
-        val rv = view.findViewById<RecyclerView>(R.id.indexRecyclerView)
-        rv.layoutManager = LinearLayoutManager(this)
-        
-        val suras = ArrayList<IndexItem>()
-        val juzs = ArrayList<IndexItem>()
-        val seenSuras = HashSet<Int>()
-        val seenJuz = HashSet<Int>()
-
-        for (i in blockList.indices) {
-            val b = blockList[i]
-            if (b.verses.isNotEmpty()) {
-                val v = b.verses[0]
-                if (seenSuras.add(v.sura)) {
-                    suras.add(IndexItem(v.sura, v.suraName, "صفحة ${b.pageNumber}", i))
-                }
-                if (seenJuz.add(v.juz)) {
-                    juzs.add(IndexItem(v.juz, getJuzArabicName(v.juz), "صفحة ${b.pageNumber}", i))
-                }
-            }
-        }
-
-        fun update(items: List<IndexItem>) {
-            rv.adapter = IndexAdapter(items) { 
-                val target = it.targetPosition
-                dialog.dismiss()
-                // تأخير بسيط لضمان انتهاء حركة إغلاق النافذة وتحديث الشاشة
-                quranRecyclerView.postDelayed({
-                    val lm = quranRecyclerView.layoutManager as LinearLayoutManager
-                    lm.scrollToPositionWithOffset(target, 0)
-                    updateTopBar(blockList[target])
-                }, 150)
-            }
-        }
-
-        val tabs = view.findViewById<TabLayout>(R.id.indexTabLayout)
-        tabs.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
-            override fun onTabSelected(t: TabLayout.Tab?) {
-                update(if (t?.position == 0) suras else juzs)
-            }
-            override fun onTabUnselected(tab: TabLayout.Tab?) {}
-            override fun onTabReselected(tab: TabLayout.Tab?) {}
-        })
-
-        tabs.getTabAt(tab)?.select()
-        update(if (tab == 0) suras else juzs)
-        dialog.show()
-    }
-
-    private var isPlayingAudio = false
-    private var currentAudioSura = -1
-    private var currentAudioAya = -1
-    private var currentReciterId = ""
-    private var currentReciterUrlTemplate = ""
-    private var isDownloading = false
-
-    private fun getAudioDir(reciterId: String, sura: Int): java.io.File {
-        val dir = java.io.File(getExternalFilesDir(null), "audio/$reciterId/$sura")
-        if (!dir.exists()) dir.mkdirs()
-        return dir
-    }
-
-    private fun getSuraAyahCount(suraNumber: Int): Int {
-        val ayahs = intArrayOf(
-            7, 286, 200, 176, 120, 165, 206, 75, 129, 109,
-            123, 111, 43, 52, 99, 128, 111, 110, 98, 135,
-            112, 78, 118, 64, 77, 227, 93, 88, 69, 60,
-            34, 30, 73, 54, 45, 83, 182, 88, 75, 85,
-            54, 53, 89, 59, 37, 35, 38, 29, 18, 45,
-            60, 49, 62, 55, 78, 96, 29, 22, 24, 13,
-            14, 11, 11, 18, 12, 12, 30, 52, 52, 44,
-            28, 28, 20, 56, 40, 31, 50, 40, 46, 42,
-            29, 19, 36, 25, 22, 17, 19, 26, 30, 20,
-            15, 21, 11, 8, 8, 19, 5, 8, 8, 11,
-            11, 8, 3, 9, 5, 4, 7, 3, 6, 3,
-            5, 4, 5, 6
-        )
-        if (suraNumber in 1..114) {
-            return ayahs[suraNumber - 1]
-        }
-        return 0
-    }
-
-    private fun playInternalAudio(v: VerseModel) {
-        currentReciterId = "Alafasy"
-        currentReciterUrlTemplate = "https://everyayah.com/data/Alafasy_128kbps/%03d%03d.mp3"
-        currentAudioSura = v.sura
-        currentAudioAya = v.aya
-        playNextVerse()
-    }
-
-    private fun isSuraDownloaded(reciterId: String, sura: Int, totalAyas: Int): Boolean {
-        val dir = getAudioDir(reciterId, sura)
-        var count = 0
-        for (i in 1..totalAyas) {
-            val file = java.io.File(dir, String.format("%03d%03d.mp3", sura, i))
-            if (file.exists() && file.length() > 0) count++
-        }
-        return count == totalAyas
-    }
-
-    private fun updateDownloadStatus(view: View, sura: Int, reciter: Triple<String, String, String>) {
-        val tvStatus = view.findViewById<android.widget.TextView>(R.id.tvDownloadStatus)
-        val btnDownload = view.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnDownloadSurah)
-        val pbDownload = view.findViewById<android.widget.ProgressBar>(R.id.pbDownload)
-        
-        val totalAyas = getSuraAyahCount(sura)
-        val downloaded = isSuraDownloaded(reciter.first, sura, totalAyas)
-        
-        if (downloaded) {
-            tvStatus.text = "متاح للاستماع أوفلاين"
-            tvStatus.setTextColor(Color.parseColor("#00A86B"))
-            btnDownload.isEnabled = false
-            btnDownload.text = "تم التحميل"
-            btnDownload.setIconResource(0)
-            pbDownload.visibility = View.GONE
-        } else {
-            tvStatus.text = "يحتاج إلى إنترنت للتحميل أو الاستماع"
-            tvStatus.setTextColor(Color.parseColor("#888888"))
-            if (!isDownloading) {
-                btnDownload.isEnabled = true
-                btnDownload.text = "تحميل السورة"
-                btnDownload.setIconResource(android.R.drawable.stat_sys_download)
-            }
-        }
-    }
-
-    private fun showAudioOptionsDialog(v: VerseModel) {
-        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
-        val view = layoutInflater.inflate(R.layout.dialog_audio_options, null)
-        dialog.setContentView(view)
-
-        view.findViewById<android.widget.TextView>(R.id.tvAudioSurahTitle)?.text = "خيارات الصوت لسورة ${v.suraName}"
-
-        val reciters = listOf(
-            Triple("Alafasy", "مشاري العفاسي", "https://everyayah.com/data/Alafasy_128kbps/%03d%03d.mp3"),
-            Triple("Abdul_Basit", "عبد الباسط عبد الصمد", "https://everyayah.com/data/Abdul_Basit_Murattal_192kbps/%03d%03d.mp3")
-        )
-
-        var selectedReciter = reciters[0]
-        val rgReciters = view.findViewById<android.widget.RadioGroup>(R.id.rgReciters)
-        rgReciters.setOnCheckedChangeListener { _, checkedId ->
-            selectedReciter = if (checkedId == R.id.rbAlafasy) reciters[0] else reciters[1]
-            updateDownloadStatus(view, v.sura, selectedReciter)
-        }
-
-        updateDownloadStatus(view, v.sura, selectedReciter)
-
-        view.findViewById<View>(R.id.btnPlaySurah)?.setOnClickListener {
-            dialog.dismiss()
-            currentReciterId = selectedReciter.first
-            currentReciterUrlTemplate = selectedReciter.third
-            currentAudioSura = v.sura
-            currentAudioAya = v.aya
-            playNextVerse()
-        }
-
-        view.findViewById<View>(R.id.btnDownloadSurah)?.setOnClickListener {
-            val pbDownload = view.findViewById<android.widget.ProgressBar>(R.id.pbDownload)
-            val btnDownload = view.findViewById<com.google.android.material.button.MaterialButton>(R.id.btnDownloadSurah)
-            val tvStatus = view.findViewById<android.widget.TextView>(R.id.tvDownloadStatus)
-            downloadSuraVerses(v.sura, selectedReciter, pbDownload, btnDownload, tvStatus, view)
-        }
-
-        dialog.show()
+        audioPlayer?.play(sura, aya, dataSource)
     }
 
     private fun playNextVerse() {
         if (currentAudioSura == -1 || currentAudioAya == -1) return
-        val totalAyas = getSuraAyahCount(currentAudioSura)
-        if (currentAudioAya > totalAyas) {
-            stopAudio()
-            return
-        }
-
-        val verse = blockList.flatMap { it.verses }.find { it.sura == currentAudioSura && it.aya == currentAudioAya }
-        val url = if (currentReciterId == "EveryAyah_DB" && verse != null && verse.audioUrl.isNotEmpty()) {
-            verse.audioUrl
+        val suraCount = getSuraAyahCount(currentAudioSura)
+        if (currentAudioAya <= suraCount) {
+            playAyahAudio(currentAudioSura, currentAudioAya)
+        } else if (currentAudioSura < 114) {
+            currentAudioSura++
+            currentAudioAya = 1
+            playAyahAudio(currentAudioSura, currentAudioAya)
         } else {
-            try {
-                String.format(java.util.Locale.ENGLISH, currentReciterUrlTemplate, currentAudioSura, currentAudioAya)
-            } catch (e: Exception) {
-                currentReciterUrlTemplate
-            }
-        }
-        
-        val file = java.io.File(getAudioDir(currentReciterId, currentAudioSura), String.format("%03d%03d.mp3", currentAudioSura, currentAudioAya))
-        
-        val dataSource = if (file.exists() && file.length() > 0) file.absolutePath else url
-
-        try {
-            mediaPlayer?.release()
-            mediaPlayer = android.media.MediaPlayer().apply {
-                setAudioAttributes(android.media.AudioAttributes.Builder().setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC).build())
-                setDataSource(dataSource)
-                prepareAsync()
-                setOnPreparedListener { 
-                    it.start() 
-                    setupMiniPlayerControls()
-                    findViewById<View>(R.id.mini_player)?.visibility = View.VISIBLE
-                    findViewById<android.widget.TextView>(R.id.tvMiniPlayerTitle)?.text = "سورة $currentAudioSura - آية $currentAudioAya"
-                    findViewById<android.widget.ImageView>(R.id.btnMiniPlayPause)?.setImageResource(android.R.drawable.ic_media_pause)
-                    
-                    if (::quranAdapter.isInitialized) {
-                        quranAdapter.highlightedSura = currentAudioSura
-                        quranAdapter.highlightedAya = currentAudioAya
-                        quranAdapter.notifyDataSetChanged()
-                    }
-                }
-                setOnCompletionListener {
-                    currentAudioAya++
-                    playNextVerse()
-                }
-                setOnErrorListener { _, _, _ ->
-                    currentAudioAya++
-                    playNextVerse()
-                    true
-                }
-            }
-        } catch (e: Exception) {
-            e.printStackTrace()
-        }
-    }
-
-    private fun downloadSuraVerses(sura: Int, reciter: Triple<String, String, String>, pb: android.widget.ProgressBar, btn: android.widget.Button, tvStatus: android.widget.TextView, parentView: View) {
-        if (isDownloading) return
-        isDownloading = true
-        val totalAyas = getSuraAyahCount(sura)
-        val dir = getAudioDir(reciter.first, sura)
-        
-        runOnUiThread {
-            pb.visibility = View.VISIBLE
-            pb.max = totalAyas
-            pb.progress = 0
-            btn.isEnabled = false
-            tvStatus.text = "جاري التحميل... 0 / $totalAyas"
-        }
-
-        Thread {
-            try {
-                for (i in 1..totalAyas) {
-                    val file = java.io.File(dir, String.format("%03d%03d.mp3", sura, i))
-                    if (!file.exists() || file.length() == 0L) {
-                        val url = String.format(java.util.Locale.ENGLISH, reciter.third, sura, i)
-                        val connection = java.net.URL(url).openConnection()
-                        connection.connect()
-                        connection.getInputStream().use { input ->
-                            java.io.FileOutputStream(file).use { output ->
-                                input.copyTo(output)
-                            }
-                        }
-                    }
-                    runOnUiThread {
-                        pb.progress = i
-                        tvStatus.text = "جاري التحميل... $i / $totalAyas"
-                    }
-                }
-                runOnUiThread {
-                    isDownloading = false
-                    updateDownloadStatus(parentView, sura, reciter)
-                    android.widget.Toast.makeText(this@MainActivity, "اكتمل تحميل السورة", android.widget.Toast.LENGTH_SHORT).show()
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-                runOnUiThread {
-                    isDownloading = false
-                    tvStatus.text = "فشل التحميل، يرجى المحاولة لاحقاً"
-                    btn.isEnabled = true
-                }
-            }
-        }.start()
-    }
-
-    private fun setupMiniPlayerControls() {
-        val btnPlayPause = findViewById<android.widget.ImageView>(R.id.btnMiniPlayPause)
-        val btnStop = findViewById<android.widget.ImageView>(R.id.btnMiniStop)
-        val btnRewind = findViewById<android.widget.ImageView>(R.id.btnMiniRewind)
-        val btnForward = findViewById<android.widget.ImageView>(R.id.btnMiniForward)
-
-        btnPlayPause?.setOnClickListener {
-            mediaPlayer?.let { mp ->
-                if (mp.isPlaying) {
-                    mp.pause()
-                    btnPlayPause.setImageResource(android.R.drawable.ic_media_play)
-                } else {
-                    mp.start()
-                    btnPlayPause.setImageResource(android.R.drawable.ic_media_pause)
-                }
-            }
-        }
-
-        btnRewind?.setOnClickListener {
-            if (currentAudioAya > 1) {
-                currentAudioAya--
-                playNextVerse()
-            }
-        }
-
-        btnForward?.setOnClickListener {
-            currentAudioAya++
-            playNextVerse()
-        }
-
-        btnStop?.setOnClickListener {
             stopAudio()
         }
     }
 
     private fun stopAudio() {
-        mediaPlayer?.stop()
-        mediaPlayer?.release()
-        mediaPlayer = null
-        currentAudioSura = -1
-        currentAudioAya = -1
+        audioPlayer?.stop()
         findViewById<View>(R.id.mini_player)?.visibility = View.GONE
         if (::quranAdapter.isInitialized) {
             quranAdapter.highlightedSura = -1
@@ -1491,8 +738,669 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private fun setupMiniPlayerControls() {
+        findViewById<ImageView>(R.id.btnMiniPlayPause)?.setOnClickListener {
+            if (audioPlayer?.isPlaying == true) {
+                audioPlayer?.pause()
+                findViewById<ImageView>(R.id.btnMiniPlayPause)?.setImageResource(android.R.drawable.ic_media_play)
+            } else {
+                audioPlayer?.resume()
+                findViewById<ImageView>(R.id.btnMiniPlayPause)?.setImageResource(android.R.drawable.ic_media_pause)
+            }
+        }
+        findViewById<ImageView>(R.id.btnMiniStop)?.setOnClickListener { stopAudio() }
+        findViewById<ImageView>(R.id.btnMiniRewind)?.setOnClickListener {
+            if (currentAudioAya > 1) {
+                currentAudioAya--
+                playAyahAudio(currentAudioSura, currentAudioAya)
+            }
+        }
+        findViewById<ImageView>(R.id.btnMiniForward)?.setOnClickListener {
+            currentAudioAya++
+            playNextVerse()
+        }
+    }
+
+    private fun getAudioDir(reciterId: String, sura: Int): File {
+        val dir = File(filesDir, "audio/$reciterId/$sura")
+        if (!dir.exists()) dir.mkdirs()
+        return dir
+    }
+
+    private fun getSuraAyahCount(sura: Int): Int {
+        val ayahs = intArrayOf(7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6)
+        return if (sura in 1..114) ayahs[sura - 1] else 7
+    }
+
+    private fun showVerseOptions(verse: VerseModel) {
+        val dialog = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.dialog_verse_options, null)
+        dialog.setContentView(view)
+
+        view.findViewById<TextView>(R.id.tvVersePreviewTitle)?.text = "${verse.suraName} - آية ${verse.aya}"
+
+        view.findViewById<View>(R.id.btnOptionTafsir)?.setOnClickListener {
+            dialog.dismiss()
+            showTafseerDialog(verse)
+        }
+
+        view.findViewById<View>(R.id.btnOptionAsbabNuzul)?.setOnClickListener {
+            dialog.dismiss()
+            showAsbabDialog(verse)
+        }
+
+        view.findViewById<View>(R.id.btnOptionAudioAyah)?.setOnClickListener {
+            playAyahAudio(verse.sura, verse.aya)
+            dialog.dismiss()
+        }
+
+        view.findViewById<View>(R.id.btnOptionAudioSurah)?.setOnClickListener {
+            playAyahAudio(verse.sura, 1)
+            dialog.dismiss()
+        }
+
+        view.findViewById<View>(R.id.btnOptionAssistant)?.setOnClickListener {
+            dialog.dismiss()
+            val intent = Intent(this, AssistantActivity::class.java).apply {
+                putExtra("prompt", "اشرح لي الآية الكريمة: \"${verse.textTajweed}\" [${verse.suraName}: ${verse.aya}] وتفسيرها وأسباب نزولها باختصار.")
+            }
+            startActivity(intent)
+        }
+
+        view.findViewById<View>(R.id.btnOptionGoogle)?.setOnClickListener {
+            dialog.dismiss()
+            val query = "تفسير آية ${verse.textTajweed}"
+            val intent = Intent(Intent.ACTION_VIEW, Uri.parse("https://www.google.com/search?q=" + Uri.encode(query)))
+            startActivity(intent)
+        }
+
+        dialog.behavior.state = com.google.android.material.bottomsheet.BottomSheetBehavior.STATE_EXPANDED
+        dialog.behavior.skipCollapsed = true
+        dialog.show()
+        view.findViewById<View>(R.id.btnOptionTafsir)?.requestFocus()
+    }
+
+    private fun showTafseerDialog(verse: VerseModel) {
+        val tafsir = if (verse.tafsirAr.isNotEmpty()) verse.tafsirAr else "التفسير الميسر غير متوفر لهذه الآية حالياً."
+        AlertDialog.Builder(this)
+            .setTitle("تفسير ${verse.suraName} - آية ${verse.aya}")
+            .setMessage(tafsir)
+            .setPositiveButton("حسناً", null)
+            .show()
+    }
+
+    private fun showAsbabDialog(verse: VerseModel) {
+        val asbab = if (verse.asbabNuzul.isNotEmpty()) verse.asbabNuzul else "لم يرد سبب نزول خاص بهذه الآية الكريمة في هذا المصحف."
+        AlertDialog.Builder(this)
+            .setTitle("أسباب نزول ${verse.suraName} - آية ${verse.aya}")
+            .setMessage(asbab)
+            .setPositiveButton("حسناً", null)
+            .show()
+    }
+
+    private fun showReviewModeDialog() {
+        val options = arrayOf(
+            "1- عرض النص كاملاً",
+            "2- المس لإظهار كلمة",
+            "3- المس لإظهار أول الآية",
+            "4- قراءة النص مع التتبع والتلوين",
+            "5- اقرأ لإظهار الآية",
+            "6- المحفظ الآلي"
+        )
+        val currentIdx = when (viewModel.uiState.value.reviewMode) {
+            ReviewMode.HIFZ -> 1
+            ReviewMode.CONSOLIDATION -> 2
+            ReviewMode.RECITATION_VISIBLE -> 3
+            ReviewMode.RECITATION_HIDDEN -> 4
+            ReviewMode.MEMORIZATION_TUTOR -> 5
+            else -> 0
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("وضع التسميع والمراجعة والتحفيظ")
+            .setSingleChoiceItems(options, currentIdx) { d, which ->
+                val newMode = when (which) {
+                    1 -> ReviewMode.HIFZ
+                    2 -> ReviewMode.CONSOLIDATION
+                    3 -> ReviewMode.RECITATION_VISIBLE
+                    4 -> ReviewMode.RECITATION_HIDDEN
+                    5 -> ReviewMode.MEMORIZATION_TUTOR
+                    else -> ReviewMode.NONE
+                }
+                d.dismiss()
+                selectReviewMode(newMode)
+            }
+            .show()
+    }
+
+    private fun selectReviewMode(targetMode: ReviewMode) {
+        if (targetMode in listOf(ReviewMode.RECITATION_VISIBLE, ReviewMode.RECITATION_HIDDEN, ReviewMode.MEMORIZATION_TUTOR)) {
+            if (!PermissionHelper.isAudioPermissionGranted(this)) {
+                pendingRecitationMode = targetMode
+                PermissionHelper.requestAudioPermission(this, requestCode = 102) {
+                    activateReviewMode(targetMode)
+                }
+            } else {
+                activateReviewMode(targetMode)
+            }
+        } else {
+            stopRecitationMode()
+            activateReviewMode(targetMode)
+        }
+    }
+
+    private fun activateReviewMode(mode: ReviewMode) {
+        viewModel.setReviewMode(mode)
+        if (::quranAdapter.isInitialized) {
+            quranAdapter.reviewMode = mode
+            quranAdapter.notifyDataSetChanged()
+        }
+        if (mode in listOf(ReviewMode.RECITATION_VISIBLE, ReviewMode.RECITATION_HIDDEN, ReviewMode.MEMORIZATION_TUTOR)) {
+            val targetVerse = findFirstVisibleVerse()
+            if (targetVerse != null) {
+                startRecitationForVerse(mode, targetVerse)
+            }
+        } else {
+            setRecitationModeUIVisibility(false)
+        }
+    }
+
+    private fun setupRecitationEngine() {
+        speechEngine = QuranSpeechEngine(
+            context = this,
+            onSpeechReady = {
+                if (!isRecitationMicPaused) {
+                    tvLiveSpeech?.text = "🎤 استمع لتلاوتك... (اقرأ الآية الآن)"
+                }
+            },
+            onSpeechVolumeChanged = { _ -> },
+            onSpeechRecognized = { spoken ->
+                tvLiveSpeech?.text = "🗣️ \"$spoken\""
+            },
+            onWordsMatched = { matchedCount, totalWords, isCompleted ->
+                if (::quranAdapter.isInitialized) {
+                    quranAdapter.recitedWordsCount = matchedCount
+                    quranAdapter.notifyDataSetChanged()
+                }
+                tvWordProgress?.text = "$matchedCount / $totalWords كلمات"
+                pbWordProgress?.progress = if (totalWords > 0) (matchedCount * 100 / totalWords) else 0
+
+                if (isCompleted && !isTransitioningToNextAyah) {
+                    isTransitioningToNextAyah = true
+                    activeRecitingVerse?.let { v ->
+                        if (::quranAdapter.isInitialized) {
+                            quranAdapter.completedRecitedVerses.add("${v.sura}:${v.aya}")
+                            quranAdapter.notifyDataSetChanged()
+                        }
+                    }
+                    speechEngine?.stop()
+                    tvLiveSpeech?.text = "🎉 أحسنت! تلاوة ممتازة ومتقنة"
+                    try {
+                        val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
+                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                            vibrator?.vibrate(android.os.VibrationEffect.createOneShot(150, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
+                        } else {
+                            vibrator?.vibrate(150)
+                        }
+                    } catch (_: Exception) {}
+
+                    mainHandler.postDelayed({
+                        isTransitioningToNextAyah = false
+                        val curMode = viewModel.uiState.value.reviewMode
+                        if (curMode in listOf(ReviewMode.RECITATION_VISIBLE, ReviewMode.RECITATION_HIDDEN, ReviewMode.MEMORIZATION_TUTOR)) {
+                            goToNextRecitationAyah()
+                        }
+                    }, 1200)
+                }
+            },
+            onError = { err ->
+                Log.d("MainActivity", "Speech error: $err")
+            }
+        )
+    }
+
+    private fun setupRecitationControls() {
+        recitationControlsRoot = findViewById(R.id.recitationControlsRoot)
+        tvRecitationModeBadge = findViewById(R.id.tvRecitationModeBadge)
+        tvRecitationVerseInfo = findViewById(R.id.tvRecitationVerseInfo)
+        tvWordProgress = findViewById(R.id.tvWordProgress)
+        pbWordProgress = findViewById(R.id.pbWordProgress)
+        tvLiveSpeech = findViewById(R.id.tvLiveSpeech)
+        btnPrevRecitationAyah = findViewById(R.id.btnPrevRecitationAyah)
+        btnRestartRecitationAyah = findViewById(R.id.btnRestartRecitationAyah)
+        btnToggleRecitation = findViewById(R.id.btnToggleRecitation)
+        btnNextRecitationAyah = findViewById(R.id.btnNextRecitationAyah)
+        btnStopRecitation = findViewById(R.id.btnStopRecitation)
+
+        btnPrevRecitationAyah?.setOnClickListener { goToPrevRecitationAyah() }
+        btnNextRecitationAyah?.setOnClickListener { goToNextRecitationAyah() }
+        btnRestartRecitationAyah?.setOnClickListener {
+            activeRecitingVerse?.let { v ->
+                startRecitationForVerse(viewModel.uiState.value.reviewMode, v)
+            }
+        }
+        btnToggleRecitation?.setOnClickListener {
+            val curMode = viewModel.uiState.value.reviewMode
+            if (isRecitationMicPaused) {
+                isRecitationMicPaused = false
+                btnToggleRecitation?.text = "إيقاف مؤقت"
+                btnToggleRecitation?.setIconResource(android.R.drawable.ic_media_pause)
+                if (curMode == ReviewMode.MEMORIZATION_TUTOR && ::quranAdapter.isInitialized && quranAdapter.isRecitingTutorPlaying) {
+                    audioPlayer?.resume()
+                } else {
+                    speechEngine?.resume()
+                }
+            } else {
+                isRecitationMicPaused = true
+                btnToggleRecitation?.text = "استئناف"
+                btnToggleRecitation?.setIconResource(android.R.drawable.ic_media_play)
+                if (curMode == ReviewMode.MEMORIZATION_TUTOR && ::quranAdapter.isInitialized && quranAdapter.isRecitingTutorPlaying) {
+                    audioPlayer?.pause()
+                } else {
+                    speechEngine?.pause()
+                }
+            }
+        }
+        btnStopRecitation?.setOnClickListener {
+            stopRecitationMode()
+        }
+    }
+
+    private fun setRecitationModeUIVisibility(isRecitationActive: Boolean) {
+        if (isRecitationActive) {
+            // إخفاء الأشرطة السفلية والجانبية مع بقاء المؤقت وشريط اسم السورة في الأعلى
+            applyPersistentTimerAndRukooBar(isRukooSettingsActive)
+            fixedBottomBar.visibility = View.GONE
+            findViewById<View>(R.id.cardRightSidebar)?.visibility = View.GONE
+            findViewById<View>(R.id.mini_player)?.visibility = View.GONE
+
+            // شريط اسم السورة والجزء والصفحة في الأعلى يظل ظاهراً وواضحاً
+            quranInfoBar.visibility = View.VISIBLE
+
+            // إظهار شريط أدوات التسميع
+            recitationControlsRoot?.visibility = View.VISIBLE
+        } else {
+            // استعادة الوضع الطبيعي لجميع الأشرطة
+            applyPersistentTimerAndRukooBar(isRukooSettingsActive)
+            fixedBottomBar.visibility = View.VISIBLE
+            findViewById<View>(R.id.cardRightSidebar)?.visibility = View.VISIBLE
+            recitationControlsRoot?.visibility = View.GONE
+        }
+    }
+
+    private fun scrollRecitationVerseToTopCenter(verse: VerseModel) {
+        val allBlocks = viewModel.uiState.value.blocks
+        val blockIdx = allBlocks.indexOfFirst { b -> b.verses.any { it.sura == verse.sura && it.aya == verse.aya } }
+        if (blockIdx == -1) return
+
+        val layoutManager = quranRecyclerView.layoutManager as? LinearLayoutManager ?: return
+
+        // أولاً: التمرير للكتلة
+        layoutManager.scrollToPositionWithOffset(blockIdx, 0)
+
+        // ثانياً: تمرير دقيق لوضع الآية المستهدفة في أعلى وسط الشاشة تحت شريط السورة مباشرة
+        quranRecyclerView.post {
+            val blockVerseIndex = allBlocks[blockIdx].verses.indexOfFirst { it.sura == verse.sura && it.aya == verse.aya }
+            val blockHolder = quranRecyclerView.findViewHolderForAdapterPosition(blockIdx) as? QuranAdapter.VerseViewHolder
+            if (blockHolder != null && blockHolder.versesContainer != null) {
+                val container = blockHolder.versesContainer
+                if (blockVerseIndex in 0 until (container?.childCount ?: 0)) {
+                    val targetVerseView = container?.getChildAt(blockVerseIndex)
+                    if (targetVerseView != null) {
+                        val verseTopOffset = targetVerseView.top
+                        val topPaddingPx = (15 * resources.displayMetrics.density).toInt()
+                        layoutManager.scrollToPositionWithOffset(blockIdx, -verseTopOffset + topPaddingPx)
+                    }
+                }
+            }
+        }
+    }
+
+    private fun startRecitationForVerse(mode: ReviewMode, verse: VerseModel) {
+        activeRecitingVerse = verse
+        activeRecitingWords = QuranTextMatcher.extractWords(verse.textTajweed, verse.sura, verse.aya)
+        isRecitationMicPaused = false
+        isTransitioningToNextAyah = false
+
+        btnToggleRecitation?.text = "إيقاف مؤقت"
+        btnToggleRecitation?.setIconResource(android.R.drawable.ic_media_pause)
+
+        setRecitationModeUIVisibility(true)
+        scrollRecitationVerseToTopCenter(verse)
+
+        tvRecitationVerseInfo?.text = "${verse.suraName} - آية ${verse.aya}"
+        tvWordProgress?.text = "0 / ${activeRecitingWords.size} كلمات"
+        pbWordProgress?.progress = 0
+
+        when (mode) {
+            ReviewMode.RECITATION_VISIBLE -> {
+                tvRecitationModeBadge?.text = "🎙️ التسميع المباشر"
+                tvLiveSpeech?.text = "استمع إليك... اقرأ الآية الآن"
+                if (::quranAdapter.isInitialized) {
+                    quranAdapter.recitingSura = verse.sura
+                    quranAdapter.recitingAya = verse.aya
+                    quranAdapter.recitedWordsCount = 0
+                    quranAdapter.isRecitingTutorPlaying = false
+                    quranAdapter.notifyDataSetChanged()
+                }
+                speechEngine?.startListening(activeRecitingWords, 0)
+            }
+            ReviewMode.RECITATION_HIDDEN -> {
+                tvRecitationModeBadge?.text = "👁️ التسميع بالغيب"
+                tvLiveSpeech?.text = "استمع إليك... اقرأ الآية من حفظك"
+                if (::quranAdapter.isInitialized) {
+                    quranAdapter.recitingSura = verse.sura
+                    quranAdapter.recitingAya = verse.aya
+                    quranAdapter.recitedWordsCount = 0
+                    quranAdapter.isRecitingTutorPlaying = false
+                    quranAdapter.notifyDataSetChanged()
+                }
+                speechEngine?.startListening(activeRecitingWords, 0)
+            }
+            ReviewMode.MEMORIZATION_TUTOR -> {
+                tvRecitationModeBadge?.text = "📖 التحفيظ: المحفظ الآلي"
+                tvLiveSpeech?.text = "🔊 المحفظ الآلي يتلو الآية الكريمة..."
+                if (::quranAdapter.isInitialized) {
+                    quranAdapter.recitingSura = verse.sura
+                    quranAdapter.recitingAya = verse.aya
+                    quranAdapter.recitedWordsCount = 0
+                    quranAdapter.isRecitingTutorPlaying = true
+                    quranAdapter.notifyDataSetChanged()
+                }
+                speechEngine?.stop()
+                playAyahAudio(verse.sura, verse.aya)
+            }
+            else -> {}
+        }
+    }
+
+    private fun onTutorAudioFinished(sura: Int, aya: Int) {
+        if (viewModel.uiState.value.reviewMode != ReviewMode.MEMORIZATION_TUTOR) return
+        if (::quranAdapter.isInitialized) {
+            quranAdapter.isRecitingTutorPlaying = false
+            quranAdapter.recitedWordsCount = 0
+            quranAdapter.notifyDataSetChanged()
+        }
+        tvLiveSpeech?.text = "🎤 دورك الآن... اقرأ الآية الكريمة من حفظك"
+        speechEngine?.startListening(activeRecitingWords, 0)
+    }
+
+    private fun goToNextRecitationAyah() {
+        val curVerse = activeRecitingVerse ?: return
+        val curMode = viewModel.uiState.value.reviewMode
+        val allBlocks = viewModel.uiState.value.blocks
+        val allVerses = allBlocks.flatMap { it.verses }
+        val curIdx = allVerses.indexOfFirst { it.sura == curVerse.sura && it.aya == curVerse.aya }
+        if (curIdx != -1 && curIdx + 1 < allVerses.size) {
+            val nextVerse = allVerses[curIdx + 1]
+            startRecitationForVerse(curMode, nextVerse)
+        }
+    }
+
+    private fun goToPrevRecitationAyah() {
+        val curVerse = activeRecitingVerse ?: return
+        val curMode = viewModel.uiState.value.reviewMode
+        val allBlocks = viewModel.uiState.value.blocks
+        val allVerses = allBlocks.flatMap { it.verses }
+        val curIdx = allVerses.indexOfFirst { it.sura == curVerse.sura && it.aya == curVerse.aya }
+        if (curIdx > 0) {
+            val prevVerse = allVerses[curIdx - 1]
+            startRecitationForVerse(curMode, prevVerse)
+        }
+    }
+
+    private fun stopRecitationMode() {
+        speechEngine?.stop()
+        audioPlayer?.stop()
+        setRecitationModeUIVisibility(false)
+        activeRecitingVerse = null
+        activeRecitingWords = emptyList()
+        isTransitioningToNextAyah = false
+
+        viewModel.setReviewMode(ReviewMode.NONE)
+        if (::quranAdapter.isInitialized) {
+            quranAdapter.reviewMode = ReviewMode.NONE
+            quranAdapter.recitingSura = -1
+            quranAdapter.recitingAya = -1
+            quranAdapter.recitedWordsCount = 0
+            quranAdapter.isRecitingTutorPlaying = false
+            quranAdapter.completedRecitedVerses.clear()
+            quranAdapter.notifyDataSetChanged()
+        }
+    }
+
+    private fun findFirstVisibleVerse(): VerseModel? {
+        val layoutManager = quranRecyclerView.layoutManager as? LinearLayoutManager ?: return null
+        val pos = layoutManager.findFirstVisibleItemPosition().coerceAtLeast(0)
+        val blocks = viewModel.uiState.value.blocks
+        if (pos in blocks.indices) {
+            return blocks[pos].verses.firstOrNull()
+        }
+        return blocks.firstOrNull()?.verses?.firstOrNull()
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == 102) {
+            if (grantResults.isNotEmpty() && grantResults[0] == PackageManager.PERMISSION_GRANTED) {
+                pendingRecitationMode?.let { mode ->
+                    activateReviewMode(mode)
+                }
+            } else {
+                Toast.makeText(this, "يلزم إذن الميكروفون لاستخدام ميزة التسميع الصوتي", Toast.LENGTH_LONG).show()
+                stopRecitationMode()
+            }
+            pendingRecitationMode = null
+        }
+    }
+
+    private fun showModernIndexDialog() {
+        val dialog = BottomSheetDialog(this)
+        val view = layoutInflater.inflate(R.layout.dialog_unified_index, null)
+        dialog.setContentView(view)
+
+        val tabLayout = view.findViewById<TabLayout>(R.id.indexTabLayout)
+        val rvIndex = view.findViewById<RecyclerView>(R.id.indexRecyclerView)
+        rvIndex.layoutManager = LinearLayoutManager(this)
+
+        val suraNames = arrayOf(
+            "الفاتحة","البقرة","آل عمران","النساء","المائدة","الأنعام","الأعراف","الأنفال","التوبة","يونس",
+            "هود","يوسف","الرعد","إبراهيم","الحجر","النحل","الإسراء","الكهف","مريم","طه",
+            "الأنبياء","الحج","المؤمنون","النور","الفرقان","الشعراء","النمل","القصص","العنكبوت","الروم",
+            "لقمان","السجدة","الأحزاب","سبأ","فاطر","يس","الصافات","ص","الزمر","غافر",
+            "فصلت","الشورى","الزخرف","الدخان","الجاثية","الأحقاف","محمد","الفتح","الحجرات","ق",
+            "الذاريات","الطور","النجم","القمر","الرحمن","الواقعة","الحديد","المجادلة","الحشر","الممتحنة",
+            "الصف","الجمعة","المنافقون","التغابن","الطلاق","التحريم","الملك","القلم","الحاقة","المعارج",
+            "نوح","الجن","المزمل","المدثر","القيامة","الإنسان","المرسلات","النبأ","النازعات","عبس",
+            "التكوير","الانفطار","المطففين","الانشقاق","البروج","الطارق","الأعلى","الغاشية","الفجر","البلد",
+            "الشمس","الليل","الضحى","الشرح","التين","العلق","القدر","البينة","الزلزلة","العاديات",
+            "القارعة","التكاثر","العصر","الهمزة","الفيل","قريش","الماعون","الكوثر","الكافرون","النصر",
+            "المسد","الإخلاص","الفلق","الناس"
+        )
+
+        val blocks = viewModel.uiState.value.blocks
+
+        val suraItems = suraNames.mapIndexed { idx, name ->
+            val sNum = idx + 1
+            val targetPos = blocks.indexOfFirst { it.suraNumber == sNum }
+            val pageNum = if (targetPos != -1) blocks[targetPos].pageNumber else 1
+            IndexItem(sNum, name, "صفحة $pageNum", targetPos.coerceAtLeast(0))
+        }
+
+        val juzItems = (1..30).map { juzNum ->
+            val targetPos = blocks.indexOfFirst { it.juzNumber == juzNum }
+            val pageNum = if (targetPos != -1) blocks[targetPos].pageNumber else 1
+            IndexItem(juzNum, "الجزء $juzNum", "صفحة $pageNum", targetPos.coerceAtLeast(0))
+        }
+
+        val manzilSuraStarts = listOf(
+            Triple(1, "المنزل الأول", "الفاتحة - النساء"),
+            Triple(5, "المنزل الثاني", "المائدة - التوبة"),
+            Triple(10, "المنزل الثالث", "يونس - النحل"),
+            Triple(17, "المنزل الرابع", "الإسراء - الفرقان"),
+            Triple(26, "المنزل الخامس", "الشعراء - يس"),
+            Triple(37, "المنزل السادس", "الصافات - الحجرات"),
+            Triple(50, "المنزل السابع", "ق - الناس")
+        )
+
+        val manzilItems = manzilSuraStarts.mapIndexed { idx, item ->
+            val targetPos = blocks.indexOfFirst { it.suraNumber >= item.first }.coerceAtLeast(0)
+            val pageNum = if (targetPos in blocks.indices) blocks[targetPos].pageNumber else 1
+            IndexItem(idx + 1, item.second, "${item.third} (ص $pageNum)", targetPos)
+        }
+
+        fun updateList(items: List<IndexItem>) {
+            rvIndex.adapter = IndexAdapter(items) { item ->
+                if (item.targetPosition in blocks.indices) {
+                    (quranRecyclerView.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(item.targetPosition, 0)
+                    viewModel.onVerseOpenedOrJumped(item.targetPosition, 0, blocks[item.targetPosition].verses.firstOrNull(), isInitialOpen = false)
+                }
+                dialog.dismiss()
+            }
+        }
+
+        updateList(suraItems)
+
+        tabLayout.addOnTabSelectedListener(object : TabLayout.OnTabSelectedListener {
+            override fun onTabSelected(tab: TabLayout.Tab?) {
+                when (tab?.position) {
+                    0 -> updateList(suraItems)
+                    1 -> updateList(juzItems)
+                    2 -> updateList(manzilItems)
+                }
+            }
+            override fun onTabUnselected(tab: TabLayout.Tab?) {}
+            override fun onTabReselected(tab: TabLayout.Tab?) {}
+        })
+
+        dialog.show()
+    }
+
+    private fun findCurrentVisibleVerse(rv: RecyclerView, blocks: List<VerseBlock>): Pair<Int, VerseModel?> {
+        val layoutManager = rv.layoutManager as? LinearLayoutManager ?: return Pair(RecyclerView.NO_POSITION, null)
+        val firstPos = layoutManager.findFirstVisibleItemPosition()
+        if (firstPos == RecyclerView.NO_POSITION || firstPos !in blocks.indices) {
+            return Pair(RecyclerView.NO_POSITION, null)
+        }
+
+        val rvLoc = IntArray(2)
+        rv.getLocationInWindow(rvLoc)
+        val topBarBottomInWindow = maxOf(
+            if (thinTopBar.visibility == View.VISIBLE) {
+                val loc = IntArray(2); thinTopBar.getLocationInWindow(loc); loc[1] + thinTopBar.height
+            } else rvLoc[1],
+            if (rukooProgressBar.visibility == View.VISIBLE) {
+                val loc = IntArray(2); rukooProgressBar.getLocationInWindow(loc); loc[1] + rukooProgressBar.height
+            } else rvLoc[1],
+            if (quranInfoBar.visibility == View.VISIBLE && areBarsVisible) {
+                val loc = IntArray(2); quranInfoBar.getLocationInWindow(loc); loc[1] + quranInfoBar.height
+            } else rvLoc[1]
+        )
+        val probeYInWindow = topBarBottomInWindow + (10 * resources.displayMetrics.density).toInt()
+        val probeYInRv = (probeYInWindow - rvLoc[1]).toFloat().coerceIn(0f, (rv.height - 1).coerceAtLeast(0).toFloat())
+
+        val childView = rv.findChildViewUnder(rv.width / 2f, probeYInRv)
+            ?: layoutManager.findViewByPosition(firstPos)
+            ?: return Pair(firstPos, blocks[firstPos].verses.firstOrNull())
+
+        val pos = rv.getChildAdapterPosition(childView).takeIf { it in blocks.indices } ?: firstPos
+        val versesContainer = childView.findViewById<ViewGroup>(R.id.versesContainer)
+        if (versesContainer != null && versesContainer.childCount > 0) {
+            for (i in 0 until versesContainer.childCount) {
+                val subView = versesContainer.getChildAt(i)
+                val subLoc = IntArray(2)
+                subView.getLocationInWindow(subLoc)
+                val subTop = subLoc[1]
+                val subBottom = subTop + subView.height
+
+                @Suppress("UNCHECKED_CAST")
+                val ranges = subView.tag as? List<Triple<Int, Int, VerseModel>>
+                if (ranges != null && subView is TextView) {
+                    val textLayout = subView.layout
+                    if (textLayout != null && ranges.isNotEmpty()) {
+                        val localY = (probeYInWindow - subTop - subView.totalPaddingTop)
+                            .coerceIn(0, (textLayout.height - 1).coerceAtLeast(0))
+                        val line = textLayout.getLineForVertical(localY)
+                        val lineStartOffset = textLayout.getLineStart(line)
+                        val matched = ranges.firstOrNull { lineStartOffset in it.first until it.second }
+                            ?: ranges.lastOrNull { it.first <= lineStartOffset }
+                            ?: ranges.first()
+                        return Pair(pos, matched.third)
+                    }
+                } else if (subView.tag is VerseModel) {
+                    if (probeYInWindow in subTop..subBottom || subTop >= probeYInWindow) {
+                        return Pair(pos, subView.tag as VerseModel)
+                    }
+                }
+            }
+        }
+
+        return Pair(pos, blocks[pos].verses.firstOrNull())
+    }
+
+    private fun scrollToPage(pageNumber: Int) {
+        val blocks = viewModel.uiState.value.blocks
+        val targetIdx = blocks.indexOfFirst { it.pageNumber >= pageNumber }
+        if (targetIdx != -1) {
+            (quranRecyclerView.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(targetIdx, 0)
+            viewModel.onVerseOpenedOrJumped(targetIdx, 0, blocks[targetIdx].verses.firstOrNull(), isInitialOpen = false)
+        }
+    }
+
+    private fun handleIncomingIntent(intent: Intent?) {
+        if (intent == null) return
+        val targetSura = intent.getIntExtra("SCROLL_TO_SURA", -1)
+        val targetAya = intent.getIntExtra("SCROLL_TO_AYA", -1)
+        val openPage = intent.getIntExtra("EXTRA_OPEN_PAGE", -1)
+
+        if (openPage > 0) {
+            scrollToPage(openPage)
+        } else if (targetSura > 0) {
+            val blocks = viewModel.uiState.value.blocks
+            val targetIdx = blocks.indexOfFirst { b -> b.verses.any { it.sura == targetSura && (targetAya == -1 || it.aya == targetAya) } }
+            if (targetIdx != -1) {
+                (quranRecyclerView.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(targetIdx, 0)
+                val targetVerse = blocks[targetIdx].verses.firstOrNull { it.sura == targetSura && (targetAya == -1 || it.aya == targetAya) }
+                    ?: blocks[targetIdx].verses.firstOrNull()
+                viewModel.onVerseOpenedOrJumped(targetIdx, 0, targetVerse, isInitialOpen = false)
+            }
+            if (intent.getBooleanExtra("ACTION_AUDIO", false) && targetAya > 0) {
+                playAyahAudio(targetSura, targetAya)
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        handleIncomingIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        applyKeepScreenOnPreference()
+        val theme = ThemeHelper.getThemeColors(this)
+        applyThemeColors(theme)
+        viewModel.refreshSettings()
+
+        val repo = com.sabah.bikhushue.data.repository.QuranRepository.getInstance(this)
+        val savedMode = repo.getReviewMode()
+        if (savedMode != viewModel.uiState.value.reviewMode) {
+            selectReviewMode(savedMode)
+        }
+    }
+
+    override fun onPause() {
+        super.onPause()
+        mainHandler.removeCallbacksAndMessages("HIDE_BARS_TAG")
+    }
+
     override fun onDestroy() {
         super.onDestroy()
-        stopAudio()
+        mainHandler.removeCallbacksAndMessages("HIDE_BARS_TAG")
+        stopAutoScrollLoop()
+        speechEngine?.destroy()
+        speechEngine = null
+        audioPlayer?.release()
+        audioPlayer = null
     }
 }

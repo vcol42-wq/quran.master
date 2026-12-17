@@ -18,6 +18,9 @@ import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.switchmaterial.SwitchMaterial
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 class SettingsActivity : AppCompatActivity() {
 
@@ -32,7 +35,7 @@ class SettingsActivity : AppCompatActivity() {
         setContentView(R.layout.activity_settings)
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.settingsRoot)) { v, insets ->
-            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
@@ -57,17 +60,23 @@ class SettingsActivity : AppCompatActivity() {
         val btnBackSettings = findViewById<ImageView>(R.id.btnBackSettings)
         btnBackSettings?.setColorFilter(themeColors.txt)
 
-        cvSpinnerCard.setCardBackgroundColor(Color.parseColor("#FAF8F5"))
-        cvSpinnerCard.strokeColor = Color.parseColor("#D2B48C")
+        if (::cvSpinnerCard.isInitialized) {
+            cvSpinnerCard.setCardBackgroundColor(Color.parseColor("#FAF8F5"))
+            cvSpinnerCard.strokeColor = Color.parseColor("#D2B48C")
+        }
 
-        cvTranslationCard.setCardBackgroundColor(Color.parseColor("#FAF8F5"))
-        cvTranslationCard.strokeColor = Color.parseColor("#D2B48C")
+        if (::cvTranslationCard.isInitialized) {
+            cvTranslationCard.setCardBackgroundColor(Color.parseColor("#FAF8F5"))
+            cvTranslationCard.strokeColor = Color.parseColor("#D2B48C")
+        }
 
         val cards = listOf(
             R.id.cvAppearanceCard,
             R.id.cvReadingCard,
+            R.id.cvReviewModeCard,
             R.id.cvAudioCard,
-            R.id.cvAiCard
+            R.id.cvAiCard,
+            R.id.cvDesktopCard
         )
         cards.forEach { id ->
             findViewById<MaterialCardView>(id)?.apply {
@@ -95,9 +104,7 @@ class SettingsActivity : AppCompatActivity() {
 
         val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
 
-        // إعداد المحولات بمستطيل كريمي وخط أسود ثابت عالي التباين وواضح جداً
         val spinnerTextColor = Color.BLACK
-
         val themes = arrayOf("ليلي", "قمري", "كريمي", "زمردي", "سماوي", "زهري", "قرمزي", "عنابي ملكي")
         val spinnerAdapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, themes) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -116,21 +123,23 @@ class SettingsActivity : AppCompatActivity() {
                 return v
             }
         }
-        spinnerTheme.adapter = spinnerAdapter
-        spinnerTheme.setPopupBackgroundDrawable(ColorDrawable(Color.parseColor("#FFFFFF")))
+        if (::spinnerTheme.isInitialized) {
+            spinnerTheme.adapter = spinnerAdapter
+            spinnerTheme.setPopupBackgroundDrawable(ColorDrawable(Color.parseColor("#FFFFFF")))
 
-        val currentBg = prefs.getString("bg_color", "#121212")
-        spinnerTheme.setSelection(when (currentBg) {
-            "#121212" -> 0
-            "#455A64", "#37474F", "#263238", "#D4CEC4" -> 1
-            "#FDFBF7" -> 2
-            "#E0F2F1" -> 3
-            "#E3F2FD" -> 4
-            "#FFF0F5", "#FCE4EC" -> 5
-            "#FBF3F4" -> 6
-            "#581825", "#4A0E17", "#800020" -> 7
-            else -> 0
-        })
+            val currentBg = prefs.getString("bg_color", "#121212")
+            spinnerTheme.setSelection(when (currentBg) {
+                "#121212" -> 0
+                "#455A64", "#37474F", "#263238", "#D4CEC4" -> 1
+                "#FDFBF7" -> 2
+                "#E0F2F1" -> 3
+                "#E3F2FD" -> 4
+                "#FFF0F5", "#FCE4EC" -> 5
+                "#FBF3F4" -> 6
+                "#581825", "#4A0E17", "#800020" -> 7
+                else -> 0
+            })
+        }
 
         val translations = arrayOf("بدون ترجمة", "التفسير الميسر (العربية)", "الإنجليزية (English)", "الإندونيسية (Indonesian)")
         val transAdapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, translations) {
@@ -150,16 +159,18 @@ class SettingsActivity : AppCompatActivity() {
                 return v
             }
         }
-        spinnerTranslation.adapter = transAdapter
-        spinnerTranslation.setPopupBackgroundDrawable(ColorDrawable(Color.parseColor("#FFFFFF")))
+        if (::spinnerTranslation.isInitialized) {
+            spinnerTranslation.adapter = transAdapter
+            spinnerTranslation.setPopupBackgroundDrawable(ColorDrawable(Color.parseColor("#FFFFFF")))
 
-        val currentTranslation = prefs.getString("translation_lang", "none")
-        spinnerTranslation.setSelection(when (currentTranslation) {
-            "ar" -> 1
-            "en" -> 2
-            "id" -> 3
-            else -> 0
-        })
+            val currentTranslation = prefs.getString("translation_lang", "none")
+            spinnerTranslation.setSelection(when (currentTranslation) {
+                "ar" -> 1
+                "en" -> 2
+                "id" -> 3
+                else -> 0
+            })
+        }
     }
 
     private fun setupSettingsUI() {
@@ -174,11 +185,13 @@ class SettingsActivity : AppCompatActivity() {
         val rbSeparatorKhatma29 = findViewById<RadioButton>(R.id.rbSeparatorKhatma29)
         val rbSeparatorKhatma30 = findViewById<RadioButton>(R.id.rbSeparatorKhatma30)
         val rbSeparatorHizb = findViewById<RadioButton>(R.id.rbSeparatorHizb)
+        val rbSeparatorManzil = findViewById<RadioButton>(R.id.rbSeparatorManzil)
         val rbSeparatorNone = findViewById<RadioButton>(R.id.rbSeparatorNone)
 
         val switchSound = findViewById<SwitchMaterial>(R.id.switchSound)
         val switchVibration = findViewById<SwitchMaterial>(R.id.switchVibration)
         val switchAzan = findViewById<SwitchMaterial>(R.id.switchAzan)
+        val switchKeepScreenOn = findViewById<SwitchMaterial>(R.id.switchKeepScreenOn)
         val btnLocationSettings = findViewById<View>(R.id.btnLocationSettings)
 
         val etApiKey = findViewById<EditText>(R.id.etApiKey)
@@ -190,7 +203,6 @@ class SettingsActivity : AppCompatActivity() {
 
         val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
 
-        // 1. اختيار الثيم
         spinnerTheme.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, v: View?, position: Int, id: Long) {
                 val newBg = when (position) {
@@ -234,13 +246,13 @@ class SettingsActivity : AppCompatActivity() {
             override fun onNothingSelected(parent: AdapterView<*>?) {}
         }
 
-        // 2. فواصل القرآن والختمات
         val savedSepStr = prefs.getString("separator_type", "PAGE")
         val currentSep = SeparatorType.fromString(savedSepStr)
         when (currentSep) {
             SeparatorType.RUKOO_KHATMA_29 -> rbSeparatorKhatma29?.isChecked = true
             SeparatorType.RUKOO_KHATMA_30 -> rbSeparatorKhatma30?.isChecked = true
             SeparatorType.HIZB -> rbSeparatorHizb?.isChecked = true
+            SeparatorType.MANZIL -> rbSeparatorManzil?.isChecked = true
             SeparatorType.NONE -> rbSeparatorNone?.isChecked = true
             else -> rbSeparatorNone?.isChecked = true
         }
@@ -250,13 +262,41 @@ class SettingsActivity : AppCompatActivity() {
                 R.id.rbSeparatorKhatma29 -> SeparatorType.RUKOO_KHATMA_29
                 R.id.rbSeparatorKhatma30 -> SeparatorType.RUKOO_KHATMA_30
                 R.id.rbSeparatorHizb -> SeparatorType.HIZB
+                R.id.rbSeparatorManzil -> SeparatorType.MANZIL
                 R.id.rbSeparatorNone -> SeparatorType.NONE
                 else -> SeparatorType.NONE
             }
-            prefs.edit().putString("separator_type", selectedType.name).apply()
+            prefs.edit()
+                .putString("separator_type", selectedType.name)
+                .putBoolean("show_hizb", selectedType == SeparatorType.HIZB)
+                .putBoolean("show_manzil", selectedType == SeparatorType.MANZIL)
+                .apply()
         }
 
-        // 3. التنبيهات والمواقيت
+        val repo = com.sabah.bikhushue.data.repository.QuranRepository.getInstance(this)
+        val currentReviewMode = repo.getReviewMode()
+        val rgReviewMode = findViewById<RadioGroup>(R.id.rgReviewMode)
+        when (currentReviewMode) {
+            ReviewMode.HIFZ -> findViewById<RadioButton>(R.id.rbReviewModeHifz)?.isChecked = true
+            ReviewMode.CONSOLIDATION -> findViewById<RadioButton>(R.id.rbReviewModeConsolidation)?.isChecked = true
+            ReviewMode.RECITATION_VISIBLE -> findViewById<RadioButton>(R.id.rbReviewModeRecitationVisible)?.isChecked = true
+            ReviewMode.RECITATION_HIDDEN -> findViewById<RadioButton>(R.id.rbReviewModeRecitationHidden)?.isChecked = true
+            ReviewMode.MEMORIZATION_TUTOR -> findViewById<RadioButton>(R.id.rbReviewModeTutor)?.isChecked = true
+            else -> findViewById<RadioButton>(R.id.rbReviewModeNone)?.isChecked = true
+        }
+
+        rgReviewMode?.setOnCheckedChangeListener { _, checkedId ->
+            val selectedMode = when (checkedId) {
+                R.id.rbReviewModeHifz -> ReviewMode.HIFZ
+                R.id.rbReviewModeConsolidation -> ReviewMode.CONSOLIDATION
+                R.id.rbReviewModeRecitationVisible -> ReviewMode.RECITATION_VISIBLE
+                R.id.rbReviewModeRecitationHidden -> ReviewMode.RECITATION_HIDDEN
+                R.id.rbReviewModeTutor -> ReviewMode.MEMORIZATION_TUTOR
+                else -> ReviewMode.NONE
+            }
+            repo.saveReviewMode(selectedMode)
+        }
+
         val soundState = prefs.getBoolean("sound_on", true)
         switchSound.isChecked = soundState
         switchSound.setOnCheckedChangeListener { _, isChecked ->
@@ -264,6 +304,11 @@ class SettingsActivity : AppCompatActivity() {
                 .putBoolean("sound_on", isChecked)
                 .putBoolean("athan_sound_enabled", isChecked)
                 .apply()
+        }
+
+        switchKeepScreenOn?.isChecked = prefs.getBoolean("keep_screen_on_reading", true)
+        switchKeepScreenOn?.setOnCheckedChangeListener { _, isChecked ->
+            prefs.edit().putBoolean("keep_screen_on_reading", isChecked).apply()
         }
 
         switchVibration.isChecked = prefs.getBoolean("vibration_on", true)
@@ -275,23 +320,73 @@ class SettingsActivity : AppCompatActivity() {
         switchAzan.isChecked = azanState
         switchAzan.setOnCheckedChangeListener { _, isChecked ->
             prefs.edit().putBoolean("azan_on", isChecked).apply()
+            if (isChecked) {
+                PermissionHelper.requestNotificationPermission(this, forceShow = true, onGranted = {
+                    PermissionHelper.requestExactAlarmPermission(this)
+                })
+            }
         }
 
         btnLocationSettings?.setOnClickListener {
             startActivity(Intent(this, AthanActivity::class.java))
         }
 
-        // 4. الذكاء الاصطناعي والمعلومات
-        val savedKey = prefs.getString("api", "") ?: ""
-        etApiKey.setText(savedKey)
-        if (savedKey.isEmpty()) {
-            tilApiKey?.hint = "مفتاح جُمني الافتراضي مفعّل للجميع"
+        val userCustomKey = SecurePreferences.getUserApiKey(this) ?: ""
+        etApiKey.setText(userCustomKey)
+
+        val btnDeleteApiKey = findViewById<View>(R.id.btnDeleteApiKey)
+        val btnTestSaveApiKey = findViewById<View>(R.id.btnTestSaveApiKey)
+
+        fun updateKeyStatusUi(key: String) {
+            if (key.isNotEmpty()) {
+                tilApiKey?.helperText = "مفتاحك الشخصي محفوظ ومشفّر محلياً على جهازك 🔒"
+                btnDeleteApiKey?.visibility = View.VISIBLE
+            } else {
+                tilApiKey?.helperText = "تدبر ذكي اختياري: ألصق مفتاح Gemini الخاص بك لتفعيل المساعد الذكي."
+                btnDeleteApiKey?.visibility = View.GONE
+            }
         }
-        tilApiKey?.setEndIconOnClickListener {
+
+        updateKeyStatusUi(userCustomKey)
+
+        btnTestSaveApiKey?.setOnClickListener {
             val key = etApiKey.text.toString().trim()
-            prefs.edit().putString("api", key).apply()
-            val msg = if (key.isNotEmpty()) "تم حفظ المفتاح الخاص بك بنجاح!" else "تمت العودة لاستخدام المفتاح الافتراضي"
-            Toast.makeText(this, msg, Toast.LENGTH_SHORT).show()
+            if (key.isEmpty()) {
+                Toast.makeText(this, "الرجاء إدخال المفتاح أولاً", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            SecurePreferences.saveUserApiKey(this, key)
+            updateKeyStatusUi(key)
+
+            val dialog = AlertDialog.Builder(this)
+                .setTitle("اختبار المفتاح")
+                .setMessage("جاري الاتصال واختبار المفتاح...")
+                .setCancelable(false)
+                .create()
+            dialog.show()
+            lifecycleScope.launch(Dispatchers.Main) {
+                val (success, msg) = GeminiHelper.testApiKey(this@SettingsActivity, key)
+                dialog.dismiss()
+                AlertDialog.Builder(this@SettingsActivity)
+                    .setTitle(if (success) "نجاح الاتصال والتحقق ✅" else "تنبيه الاتصال ⚠️")
+                    .setMessage(if (success) "تم حفظ وتفعيل مفتاحك بنجاح محلياً على جهازك!" else msg)
+                    .setPositiveButton("حسناً", null)
+                    .show()
+            }
+        }
+
+        btnDeleteApiKey?.setOnClickListener {
+            AlertDialog.Builder(this)
+                .setTitle("حذف المفتاح الشخصي")
+                .setMessage("هل تريد بالتأكيد حذف مفتاحك الشخصي نهائياً من ذاكرة هذا الجهاز؟")
+                .setPositiveButton("نعم، احذف") { _, _ ->
+                    SecurePreferences.deleteUserApiKey(this)
+                    etApiKey.setText("")
+                    updateKeyStatusUi("")
+                    Toast.makeText(this, "تم حذف المفتاح بأمان من الجهاز ✅", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("إلغاء", null)
+                .show()
         }
 
         tvGetApiKey?.setOnClickListener {
@@ -315,6 +410,10 @@ class SettingsActivity : AppCompatActivity() {
                 .show()
         }
 
+        findViewById<View>(R.id.btnUserGuide)?.setOnClickListener {
+            OnboardingHelper.showOnboardingDialog(this, com.sabah.bikhushue.data.repository.SettingsRepository.getInstance(this), isFromSettings = true)
+        }
+
         btnPrivacyPolicy?.setOnClickListener {
             val webView = WebView(this).apply {
                 loadUrl("file:///android_asset/privacy_policy.html")
@@ -324,6 +423,22 @@ class SettingsActivity : AppCompatActivity() {
                 .setView(webView)
                 .setPositiveButton("حسناً", null)
                 .show()
+        }
+
+        findViewById<View>(R.id.btnDesktopStore)?.setOnClickListener {
+            SupportHelper.openDesktopStore(this)
+        }
+
+        findViewById<View>(R.id.btnDesktopDirect)?.setOnClickListener {
+            SupportHelper.openDirectDownload(this)
+        }
+
+        findViewById<View>(R.id.btnWhatsAppChannel)?.setOnClickListener {
+            SupportHelper.openWhatsAppChannel(this)
+        }
+
+        findViewById<View>(R.id.btnCheckAppUpdate)?.setOnClickListener {
+            AppUpdateHelper.checkForUpdate(this, isManual = true)
         }
 
         btnAboutApp?.setOnClickListener {
@@ -336,8 +451,13 @@ class SettingsActivity : AppCompatActivity() {
                     "7- نرجو أن تستفيد من التطبيق فينالك الأجر العظيم من ذكر الله.\n\n" +
                     "8- التزام الملكية: النص القرآني المستخدم والخطوط مأخوذة من مصادر عامة ومفتوحة مثل مجمع الملك فهد، ولا تنتهك أي حقوق نشر.\n\n" +
                     "9- يمكنك الاستماع لتلاوة الآيات أو السور عبر الإنترنت، مع إمكانية التحميل للاستماع لاحقاً بدون إنترنت.\n\n" +
-                    "10- للتواصل والمقترحات:\n" +
-                    "vcol42@gmail.com"
+                    "10- للتواصل والمقترحات عبر البريد:\n" +
+                    "vcol42@gmail.com\n\n" +
+                    "11- نسخة أجهزة الكمبيوتر (سطح المكتب):\n" +
+                    "تطبيق «سبح بخشوع» متاح رسمياً لنظام Windows لأجهزة الحاسوب مجاناً تماماً وبدون أي إعلانات عبر متجر مايكروسوفت أو التنزيل المباشر.\n\n" +
+                    "12- قناة الدعم الفني والتحديثات:\n" +
+                    "انضم لقناتنا الرسمية على واتساب للاطلاع على التحديثات والدعم."
+
             val tv = TextView(this).apply {
                 text = aboutText
                 textSize = 14f
@@ -353,11 +473,17 @@ class SettingsActivity : AppCompatActivity() {
                     }
                 )
                 .setPositiveButton("حسناً", null)
+                .setNeutralButton("نسخة الكمبيوتر 💻") { _, _ ->
+                    SupportHelper.showDesktopAndSupportDialog(this)
+                }
+                .setNegativeButton("قناة واتساب 💬") { _, _ ->
+                    SupportHelper.openWhatsAppChannel(this)
+                }
                 .show()
         }
 
         btnSave?.setOnClickListener {
-            prefs.edit().putString("api", etApiKey.text.toString().trim()).apply()
+            SecurePreferences.saveUserApiKey(this, etApiKey.text.toString().trim())
             Toast.makeText(this, "تم حفظ الإعدادات بنجاح", Toast.LENGTH_SHORT).show()
             finish()
         }

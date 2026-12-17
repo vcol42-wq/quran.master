@@ -70,28 +70,33 @@ class NebulaView @JvmOverloads constructor(
         super.onDraw(canvas)
         if (!isInitialized) return
 
-        canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
+        try {
+            canvas.drawRect(0f, 0f, width.toFloat(), height.toFloat(), bgPaint)
 
-        for (p in particles) {
-            paint.color = p.color
-            paint.alpha = (p.alpha * 255).toInt()
-            canvas.drawCircle(p.x, p.y, p.radius, paint)
+            for (p in particles) {
+                paint.color = p.color
+                val safeAlpha = (p.alpha.coerceIn(0f, 1f) * 255).toInt().coerceIn(0, 255)
+                paint.alpha = safeAlpha
+                canvas.drawCircle(p.x, p.y, p.radius, paint)
 
-            p.x += p.dx
-            p.y += p.dy
+                p.x += p.dx
+                p.y += p.dy
 
-            // Twinkle effect
-            p.alpha += (Random.nextFloat() - 0.5f) * 0.05f
-            if (p.alpha > 1f) p.alpha = 1f
-            if (p.alpha < 0.1f) p.alpha = 0.1f
+                // Twinkle effect
+                p.alpha += (Random.nextFloat() - 0.5f) * 0.05f
+                if (p.alpha > 1f) p.alpha = 1f
+                if (p.alpha < 0.1f) p.alpha = 0.1f
 
-            // Wrap around
-            if (p.x < 0) p.x = width.toFloat()
-            if (p.x > width) p.x = 0f
-            if (p.y < 0) p.y = height.toFloat()
-            if (p.y > height) p.y = 0f
+                // Wrap around
+                if (p.x < 0) p.x = width.toFloat()
+                if (p.x > width) p.x = 0f
+                if (p.y < 0) p.y = height.toFloat()
+                if (p.y > height) p.y = 0f
+            }
+
+            postInvalidateOnAnimation()
+        } catch (_: Exception) {
+            // Ignore draw errors to prevent splash crash
         }
-
-        invalidate()
     }
 }

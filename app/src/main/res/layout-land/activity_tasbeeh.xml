@@ -7,192 +7,328 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:clickable="true"
-    android:focusable="true"
-    android:fitsSystemWindows="true">
+    android:focusable="true">
 
-    <!-- Beads & Counter (Strictly Left Side) -->
-    <com.sabah.bikhushue.BeadsCircleView
-        android:id="@+id/beadsCircle"
-        android:layout_width="320dp"
-        android:layout_height="320dp"
-        app:layout_constraintTop_toTopOf="parent"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintLeft_toLeftOf="parent"
-        android:layout_marginLeft="32dp" />
-
-    <TextView
-        android:id="@+id/tvMainCounter"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        tools:text="33"
-        android:textSize="96sp"
-        android:fontFamily="sans-serif-medium"
-        android:textColor="#3D2B1F"
-        android:includeFontPadding="false"
-        android:paddingBottom="12dp"
-        app:layout_constraintTop_toTopOf="@id/beadsCircle"
-        app:layout_constraintBottom_toBottomOf="@id/beadsCircle"
-        app:layout_constraintLeft_toLeftOf="@id/beadsCircle"
-        app:layout_constraintRight_toRightOf="@id/beadsCircle" />
-
-    <!-- Right Side Content (Zikr, Goals, Settings) -->
-    <LinearLayout
+    <!-- Main Tasbeeh Frame Spanning Full Width Above Bottom Bar -->
+    <FrameLayout
+        android:id="@+id/flMainCardWrapper"
         android:layout_width="0dp"
-        android:layout_height="match_parent"
-        android:orientation="vertical"
-        android:gravity="center"
-        app:layout_constraintRight_toRightOf="parent"
-        app:layout_constraintLeft_toRightOf="@id/beadsCircle">
+        android:layout_height="0dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginBottom="6dp"
+        android:layout_marginHorizontal="16dp"
+        app:layout_constraintTop_toTopOf="parent"
+        app:layout_constraintBottom_toTopOf="@id/bottomBarLayout"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintEnd_toEndOf="parent">
 
-        <!-- Zikr Pill Container -->
-        <LinearLayout
-            android:id="@+id/llZikrContainer"
-            android:layout_width="match_parent"
-            android:layout_height="60dp"
-            android:orientation="horizontal"
-            android:background="@drawable/bg_pill"
-            android:paddingHorizontal="16dp"
-            android:gravity="center"
-            android:layout_marginHorizontal="24dp"
-            android:layout_marginBottom="24dp">
-            
-            <TextView
-                android:id="@+id/tvPrevZikr"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="⟨"
-                android:textSize="24sp"
-                android:textColor="#C4A47C"
-                android:layout_marginEnd="8dp"
-                android:includeFontPadding="false"
-                android:paddingBottom="2dp" />
-                
-            <TextSwitcher
-                android:id="@+id/tsZikrWheel"
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1" />
-                
-            <TextView
-                android:id="@+id/tvNextZikr"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:text="⟩"
-                android:textSize="24sp"
-                android:textColor="#C4A47C"
-                android:layout_marginStart="8dp"
-                android:includeFontPadding="false"
-                android:paddingBottom="2dp" />
-        </LinearLayout>
-
-        <!-- Salawat Card -->
+        <!-- Main Shadow Card -->
         <com.google.android.material.card.MaterialCardView
-            android:id="@+id/cardSalawat"
+            android:id="@+id/tasbeehMainShadow"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="24dp"
-            android:layout_marginBottom="24dp"
-            app:cardCornerRadius="12dp"
+            android:layout_height="match_parent"
+            android:layout_marginStart="5dp"
+            android:layout_marginTop="5dp"
+            app:cardBackgroundColor="#D2B48C"
+            app:cardCornerRadius="20dp"
             app:cardElevation="0dp"
-            app:strokeWidth="1dp"
-            android:clickable="true"
-            android:focusable="true"
-            android:foreground="?attr/selectableItemBackground">
+            app:strokeWidth="0dp" />
 
-            <TextView
-                android:id="@+id/tvSalawatText"
+        <!-- Main Card -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/tasbeehMainCard"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:layout_marginEnd="5dp"
+            android:layout_marginBottom="5dp"
+            app:cardBackgroundColor="#FFFFFF"
+            app:cardCornerRadius="20dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="1.5dp"
+            app:strokeColor="#D2B48C">
+
+            <androidx.constraintlayout.widget.ConstraintLayout
+                android:id="@+id/tasbeehFrame"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:text="صل على النبي (إِذاً تُكْفَى هَمَّكَ، ويُغْفَرَ لَكَ ذَنْبُكَ)"
-                android:gravity="center"
-                android:padding="12dp"
-                android:textSize="14sp"
-                android:fontFamily="sans-serif-medium"
-                android:includeFontPadding="false" />
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_decorative_frame"
+                android:clickable="true"
+                android:focusable="true">
+
+                <!-- Vertical Split Guideline (48% Beads Circle / 52% Controls) -->
+                <androidx.constraintlayout.widget.Guideline
+                    android:id="@+id/guidelineCenter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="vertical"
+                    app:layout_constraintGuide_percent="0.48" />
+
+                <!-- 1. Beads Circle on Start Half -->
+                <com.sabah.bikhushue.BeadsCircleView
+                    android:id="@+id/beadsCircle"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:layout_marginVertical="6dp"
+                    android:layout_marginStart="12dp"
+                    android:layout_marginEnd="6dp"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toStartOf="parent"
+                    app:layout_constraintEnd_toStartOf="@id/guidelineCenter" />
+
+                <!-- 2. Giant Counter Centered Inside Beads Circle -->
+                <TextView
+                    android:id="@+id/tvMainCounter"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    tools:text="33"
+                    android:textSize="54sp"
+                    android:fontFamily="sans-serif-medium"
+                    android:textColor="#3D2B1F"
+                    android:includeFontPadding="false"
+                    app:layout_constraintTop_toTopOf="@id/beadsCircle"
+                    app:layout_constraintBottom_toBottomOf="@id/beadsCircle"
+                    app:layout_constraintStart_toStartOf="@id/beadsCircle"
+                    app:layout_constraintEnd_toEndOf="@id/beadsCircle" />
+
+                <!-- 3. Right/End Half Controls Container -->
+                <LinearLayout
+                    android:id="@+id/llLandscapeControls"
+                    android:layout_width="0dp"
+                    android:layout_height="0dp"
+                    android:orientation="vertical"
+                    android:gravity="center"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="10dp"
+                    app:layout_constraintTop_toTopOf="parent"
+                    app:layout_constraintBottom_toBottomOf="parent"
+                    app:layout_constraintStart_toEndOf="@id/guidelineCenter"
+                    app:layout_constraintEnd_toEndOf="parent">
+
+                    <!-- Zikr Pill Selector -->
+                    <FrameLayout
+                        android:id="@+id/flZikrWrapper"
+                        android:layout_width="match_parent"
+                        android:layout_height="56dp"
+                        android:layout_marginBottom="12dp">
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cardZikrShadow"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_marginStart="3dp"
+                            android:layout_marginTop="3dp"
+                            app:cardBackgroundColor="#D2B48C"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp" />
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cardZikrInner"
+                            android:layout_width="match_parent"
+                            android:layout_height="match_parent"
+                            android:layout_marginEnd="3dp"
+                            android:layout_marginBottom="3dp"
+                            app:cardBackgroundColor="#FFFFFF"
+                            app:cardCornerRadius="16dp"
+                            app:cardElevation="0dp"
+                            app:strokeWidth="0dp">
+
+                            <LinearLayout
+                                android:id="@+id/llZikrContainer"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:orientation="horizontal"
+                                android:background="@drawable/bg_decorative_frame"
+                                android:paddingHorizontal="10dp"
+                                android:gravity="center">
+
+                                <ImageView
+                                    android:id="@+id/tvPrevZikr"
+                                    android:layout_width="32dp"
+                                    android:layout_height="32dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/ic_arrow_left"
+                                    android:padding="4dp" />
+
+                                <TextSwitcher
+                                    android:id="@+id/tsZikrWheel"
+                                    android:layout_width="0dp"
+                                    android:layout_height="match_parent"
+                                    android:layout_weight="1" />
+
+                                <ImageView
+                                    android:id="@+id/tvNextZikr"
+                                    android:layout_width="32dp"
+                                    android:layout_height="32dp"
+                                    android:layout_gravity="center"
+                                    android:src="@drawable/ic_arrow_right"
+                                    android:padding="4dp" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+                    </FrameLayout>
+
+                    <!-- 4 Goal Medallions Row -->
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center"
+                        android:layout_marginBottom="10dp">
+
+                        <!-- Goal 10 -->
+                        <FrameLayout
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginHorizontal="6dp">
+                            <ImageView
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/mn" />
+                            <TextView
+                                android:id="@+id/tvGoal10"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:text="10"
+                                android:textColor="#3D2B1F"
+                                android:textSize="16sp"
+                                android:fontFamily="sans-serif-medium"
+                                android:gravity="center"
+                                android:includeFontPadding="false"
+                                android:translationY="-4dp" />
+                        </FrameLayout>
+
+                        <!-- Goal 33 -->
+                        <FrameLayout
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginHorizontal="6dp">
+                            <ImageView
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/mn" />
+                            <TextView
+                                android:id="@+id/tvGoal33"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:text="33"
+                                android:textColor="#3D2B1F"
+                                android:textSize="16sp"
+                                android:fontFamily="sans-serif-medium"
+                                android:gravity="center"
+                                android:includeFontPadding="false"
+                                android:translationY="-4dp" />
+                        </FrameLayout>
+
+                        <!-- Goal 100 -->
+                        <FrameLayout
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginHorizontal="6dp">
+                            <ImageView
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/mn" />
+                            <TextView
+                                android:id="@+id/tvGoal100"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:text="100"
+                                android:textColor="#3D2B1F"
+                                android:textSize="15sp"
+                                android:fontFamily="sans-serif-medium"
+                                android:gravity="center"
+                                android:includeFontPadding="false"
+                                android:translationY="-4dp" />
+                        </FrameLayout>
+
+                        <!-- Goal 1000 -->
+                        <FrameLayout
+                            android:layout_width="48dp"
+                            android:layout_height="48dp"
+                            android:layout_marginHorizontal="6dp">
+                            <ImageView
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:src="@drawable/mn" />
+                            <TextView
+                                android:id="@+id/tvGoal1000"
+                                android:layout_width="match_parent"
+                                android:layout_height="match_parent"
+                                android:text="1k"
+                                android:textColor="#3D2B1F"
+                                android:textSize="16sp"
+                                android:fontFamily="sans-serif-medium"
+                                android:gravity="center"
+                                android:includeFontPadding="false"
+                                android:translationY="-4dp" />
+                        </FrameLayout>
+                    </LinearLayout>
+
+                    <!-- Action Buttons (Reset, Timer & Add Zikr) -->
+                    <LinearLayout
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:orientation="horizontal"
+                        android:gravity="center">
+
+                        <ImageView
+                            android:id="@+id/tvResetCounter"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:src="@drawable/ic_refresh_widget"
+                            android:padding="8dp"
+                            android:layout_marginHorizontal="8dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="?attr/selectableItemBackgroundBorderless" />
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cardSessionTimer"
+                            android:layout_width="wrap_content"
+                            android:layout_height="30dp"
+                            android:layout_marginHorizontal="8dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            app:cardBackgroundColor="#FFFFFF"
+                            app:cardCornerRadius="15dp"
+                            app:cardElevation="2dp"
+                            app:strokeColor="#D2B48C"
+                            app:strokeWidth="1dp">
+
+                            <TextView
+                                android:id="@+id/tvSessionTimer"
+                                android:layout_width="wrap_content"
+                                android:layout_height="match_parent"
+                                android:paddingHorizontal="14dp"
+                                android:gravity="center"
+                                android:text="00:00:00"
+                                android:textColor="#3D2B1F"
+                                android:textSize="13sp"
+                                android:textStyle="bold"
+                                android:includeFontPadding="false"
+                                android:fontFamily="@font/uthman_taha_naskh_bold" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <ImageView
+                            android:id="@+id/tvAddZikr"
+                            android:layout_width="44dp"
+                            android:layout_height="44dp"
+                            android:src="@drawable/ic_add"
+                            android:padding="8dp"
+                            android:layout_marginHorizontal="8dp"
+                            android:clickable="true"
+                            android:focusable="true"
+                            android:background="?attr/selectableItemBackgroundBorderless" />
+                    </LinearLayout>
+
+                </LinearLayout>
+
+            </androidx.constraintlayout.widget.ConstraintLayout>
         </com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
 
-        <!-- Goals Row -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginBottom="24dp">
+    <!-- Bottom Navigation Bar -->
+    <include layout="@layout/layout_bottom_bar" />
 
-            <TextView
-                android:id="@+id/tvGoal33"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:background="@drawable/bg_hollow_circle"
-                android:text="33"
-                android:textColor="#3D2B1F"
-                android:textSize="18sp"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:layout_margin="8dp" />
-
-            <TextView
-                android:id="@+id/tvGoal10"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:background="@drawable/bg_hollow_circle"
-                android:text="10"
-                android:textColor="#3D2B1F"
-                android:textSize="18sp"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:layout_margin="8dp" />
-
-            <TextView
-                android:id="@+id/tvGoal100"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:background="@drawable/bg_hollow_circle"
-                android:text="100"
-                android:textColor="#3D2B1F"
-                android:textSize="18sp"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:layout_margin="8dp" />
-
-            <TextView
-                android:id="@+id/tvGoal1000"
-                android:layout_width="50dp"
-                android:layout_height="50dp"
-                android:background="@drawable/bg_hollow_circle"
-                android:text="1k"
-                android:textColor="#3D2B1F"
-                android:textSize="18sp"
-                android:fontFamily="sans-serif-medium"
-                android:gravity="center"
-                android:includeFontPadding="false"
-                android:layout_margin="8dp" />
-        </LinearLayout>
-
-        <!-- Actions Row -->
-        <LinearLayout
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginTop="24dp">
-
-            <ImageView
-                android:id="@+id/tvAddZikr"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:src="@drawable/ic_add"
-                android:padding="8dp"
-                android:layout_marginHorizontal="24dp" />
-
-            <ImageView
-                android:id="@+id/tvResetCounter"
-                android:layout_width="48dp"
-                android:layout_height="48dp"
-                android:src="@drawable/ic_refresh_widget"
-                android:padding="8dp"
-                android:layout_marginHorizontal="24dp" />
-        </LinearLayout>
-    </LinearLayout>
 </androidx.constraintlayout.widget.ConstraintLayout>

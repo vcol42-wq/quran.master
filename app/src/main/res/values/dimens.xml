@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="max_content_width">1000dp</dimen>
+    <dimen name="screen_padding_horizontal">16dp</dimen>
+    <dimen name="card_corner_radius">16dp</dimen>
+</resources>

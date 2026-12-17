@@ -4,13 +4,14 @@ import android.content.ContentValues
 import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
+import android.util.Log
 import java.io.FileOutputStream
 
 class AzkarDatabaseHelper(private val context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
     companion object {
         private const val DATABASE_NAME = "azkar_db.sqlite"
-        private const val DATABASE_VERSION = 5
+        private const val DATABASE_VERSION = 10
         const val TABLE_AZKAR = "azkar"
         
         const val COL_ID = "id"
@@ -26,33 +27,24 @@ class AzkarDatabaseHelper(private val context: Context) : SQLiteOpenHelper(conte
     private var externalDb: SQLiteDatabase? = null
 
     init {
-        copyExternalDatabaseIfNeeded()
+        reconnectExternalDb()
     }
 
-    private fun copyExternalDatabaseIfNeeded() {
+    fun reconnectExternalDb(): Boolean {
         val extDbName = "azkar.db"
         val dbFile = context.getDatabasePath(extDbName)
-        
-        if (!dbFile.exists() || dbFile.length() < 10000) {
-            dbFile.parentFile?.mkdirs()
-            try {
-                context.assets.open(extDbName).use { input ->
-                    FileOutputStream(dbFile).use { output ->
-                        input.copyTo(output)
-                    }
-                }
-            } catch (e: Exception) {
-                e.printStackTrace()
-            }
-        }
-        
         if (dbFile.exists() && dbFile.length() > 50000) {
             try {
+                if (externalDb != null && externalDb?.isOpen == true) {
+                    try { externalDb?.close() } catch (_: Exception) {}
+                }
                 externalDb = SQLiteDatabase.openDatabase(dbFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
+                return true
             } catch (e: Exception) {
-                e.printStackTrace()
+                Log.e("AzkarDbHelper", "Reconnect database error: ${e.message}")
             }
         }
+        return false
     }
 
     override fun onCreate(db: SQLiteDatabase) {
@@ -88,32 +80,64 @@ class AzkarDatabaseHelper(private val context: Context) : SQLiteOpenHelper(conte
             db.execSQL("DELETE FROM $TABLE_AZKAR WHERE $COL_CATEGORY = 'أذكار الصباح والمساء'")
             seedInitialAzkar(db)
         }
+        if (oldVersion < 6) {
+            db.execSQL("DELETE FROM $TABLE_AZKAR WHERE $COL_CATEGORY = 'أذكار الصباح والمساء'")
+            seedInitialAzkar(db)
+        }
+        if (oldVersion < 7) {
+            db.execSQL("DELETE FROM $TABLE_AZKAR WHERE $COL_CATEGORY = 'أذكار الصباح والمساء'")
+            seedInitialAzkar(db)
+        }
+        if (oldVersion < 8) {
+            db.execSQL("DELETE FROM $TABLE_AZKAR WHERE $COL_CATEGORY = 'أذكار الصباح والمساء'")
+            seedInitialAzkar(db)
+        }
+        if (oldVersion < 9) {
+            db.execSQL("DELETE FROM $TABLE_AZKAR WHERE $COL_CATEGORY = 'أذكار الصباح والمساء'")
+            seedInitialAzkar(db)
+        }
+        if (oldVersion < 10) {
+            db.execSQL("DELETE FROM $TABLE_AZKAR WHERE $COL_IS_CUSTOM = 0")
+            seedInitialAzkar(db)
+            seedSadAzkar(db)
+            seedPropheticAzkar(db)
+        }
     }
 
     private fun seedInitialAzkar(db: SQLiteDatabase) {
         val defaultCategory = "أذكار الصباح والمساء"
         
         val initialAzkar = listOf(
-            AzkarItem(0, defaultCategory, "سيد الاستغفار", "اللَّهُمَّ أَنْتَ رَبِّي لا إِلَهَ إِلا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي، فَاغْفِرْ لِي، فَإِنَّهُ لا يَغْفِرُ الذُّنُوبَ إِلا أَنْتَ.", "من قاله موقناً به ومات دخل الجنة", 1, 1, false),
-            AzkarItem(0, defaultCategory, "التسليم والخضوع", "اللهم ما اصبح بي من نعمة او بأحد من خلقك فمنك وحدك لا شريك لك فلك الحمد ولك الشكر", "من قالها فقد أدى شكر يومه", 1, 1, false),
-            AzkarItem(0, defaultCategory, "التشهد", "اللهم اني أصبحت اشهدك واشهد حملة عرشك وملائكتك وجميع خلقك انك انت الله لا اله الا انت وحدك لا شريك لك وان محمدا عبدك ورسولك", "من قالها أعتقه الله من النار", 4, 4, false),
-            AzkarItem(0, defaultCategory, "الرضا", "رضيت بالله ربا وبالإسلام دينا وبمحمد صلى الله عليه وسلم نبيا", "كان حقاً على الله أن يرضيه", 3, 3, false),
-            AzkarItem(0, defaultCategory, "التوكل", "حسبي الله لا اله الا هو عليه توكلت وهو رب العرش العظيم", "كفاه الله ما أهمه من أمر الدنيا والآخرة", 7, 7, false),
-            AzkarItem(0, defaultCategory, "التعوذ", "اعوذ بكلمات الله التامات من شر ما خلق", "لم يضره شيء", 3, 3, false),
-            AzkarItem(0, defaultCategory, "الالتجاء الى الله", "بسم الله الذي لا يضر مع اسمه شيء في الأرض ولا في السماء وهو السميع العليم", "لم يصبه فجأة بلاء", 3, 3, false),
-            AzkarItem(0, defaultCategory, "دعاء العافية والاستتار", "اللَّهُمَّ إِنِّي أَسْأَلُكَ العَفْوَ وَالعَافِيَةَ فِي الدُّنْيَا وَالآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ العَفْوَ وَالعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَيْنِ يَدَيَّ، وَمِنْ خَلْفِي، وَعَنْ يَمِينِي، وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي", "", 1, 1, false),
-            AzkarItem(0, defaultCategory, "دعاء التوكل والتفويض", "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلاَ تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ", "", 1, 1, false),
-            AzkarItem(0, defaultCategory, "العافية في البدن والسمع والبصر", "اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لاَ إِلَهَ إِلاَّ أَنْتَ", "", 3, 3, false),
-            AzkarItem(0, defaultCategory, "جوامع الكلم (في الصباح فقط)", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ: عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ", "", 3, 3, false),
-            AzkarItem(0, defaultCategory, "الصلاة على النبي ﷺ", "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ", "", 10, 10, false),
-            AzkarItem(0, defaultCategory, "الذكر الجامع", "أَمْسَيْنَا وَأَمْسَى الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لا إِلَهَ إِلا اللَّهُ وَحْدَهُ لا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذِهِ اللَّيْلَةِ وَخَيْرَ مَا بَعْدَهَا، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذِهِ اللَّيْلَةِ وَشَرِّ مَا بَعْدَهَا، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ.", "", 1, 1, false),
-            AzkarItem(0, defaultCategory, "آية الكرسي", "اللَّهُ لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ", "حفظ من الشيطان", 1, 1, false),
-            AzkarItem(0, defaultCategory, "الإخلاص", "قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ", "تكفيه من كل شيء", 3, 3, false),
-            AzkarItem(0, defaultCategory, "الفلق", "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِن شَرِّ مَا خَلَقَ ۝ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ", "تكفيه من كل شيء", 3, 3, false),
-            AzkarItem(0, defaultCategory, "الناس", "قُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَهِ النَّاسِ ۝ مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ", "تكفيه من كل شيء", 3, 3, false),
-            AzkarItem(0, defaultCategory, "الاستغفار", "استغفر الله", "", 100, 100, false),
-            AzkarItem(0, defaultCategory, "التسبيح", "سبحان الله وبحمده", "حطت خطاياه وإن كانت مثل زبد البحر", 100, 100, false),
-            AzkarItem(0, defaultCategory, "التوحيد والتحصين", "لا إِلَهَ إِلا اللَّهُ وَحْدَهُ لا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ", "حرز من الشيطان وعتق رقاب", 100, 100, false)
+            AzkarItem(0, defaultCategory, "آية الكرسي", "اللَّهُ لَا إِلَهَ إِلَّا هُوَ الْحَيُّ الْقَيُّومُ ۚ لَا تَأْخُذُهُ سِنَةٌ وَلَا نَوْمٌ ۚ لَّهُ مَا فِي السَّمَاوَاتِ وَمَا فِي الْأَرْضِ ۗ مَن ذَا الَّذِي يَشْفَعُ عِندَهُ إِلَّا بِإِذْنِهِ ۚ يَعْلَمُ مَا بَيْنَ أَيْدِيهِمْ وَمَا خَلْفَهُمْ ۖ وَلَا يُحِيطُونَ بِشَيْءٍ مِّنْ عِلْمِهِ إِلَّا بِمَا شَاءَ ۚ وَسِعَ كُرْسِيُّهُ السَّمَاوَاتِ وَالْأَرْضَ ۖ وَلَا يَئُودُهُ حِفْظُهُمَا ۚ وَهُوَ الْعَلِيُّ الْعَظِيمُ", "من قالها حين يصبح أُجير من الجن حتى يمسي، ومن قالها حين يمسي أُجير منهم حتى يصبح (رواه الحاكم)", 1, 1, false),
+            AzkarItem(0, defaultCategory, "سورة الإخلاص", "قُلْ هُوَ اللَّهُ أَحَدٌ ۝ اللَّهُ الصَّمَدُ ۝ لَمْ يَلِدْ وَلَمْ يُولَدْ ۝ وَلَمْ يَكُن لَّهُ كُفُوًا أَحَدٌ", "من قالها ثلاثاً حين يصبح وحين يمسي تكفيه من كل شيء (رواه أبو داود والترمذي)", 3, 3, false),
+            AzkarItem(0, defaultCategory, "سورة الفلق", "قُلْ أَعُوذُ بِرَبِّ الْفَلَقِ ۝ مِن شَرِّ مَا خَلَقَ ۝ وَمِن شَرِّ غَاسِقٍ إِذَا وَقَبَ ۝ وَمِن شَرِّ النَّفَّاثَاتِ فِي الْعُقَدِ ۝ وَمِن شَرِّ حَاسِدٍ إِذَا حَسَدَ", "من قالها ثلاثاً حين يصبح وحين يمسي تكفيه من كل شيء (رواه أبو داود والترمذي)", 3, 3, false),
+            AzkarItem(0, defaultCategory, "سورة الناس", "قُلْ أَعُوذُ بِرَبِّ النَّاسِ ۝ مَلِكِ النَّاسِ ۝ إِلَهِ النَّاسِ ۝ مِن شَرِّ الْوَسْوَاسِ الْخَنَّاسِ ۝ الَّذِي يُوَسْوِسُ فِي صُدُورِ النَّاسِ ۝ مِنَ الْجِنَّةِ وَالنَّاسِ", "من قالها ثلاثاً حين يصبح وحين يمسي تكفيه من كل شيء (رواه أبو داود والترمذي)", 3, 3, false),
+            AzkarItem(0, defaultCategory, "الذكر الجامع", "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ، وَالْحَمْدُ لِلَّهِ، لا إِلَهَ إِلا اللَّهُ وَحْدَهُ لا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، رَبِّ أَسْأَلُكَ خَيْرَ مَا فِي هَذَا الْيَوْمِ وَخَيْرَ مَا بَعْدَهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِي هَذَا الْيَوْمِ وَشَرِّ مَا بَعْدَهُ، رَبِّ أَعُوذُ بِكَ مِنَ الْكَسَلِ وَسُوءِ الْكِبَرِ، رَبِّ أَعُوذُ بِكَ مِنْ عَذَابٍ فِي النَّارِ وَعَذَابٍ فِي الْقَبْرِ.", "أخرجه مسلم", 1, 1, false),
+            AzkarItem(0, defaultCategory, "دعاء دخول الصباح والمساء", "اللَّهُمَّ بِكَ أَصْبَحْنَا، وَبِكَ أَمْسَيْنَا، وَبِكَ نَحْيَا، وَبِكَ نَمُوتُ، وَإِلَيْكَ النُّشُورُ.", "أخرجه الترمذي وأبو داود وابن ماجه وصححه الألباني", 1, 1, false),
+            AzkarItem(0, defaultCategory, "سيد الاستغفار", "اللَّهُمَّ أَنْتَ رَبِّي لا إِلَهَ إِلا أَنْتَ، خَلَقْتَنِي وَأَنَا عَبْدُكَ، وَأَنَا عَلَى عَهْدِكَ وَوَعْدِكَ مَا اسْتَطَعْتُ، أَعُوذُ بِكَ مِنْ شَرِّ مَا صَنَعْتُ، أَبُوءُ لَكَ بِنِعْمَتِكَ عَلَيَّ، وَأَبُوءُ بِذَنْبِي، فَاغْفِرْ لِي، فَإِنَّهُ لا يَغْفِرُ الذُّنُوبَ إِلا أَنْتَ.", "من قالها موقناً بها ومات دخل الجنة (رواه البخاري)", 1, 1, false),
+            AzkarItem(0, defaultCategory, "أداء شكر اليوم والليلة", "اللَّهُمَّ مَا أَصْبَحَ بِي مِنْ نِعْمَةٍ أَوْ بِأَحَدٍ مِنْ خَلْقِكَ فَمِنْكَ وَحْدَكَ لا شَرِيكَ لَكَ، فَلَكَ الْحَمْدُ وَلَكَ الشُّكْرُ.", "من قالها حين يصبح فقد أدى شكر يومه، ومن قالها حين يمسي فقد أدى شكر ليلته (رواه أبو داود)", 1, 1, false),
+            AzkarItem(0, defaultCategory, "إشهاد الله وملائكته", "اللَّهُمَّ إِنِّي أَصْبَحْتُ أُشْهِدُكَ، وَأُشْهِدُ حَمَلَةَ عَرْشِكَ، وَمَلائِكَتَكَ، وَجَمِيعَ خَلْقِكَ، أَنَّكَ أَنْتَ اللَّهُ لا إِلَهَ إِلا أَنْتَ وَحْدَكَ لا شَرِيكَ لَكَ، وَأَنَّ مُحَمَّداً عَبْدُكَ وَرَسُولُكَ.", "من قالها أربع مرات أعتقه الله من النار (رواه أبو داود)", 4, 4, false),
+            AzkarItem(0, defaultCategory, "الرضا بالله ورسوله ودينه", "رَضِيتُ بِاللَّهِ رَبّاً، وَبِالإِسْلاَمِ دِيناً، وَبِمُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ نَبِيّاً.", "كان حقاً على الله أن يرضيه يوم القيامة (رواه أحمد والترمذي)", 3, 3, false),
+            AzkarItem(0, defaultCategory, "التمسك بالدين والثبات", "أَصْبَحْنَا عَلَى فِطْرَةِ الإِسْلاَمِ، وَعَلَى كَلِمَةِ الإِخْلاَصِ، وَعَلَى دِينِ نَبِيِّنَا مُحَمَّدٍ صَلَّى اللَّهُ عَلَيْهِ وَسَلَّمَ، وَعَلَى مِلَّةِ أَبِينَا إِبْرَاهِيمَ حَنِيفاً مُسْلِماً وَمَا كَانَ مِنَ الْمُشْرِكِينَ.", "أخرجه أحمد والنسائي وصححه الألباني", 1, 1, false),
+            AzkarItem(0, defaultCategory, "دعاء العافية والستر والحفظ", "اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي الدُّنْيَا وَالآخِرَةِ، اللَّهُمَّ إِنِّي أَسْأَلُكَ الْعَفْوَ وَالْعَافِيَةَ فِي دِينِي وَدُنْيَايَ وَأَهْلِي وَمَالِي، اللَّهُمَّ اسْتُرْ عَوْرَاتِي وَآمِنْ رَوْعَاتِي، اللَّهُمَّ احْفَظْنِي مِنْ بَيْنِ يَدَيَّ، وَمِنْ خَلْفِي، وَعَنْ يَمِينِي، وَعَنْ شِمَالِي، وَمِنْ فَوْقِي، وَأَعُوذُ بِعَظَمَتِكَ أَنْ أُغْتَالَ مِنْ تَحْتِي.", "لم يكن رسول الله ﷺ يدع هؤلاء الدعوات (رواه أبو داود)", 1, 1, false),
+            AzkarItem(0, defaultCategory, "الاستعاذة من شر النفس والشيطان", "اللَّهُمَّ عَالِمَ الْغَيْبِ وَالشَّهَادَةِ فَاطِرَ السَّمَوَاتِ وَالأَرْضِ، رَبَّ كُلِّ شَيْءٍ وَمَلِيكَهُ، أَشْهَدُ أَنْ لا إِلَهَ إِلا أَنْتَ، أَعُوذُ بِكَ مِنْ شَرِّ نَفْسِي، وَمِنْ شَرِّ الشَّيْطَانِ وَشِرْكِهِ، وَأَنْ أَقْتَرِفَ عَلَى نَفْسِي سُوءاً، أَوْ أَجُرَّهُ إِلَى مُسْلِمٍ.", "قلها إذا أصبحت وإذا أمسيت وإذا أخذت مضجعك (رواه الترمذي وأبو داود)", 1, 1, false),
+            AzkarItem(0, defaultCategory, "التفويض والاستغاثة", "يَا حَيُّ يَا قَيُّومُ بِرَحْمَتِكَ أَسْتَغِيثُ، أَصْلِحْ لِي شَأْنِي كُلَّهُ، وَلا تَكِلْنِي إِلَى نَفْسِي طَرْفَةَ عَيْنٍ.", "أخرجه الحاكم وصححه الألباني", 1, 1, false),
+            AzkarItem(0, defaultCategory, "التوكل والاعتماد", "حَسْبِيَ اللَّهُ لا إِلَهَ إِلا هُوَ عَلَيْهِ تَوَكَّلْتُ وَهُوَ رَبُّ الْعَرْشِ الْعَظِيمِ.", "كفاه الله ما أهمه من أمر الدنيا والآخرة (رواه أبو داود)", 7, 7, false),
+            AzkarItem(0, defaultCategory, "الحماية باسم الله", "بِسْمِ اللَّهِ الَّذِي لا يَضُرُّ مَعَ اسْمِهِ شَيْءٌ فِي الأَرْضِ وَلا فِي السَّمَاءِ وَهُوَ السَّمِيعُ الْعَلِيمُ.", "لم يصبه فجأة بلاء ولم يضره شيء (رواه أبو داود والترمذي)", 3, 3, false),
+            AzkarItem(0, defaultCategory, "التعوذ بكلمات الله", "أَعُوذُ بِكَلِمَاتِ اللَّهِ التَّامَّاتِ مِنْ شَرِّ مَا خَلَقَ.", "لم يضره شيء (رواه مسلم)", 3, 3, false),
+            AzkarItem(0, defaultCategory, "العافية والاستعاذة من الكفر والفقر", "اللَّهُمَّ عَافِنِي فِي بَدَنِي، اللَّهُمَّ عَافِنِي فِي سَمْعِي، اللَّهُمَّ عَافِنِي فِي بَصَرِي، لا إِلَهَ إِلا أَنْتَ، اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْكُفْرِ وَالْفَقْرِ، وَأَعُوذُ بِكَ مِنْ عَذَابِ الْقَبْرِ، لا إِلَهَ إِلا أَنْتَ.", "تعيدها ثلاثاً حين تصبح وثلاثاً حين تمسي (رواه أبو داود)", 3, 3, false),
+            AzkarItem(0, defaultCategory, "سؤال خير اليوم/الليلة والتعوذ من شره", "أَصْبَحْنَا وَأَصْبَحَ الْمُلْكُ لِلَّهِ رَبِّ الْعَالَمِينَ، اللَّهُمَّ إِنِّي أَسْأَلُكَ خَيْرَ هَذَا الْيَوْمِ: فَتْحَهُ، وَنَصْرَهُ، وَنُورَهُ، وَبَرَكَتَهُ، وَهُدَاهُ، وَأَعُوذُ بِكَ مِنْ شَرِّ مَا فِيهِ وَشَرِّ مَا بَعْدَهُ.", "أخرجه أبو داود وحسنه الألباني (تكرار 3 مرات)", 3, 3, false),
+            AzkarItem(0, defaultCategory, "التسليم والمشيئة والتحصين", "مَا شَاءَ اللَّهُ كَانَ، وَمَا لَمْ يَشَأْ لَمْ يَكُنْ، أَعْلَمُ أَنَّ اللَّهَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ، وَأَنَّ اللَّهَ قَدْ أَحَاطَ بِكُلِّ شَيْءٍ عِلْمًا.", "من قالها حين يصبح حُفظ حتى يمسي، ومن قالها حين يمسي حُفظ حتى يصبح (رواه أبو داود)", 1, 1, false),
+            AzkarItem(0, defaultCategory, "سؤال العلم والرزق والعمل", "اللَّهُمَّ إِنِّي أَسْأَلُكَ عِلْماً نَافِعاً، وَرِزْقاً طَيِّباً، وَعَمَلاً مُتَقَبَّلاً.", "كان النبي ﷺ يقوله إذا أصبح بعد السلام من صلاة الفجر (أخرجه ابن ماجه وصححه الألباني)", 1, 1, false),
+            AzkarItem(0, defaultCategory, "الاستعاذة من الهم والحزن والكسل", "اللَّهُمَّ إِنِّي أَعُوذُ بِكَ مِنَ الْهَمِّ وَالْحَزَنِ، وَالْعَجْزِ وَالْكَسَلِ، وَالْبُخْلِ وَالْجُبْنِ، وَضَلَعِ الدَّيْنِ، وَغَلَبَةِ الرِّجَالِ.", "من أدعية النبي ﷺ اليومية لرفع الهم والحزن وقضاء الدين (رواه البخاري)", 1, 1, false),
+            AzkarItem(0, defaultCategory, "الاستجارة والسلامة من النار", "اللَّهُمَّ أَجِرْنِي مِنَ النَّارِ.", "من قالها سبع مرات في الصباح والمساء ومات من يومه أو ليلته كتب الله له جواراً من النار (رواه أبو داود، وسكت عنه وضعفه الألباني)", 7, 7, false),
+            AzkarItem(0, defaultCategory, "استغفار التوبة العظيم", "أَسْتَغْفِرُ اللَّهَ الْعَظِيمَ الَّذِي لا إِلَهَ إِلا هُوَ الْحَيُّ الْقَيُّومُ وَأَتُوبُ إِلَيْهِ.", "من قالها ثلاثاً غُفرت ذنوبه وإن كان فاراً من الزحف (رواه الترمذي وأبو داود)", 3, 3, false),
+            AzkarItem(0, defaultCategory, "جوامع الكلم (في الصباح فقط)", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ: عَدَدَ خَلْقِهِ، وَرِضَا نَفْسِهِ، وَزِنَةَ عَرْشِهِ، وَمِدَادَ كَلِمَاتِهِ.", "تزن كل ما قيل من ذكر طول النهار (رواه مسلم)", 3, 3, false),
+            AzkarItem(0, defaultCategory, "آيتان من آخر سورة البقرة (مساءً)", "آَمَنَ الرَّسُولُ بِمَا أُنْزِلَ إِلَيْهِ مِنْ رَبِّهِ وَالْمُؤْمِنُونَ ۚ كُلٌّ آَمَنَ بِاللَّهِ وَمَلَائِكَتِهِ وَكُتُبِهِ وَرُسُلِهِ لَا نُفَرِّقُ بَيْنَ أَحَدٍ مِنْ رُسُلِهِ ۚ وَقَالُوا سَمِعْنَا وَأَطَعْنَا ۖ غُفْرَانَكَ رَبَّنَا وَإِلَيْكَ الْمَصِيرُ ۝ لَا يُكَلِّفُ اللَّهُ نَفْسًا إِلَّا وُسْعَهَا ۚ لَهَا مَا كَسَبَتْ وَعَلَيْهَا مَا اكْتَسَبَتْ ۗ رَبَّنَا لَا تُؤَاخِذْنَا إِنْ نَسِينَا أَوْ أَخْطَأْنَا ۚ رَبَّنَا وَلَا تَحْمِلْ عَلَيْنَا إِصْرًا كَمَا حَمَلْتَهُ عَلَى الَّذِينَ مِنْ قَبْلِنَا ۚ رَبَّنَا وَلَا تُحَمِّلْنَا مَا لَا طَاقَةَ لَنَا بِهِ ۖ وَاعْفُ عَنَّا وَاغْفِرْ لَنَا وَارْحَمْنَا ۚ أَنْتَ مَوْلَانَا فَانْصُرْنَا عَلَى الْقَوْمِ الْكَافِرِينَ", "تُقرأ مساءً: من قرأ بهما في ليلة كفتاه (رواه البخاري ومسلم)", 1, 1, false),
+            AzkarItem(0, defaultCategory, "التسبيح والتحميد", "سُبْحَانَ اللَّهِ وَبِحَمْدِهِ.", "حطت خطاياه وإن كانت مثل زبد البحر ولم يأت أحد بأفضل منه (رواه مسلم)", 100, 100, false),
+            AzkarItem(0, defaultCategory, "التوحيد والتحصين", "لا إِلَهَ إِلا اللَّهُ وَحْدَهُ لا شَرِيكَ لَهُ، لَهُ الْمُلْكُ وَلَهُ الْحَمْدُ، وَهُوَ عَلَى كُلِّ شَيْءٍ قَدِيرٌ.", "حرز من الشيطان وعتق رقاب وحط للسيئات (رواه البخاري ومسلم)", 100, 100, false),
+            AzkarItem(0, defaultCategory, "الاستغفار والتوبة", "أَسْتَغْفِرُ اللَّهَ وَأَتُوبُ إِلَيْهِ.", "كان النبي ﷺ يستغفر الله في اليوم مائة مرة (رواه مسلم)", 100, 100, false),
+            AzkarItem(0, defaultCategory, "الصلاة على النبي ﷺ", "اللَّهُمَّ صَلِّ وَسَلِّمْ عَلَى نَبِيِّنَا مُحَمَّدٍ.", "من صلى عليّ حين يصبح عشراً وحين يمسي عشراً أدركته شفاعتي (رواه الطبراني)", 10, 10, false)
         )
 
         for (item in initialAzkar) {
@@ -160,39 +184,122 @@ class AzkarDatabaseHelper(private val context: Context) : SQLiteOpenHelper(conte
 
     fun getAzkarByCategory(category: String): List<AzkarItem> {
         val list = mutableListOf<AzkarItem>()
-        val db = readableDatabase
-        val cursor = db.query(
-            TABLE_AZKAR, null, "$COL_CATEGORY = ?", arrayOf(category),
-            null, null, "$COL_ID ASC"
-        )
         
-        while (cursor.moveToNext()) {
-            list.add(
-                AzkarItem(
-                    id = cursor.getInt(cursor.getColumnIndexOrThrow(COL_ID)),
-                    category = cursor.getString(cursor.getColumnIndexOrThrow(COL_CATEGORY)),
-                    title = cursor.getString(cursor.getColumnIndexOrThrow(COL_TITLE)),
-                    text = cursor.getString(cursor.getColumnIndexOrThrow(COL_TEXT)),
-                    virtues = cursor.getString(cursor.getColumnIndexOrThrow(COL_VIRTUES)),
-                    targetCount = cursor.getInt(cursor.getColumnIndexOrThrow(COL_COUNT)),
-                    currentCount = cursor.getInt(cursor.getColumnIndexOrThrow(COL_COUNT)),
-                    isCustom = cursor.getInt(cursor.getColumnIndexOrThrow(COL_IS_CUSTOM)) == 1
-                )
+        // 1. Always query local database first (Curated seeded adhkar + custom user adhkar)
+        try {
+            val db = readableDatabase
+            val cursor = db.query(
+                TABLE_AZKAR, null, "$COL_CATEGORY = ?", arrayOf(category),
+                null, null, "$COL_ID ASC"
             )
+            while (cursor.moveToNext()) {
+                val isCustom = cursor.getInt(cursor.getColumnIndexOrThrow(COL_IS_CUSTOM)) == 1
+                list.add(
+                    AzkarItem(
+                        id = cursor.getInt(cursor.getColumnIndexOrThrow(COL_ID)),
+                        category = cursor.getString(cursor.getColumnIndexOrThrow(COL_CATEGORY)),
+                        title = cursor.getString(cursor.getColumnIndexOrThrow(COL_TITLE)),
+                        text = cursor.getString(cursor.getColumnIndexOrThrow(COL_TEXT)),
+                        virtues = cursor.getString(cursor.getColumnIndexOrThrow(COL_VIRTUES)),
+                        targetCount = cursor.getInt(cursor.getColumnIndexOrThrow(COL_COUNT)),
+                        currentCount = cursor.getInt(cursor.getColumnIndexOrThrow(COL_COUNT)),
+                        isCustom = isCustom
+                    )
+                )
+            }
+            cursor.close()
+        } catch (e: Exception) {
+            Log.e("AzkarDbHelper", "Error querying local DB: ${e.message}")
         }
-        cursor.close()
+        
+        // If curated or custom items exist locally for this category, return them directly
+        if (list.isNotEmpty()) {
+            return list
+        }
+        
+        // 2. Otherwise, check external DB for other categories
+        if (externalDb == null) {
+            reconnectExternalDb()
+        }
+        
+        externalDb?.let { extDb ->
+            try {
+                val cursor = extDb.query("azkar_table", null, "category_name = ?", arrayOf(category), null, null, "id ASC")
+                
+                while (cursor.moveToNext()) {
+                    val catName = cursor.getString(cursor.getColumnIndexOrThrow("category_name")) ?: category
+                    val text = cursor.getString(cursor.getColumnIndexOrThrow("zekr_text")) ?: ""
+                    val count = cursor.getInt(cursor.getColumnIndexOrThrow("repeat_count"))
+                    list.add(
+                        AzkarItem(
+                            id = cursor.getInt(cursor.getColumnIndexOrThrow("id")),
+                            category = catName,
+                            title = catName,
+                            text = text,
+                            virtues = "",
+                            targetCount = if (count > 0) count else 1,
+                            currentCount = if (count > 0) count else 1,
+                            isCustom = false
+                        )
+                    )
+                }
+                cursor.close()
+            } catch (e: Exception) {
+                Log.e("AzkarDbHelper", "Error querying externalDb: ${e.message}")
+            }
+        }
+        
         return list
     }
     
     fun getCategories(): List<String> {
-        val list = mutableListOf<String>()
-        val db = readableDatabase
-        val cursor = db.rawQuery("SELECT $COL_CATEGORY FROM $TABLE_AZKAR GROUP BY $COL_CATEGORY ORDER BY MIN($COL_ID) ASC", null)
-        while(cursor.moveToNext()) {
-            list.add(cursor.getString(0))
+        val list = linkedSetOf<String>()
+        
+        // 1. Primary curated local categories first
+        try {
+            val db = readableDatabase
+            val cursor = db.rawQuery("SELECT $COL_CATEGORY FROM $TABLE_AZKAR GROUP BY $COL_CATEGORY ORDER BY MIN($COL_ID) ASC", null)
+            while (cursor.moveToNext()) {
+                val name = cursor.getString(0)
+                if (!name.isNullOrBlank()) {
+                    list.add(name)
+                }
+            }
+            cursor.close()
+        } catch (e: Exception) {
+            Log.e("AzkarDbHelper", "Error fetching local categories: ${e.message}")
         }
-        cursor.close()
-        return list
+        
+        // 2. External DB categories (excluding redundant ones already handled locally)
+        if (externalDb == null) {
+            reconnectExternalDb()
+        }
+        
+        externalDb?.let { extDb ->
+            try {
+                val cursor = extDb.rawQuery("SELECT DISTINCT category_name FROM azkar_table ORDER BY id ASC", null)
+                while (cursor.moveToNext()) {
+                    val name = cursor.getString(0)
+                    if (!name.isNullOrBlank() && 
+                        name != "أذكار الصباح والمساء" && 
+                        name != "أذكار الصباح" && 
+                        name != "أذكار المساء" && 
+                        name != "دعاء المحزون") {
+                        list.add(name)
+                    }
+                }
+                cursor.close()
+            } catch (e: Exception) {
+                Log.e("AzkarDbHelper", "Error fetching categories from externalDb: ${e.message}")
+            }
+        }
+        
+        if (list.isEmpty()) {
+            list.add("أذكار الصباح والمساء")
+            list.add("دعاء المحزون")
+        }
+        
+        return list.toList()
     }
 
     private fun normalizeArabic(text: String): String {
@@ -209,23 +316,25 @@ class AzkarDatabaseHelper(private val context: Context) : SQLiteOpenHelper(conte
         
         val normalizedQuery = normalizeArabic(query.trim())
         
-        // 1. Search in Local (Custom/Morning) Adhkar
+        // 1. Search in Local (Curated Morning/Evening, Sad, Prophetic, Custom) Adhkar
         val localCursor = db.query(TABLE_AZKAR, null, null, null, null, null, "$COL_ID ASC")
         while (localCursor.moveToNext()) {
-            val title = localCursor.getString(localCursor.getColumnIndexOrThrow(COL_TITLE))
-            val text = localCursor.getString(localCursor.getColumnIndexOrThrow(COL_TEXT))
+            val title = localCursor.getString(localCursor.getColumnIndexOrThrow(COL_TITLE)) ?: ""
+            val text = localCursor.getString(localCursor.getColumnIndexOrThrow(COL_TEXT)) ?: ""
+            val virtues = localCursor.getString(localCursor.getColumnIndexOrThrow(COL_VIRTUES)) ?: ""
             
             val normalizedTitle = normalizeArabic(title)
             val normalizedText = normalizeArabic(text)
+            val normalizedVirtues = normalizeArabic(virtues)
             
-            if (normalizedTitle.contains(normalizedQuery) || normalizedText.contains(normalizedQuery)) {
+            if (normalizedTitle.contains(normalizedQuery) || normalizedText.contains(normalizedQuery) || normalizedVirtues.contains(normalizedQuery)) {
                 list.add(
                     AzkarItem(
                         id = localCursor.getInt(localCursor.getColumnIndexOrThrow(COL_ID)),
                         category = localCursor.getString(localCursor.getColumnIndexOrThrow(COL_CATEGORY)),
                         title = title,
                         text = text,
-                        virtues = localCursor.getString(localCursor.getColumnIndexOrThrow(COL_VIRTUES)),
+                        virtues = virtues,
                         targetCount = localCursor.getInt(localCursor.getColumnIndexOrThrow(COL_COUNT)),
                         currentCount = localCursor.getInt(localCursor.getColumnIndexOrThrow(COL_COUNT)),
                         isCustom = localCursor.getInt(localCursor.getColumnIndexOrThrow(COL_IS_CUSTOM)) == 1
@@ -235,7 +344,7 @@ class AzkarDatabaseHelper(private val context: Context) : SQLiteOpenHelper(conte
         }
         localCursor.close()
 
-        // 2. Search in External azkar.db
+        // 2. Search in External azkar.db (excluding redundant morning/evening/sad from external DB)
         if (externalDb == null) {
             val extDbName = "azkar.db"
             val dbFile = context.getDatabasePath(extDbName)
@@ -243,37 +352,45 @@ class AzkarDatabaseHelper(private val context: Context) : SQLiteOpenHelper(conte
                 try {
                     externalDb = SQLiteDatabase.openDatabase(dbFile.absolutePath, null, SQLiteDatabase.OPEN_READONLY)
                 } catch (e: Exception) {
-                    e.printStackTrace()
+                    Log.e("AzkarDbHelper", "Search database open error: ${e.message}")
                 }
             }
         }
         
         externalDb?.let { extDb ->
-            val extCursor = extDb.query("azkar_table", null, null, null, null, null, "id ASC")
-            while (extCursor.moveToNext()) {
-                val categoryName = extCursor.getString(extCursor.getColumnIndexOrThrow("category_name"))
-                val text = extCursor.getString(extCursor.getColumnIndexOrThrow("zekr_text"))
-                
-                val normalizedCategory = normalizeArabic(categoryName ?: "")
-                val normalizedText = normalizeArabic(text ?: "")
-                
-                if (normalizedCategory.contains(normalizedQuery) || normalizedText.contains(normalizedQuery)) {
-                    val count = extCursor.getInt(extCursor.getColumnIndexOrThrow("repeat_count"))
-                    list.add(
-                        AzkarItem(
-                            id = extCursor.getInt(extCursor.getColumnIndexOrThrow("id")),
-                            category = categoryName ?: "",
-                            title = categoryName ?: "ذكر",
-                            text = text ?: "",
-                            virtues = "", // External DB doesn't have virtues
-                            targetCount = count,
-                            currentCount = count,
-                            isCustom = false
+            try {
+                val extCursor = extDb.query(
+                    "azkar_table", null, 
+                    "category_name NOT LIKE '%الصباح%' AND category_name NOT LIKE '%المساء%' AND category_name NOT LIKE '%المحزون%'", 
+                    null, null, null, "id ASC"
+                )
+                while (extCursor.moveToNext()) {
+                    val categoryName = extCursor.getString(extCursor.getColumnIndexOrThrow("category_name")) ?: "ذكر"
+                    val text = extCursor.getString(extCursor.getColumnIndexOrThrow("zekr_text")) ?: ""
+                    
+                    val normalizedCategory = normalizeArabic(categoryName)
+                    val normalizedText = normalizeArabic(text)
+                    
+                    if (normalizedCategory.contains(normalizedQuery) || normalizedText.contains(normalizedQuery)) {
+                        val count = extCursor.getInt(extCursor.getColumnIndexOrThrow("repeat_count"))
+                        list.add(
+                            AzkarItem(
+                                id = extCursor.getInt(extCursor.getColumnIndexOrThrow("id")),
+                                category = categoryName,
+                                title = categoryName,
+                                text = text,
+                                virtues = "", // External DB doesn't have virtues
+                                targetCount = if (count > 0) count else 1,
+                                currentCount = if (count > 0) count else 1,
+                                isCustom = false
+                            )
                         )
-                    )
+                    }
                 }
+                extCursor.close()
+            } catch (e: Exception) {
+                Log.e("AzkarDbHelper", "Search external DB error: ${e.message}")
             }
-            extCursor.close()
         }
 
         return list

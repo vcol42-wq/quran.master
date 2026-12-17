@@ -1,523 +1,317 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:app="http://schemas.android.com/apk/res-auto"
-    android:id="@+id/homeRoot"
-    android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
-    android:background="#F4ECD8">
+    xmlns:app="http://schemas.android.com/apk/res-auto" android:id="@+id/homeRoot" android:layout_width="match_parent" android:layout_height="match_parent" android:background="#F4ECD8">
 
-    <ScrollView
-        android:id="@+id/homeScrollView"
-        android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:fillViewport="true">
+    <ScrollView android:id="@+id/homeScrollView" android:layout_width="match_parent" android:layout_height="match_parent" android:clipToPadding="false" android:paddingBottom="90dp" android:fillViewport="true">
 
-    <LinearLayout
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="vertical"
-        android:gravity="center_horizontal"
-        android:paddingTop="16dp"
-        android:paddingBottom="24dp">
+        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center_horizontal" android:paddingTop="16dp" android:paddingBottom="24dp">
 
-        <!-- زر الانتقال للواجهة التفاعلية -->
-        <com.google.android.material.card.MaterialCardView
-            android:id="@+id/btnSwitchToExpHome"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="12dp"
-            android:clickable="true"
-            android:focusable="true"
-            app:cardCornerRadius="16dp"
-            app:cardElevation="2dp"
-            app:strokeWidth="1.5dp"
-            app:strokeColor="#C5A059"
-            app:cardBackgroundColor="#FFFFFF">
+            <!-- زر الانتقال للواجهة التفاعلية في الأعلى -->
+            <com.google.android.material.card.MaterialCardView android:id="@+id/btnSwitchToExpHome" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginBottom="14dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="16dp" app:cardElevation="3dp" app:strokeWidth="1.5dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
 
-            <LinearLayout
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal"
-                android:gravity="center_vertical"
-                android:paddingHorizontal="16dp"
-                android:paddingVertical="8dp">
+                <LinearLayout android:layout_width="wrap_content" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingHorizontal="16dp" android:paddingVertical="8dp">
 
-                <TextView
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:text="الواجهة التفاعلية ⚡"
-                    android:textColor="#2E5B42"
-                    android:textSize="14sp"
-                    android:textStyle="bold"
-                    android:fontFamily="@font/kitab_regular" />
+                    <TextView android:id="@+id/tvSwitchToExpText" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="الواجهة التفاعلية ⚡" android:textColor="#2E5B42" android:textSize="13.5sp" android:textStyle="bold" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- 1. كارت المتابعة والتدفق الروحي (Dynamic Flow Header Card) -->
+            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="16dp" android:layout_marginBottom="14dp">
+
+                <!-- Shadow Card -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardDynamicHeaderShadow" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginStart="3dp" android:layout_marginTop="4dp" app:cardBackgroundColor="#15000000" app:cardCornerRadius="20dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
+
+                <!-- Main Dynamic Card -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardDynamicHeader" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:layout_marginBottom="4dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="20dp" app:cardElevation="2dp" app:strokeWidth="1.5dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingVertical="14dp" android:paddingHorizontal="16dp" android:gravity="center_vertical" android:foreground="?attr/selectableItemBackground">
+
+                        <com.google.android.material.card.MaterialCardView android:layout_width="54dp" android:layout_height="54dp" android:layout_marginEnd="14dp" app:cardCornerRadius="16dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="#30000000" app:cardBackgroundColor="@android:color/transparent">
+
+                            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:src="@drawable/nnbb" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+
+                            <TextView android:id="@+id/tvDynamicHeaderTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="تابع وردك اليومي" android:textColor="#2E5B42" android:textSize="17sp" android:textStyle="bold" android:fontFamily="@font/uthman_taha_naskh_bold" />
+
+                            <TextView android:id="@+id/tvDynamicHeaderSubtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="سورة البقرة • انقر للمتابعة" android:textColor="#8B7355" android:textSize="12.5sp" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                        </LinearLayout>
+
+                        <ImageView android:id="@+id/ivDynamicHeaderArrow" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_arrow_left" app:tint="#2E5B42" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
+
+            <!-- 2. كارت الصلاة على النبي (Salawat Banner) -->
+            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="16dp" android:layout_marginBottom="14dp">
+
+                <!-- Shadow Card -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardSalawatShadow" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginStart="3dp" android:layout_marginTop="4dp" app:cardBackgroundColor="#15000000" app:cardCornerRadius="20dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
+
+                <!-- Main Card -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardSalawat" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:layout_marginBottom="4dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="20dp" app:cardElevation="2dp" app:strokeWidth="1.5dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingVertical="14dp" android:paddingHorizontal="16dp" android:gravity="center_vertical" android:foreground="?attr/selectableItemBackground">
+
+                        <com.google.android.material.card.MaterialCardView android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="14dp" app:cardCornerRadius="14dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="#30000000" app:cardBackgroundColor="@android:color/transparent">
+
+                            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:src="@drawable/ag" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <TextView android:id="@+id/tvSalawatBannerTitle" android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:text="صلِّ على النبي ﷺ" android:textColor="#3D2B1F" android:textSize="18sp" android:textStyle="bold" android:gravity="start|center_vertical" android:fontFamily="@font/amiri_quran" />
+
+                        <ImageView android:id="@+id/ivSalawatArrow" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_arrow_left" app:tint="#C5A059" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
+
+            <!-- 3. بطاقة ففروا إلى الله (صورة فقط بدون كتابة) -->
+            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="16dp" android:layout_marginBottom="16dp">
+
+                <!-- Shadow Card -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardFafirruShadow" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginStart="3dp" android:layout_marginTop="4dp" app:cardBackgroundColor="#15000000" app:cardCornerRadius="20dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
+
+                <!-- Main Image Card -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardFafirru" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:layout_marginBottom="4dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="20dp" app:cardElevation="2dp" app:strokeWidth="1.5dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
+
+                    <FrameLayout android:layout_width="match_parent" android:layout_height="120dp" android:foreground="?attr/selectableItemBackground">
+
+                        <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:src="@drawable/ee" />
+                    </FrameLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
+
+            <!-- 4. شبكة البطاقات الرئيسية (Core Cards Grid) -->
+            <!-- الصف الأول: تلاوة القرآن و الأذكار والدعاء -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginHorizontal="16dp" android:layout_marginBottom="12dp">
+
+                <!-- Card 1: تلاوة القرآن -->
+                <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp">
+
+                    <com.google.android.material.card.MaterialCardView android:id="@+id/cardQuranShadow" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginStart="3dp" android:layout_marginTop="4dp" app:cardBackgroundColor="#15000000" app:cardCornerRadius="20dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
+
+                    <com.google.android.material.card.MaterialCardView android:id="@+id/cardQuran" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:layout_marginBottom="4dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="20dp" app:cardElevation="2dp" app:strokeWidth="1.5dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingVertical="18dp" android:paddingHorizontal="10dp" android:foreground="?attr/selectableItemBackground">
+
+                            <com.google.android.material.card.MaterialCardView android:layout_width="60dp" android:layout_height="60dp" android:layout_marginBottom="10dp" app:cardCornerRadius="18dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="#25000000" app:cardBackgroundColor="@android:color/transparent">
+
+                                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:src="@drawable/nnbb" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <TextView android:id="@+id/tvCardQuranTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="تلاوة القرآن" android:textColor="#3D2B1F" android:textSize="15.5sp" android:textStyle="bold" android:gravity="center" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </FrameLayout>
+
+                <!-- Card 2: الأذكار والدعاء (صورة pra) -->
+                <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp">
+
+                    <com.google.android.material.card.MaterialCardView android:id="@+id/cardAzkarShadow" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginStart="3dp" android:layout_marginTop="4dp" app:cardBackgroundColor="#15000000" app:cardCornerRadius="20dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
+
+                    <com.google.android.material.card.MaterialCardView android:id="@+id/cardAzkar" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:layout_marginBottom="4dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="20dp" app:cardElevation="2dp" app:strokeWidth="1.5dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingVertical="18dp" android:paddingHorizontal="10dp" android:foreground="?attr/selectableItemBackground">
+
+                            <com.google.android.material.card.MaterialCardView android:layout_width="60dp" android:layout_height="60dp" android:layout_marginBottom="10dp" app:cardCornerRadius="18dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="#25000000" app:cardBackgroundColor="@android:color/transparent">
+
+                                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:src="@drawable/pra" />
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <TextView android:id="@+id/tvCardAzkarTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="الأذكار والدعاء" android:textColor="#3D2B1F" android:textSize="15.5sp" android:textStyle="bold" android:gravity="center" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </FrameLayout>
             </LinearLayout>
-        </com.google.android.material.card.MaterialCardView>
 
-        <!-- 1. كارت المتابعة والتدفق الروحي (Dynamic Flow Header Card) -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginBottom="16dp">
+            <!-- الصف الثاني: سبح بخشوع و الاستغفار -->
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:layout_marginHorizontal="16dp" android:layout_marginBottom="12dp">
 
-            <!-- Shadow Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="4dp"
-                app:cardBackgroundColor="#202E5B42"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp" />
+                <!-- Card 3: سبح بخشوع (صورة mn) -->
+                <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginEnd="6dp">
 
-            <!-- Main Dynamic Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardDynamicHeader"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:layout_marginBottom="4dp"
-                android:clickable="true"
-                android:focusable="true"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="1.5dp"
-                app:strokeColor="#2E5B42"
-                app:cardBackgroundColor="#FFFFFF">
+                    <com.google.android.material.card.MaterialCardView android:id="@+id/cardTasbeehShadow" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginStart="3dp" android:layout_marginTop="4dp" app:cardBackgroundColor="#15000000" app:cardCornerRadius="20dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:paddingVertical="16dp"
-                    android:paddingHorizontal="18dp"
-                    android:gravity="center_vertical"
-                    android:background="@drawable/bg_decorative_frame"
-                    android:foreground="?attr/selectableItemBackground">
+                    <com.google.android.material.card.MaterialCardView android:id="@+id/cardTasbeeh" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:layout_marginBottom="4dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="20dp" app:cardElevation="2dp" app:strokeWidth="1.5dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
 
-                    <ImageView
-                        android:layout_width="40dp"
-                        android:layout_height="40dp"
-                        android:src="@drawable/ic_mushaf"
-                        android:layout_marginEnd="14dp" />
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingVertical="18dp" android:paddingHorizontal="10dp" android:foreground="?attr/selectableItemBackground">
 
-                    <LinearLayout
-                        android:layout_width="0dp"
-                        android:layout_height="wrap_content"
-                        android:layout_weight="1"
-                        android:orientation="vertical">
+                            <com.google.android.material.card.MaterialCardView android:layout_width="60dp" android:layout_height="60dp" android:layout_marginBottom="10dp" app:cardCornerRadius="18dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="#25000000" app:cardBackgroundColor="@android:color/transparent">
 
-                        <TextView
-                            android:id="@+id/tvDynamicHeaderTitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="تابع وردك اليومي"
-                            android:textColor="#2E5B42"
-                            android:textSize="17sp"
-                            android:textStyle="bold"
-                            android:fontFamily="@font/kitab_regular" />
+                                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:src="@drawable/mn" />
+                            </com.google.android.material.card.MaterialCardView>
 
-                        <TextView
-                            android:id="@+id/tvDynamicHeaderSubtitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:layout_marginTop="2dp"
-                            android:text="سورة البقرة • صفحة 1 (انقر للمتابعة)"
-                            android:textColor="#665343"
-                            android:textSize="13sp"
-                            android:fontFamily="@font/kitab_regular" />
-                    </LinearLayout>
+                            <TextView android:id="@+id/tvCardTasbeehTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="سبح بخشوع" android:textColor="#3D2B1F" android:textSize="15.5sp" android:textStyle="bold" android:gravity="center" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </FrameLayout>
 
-                    <ImageView
-                        android:layout_width="24dp"
-                        android:layout_height="24dp"
-                        android:src="@drawable/ic_arrow_left"
-                        app:tint="#2E5B42" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </FrameLayout>
+                <!-- Card 4: الاستغفار (صورة pop) -->
+                <FrameLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:layout_marginStart="6dp">
 
-        <!-- 2. كارت الصلاة على النبي (Salawat Banner) -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginBottom="20dp">
+                    <com.google.android.material.card.MaterialCardView android:id="@+id/cardIstighfarShadow" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginStart="3dp" android:layout_marginTop="4dp" app:cardBackgroundColor="#15000000" app:cardCornerRadius="20dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
 
-            <!-- Shadow Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:layout_width="match_parent"
-                android:layout_height="match_parent"
-                android:layout_marginStart="4dp"
-                android:layout_marginTop="4dp"
-                app:cardBackgroundColor="#202E5B42"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="0dp" />
+                    <com.google.android.material.card.MaterialCardView android:id="@+id/cardIstighfar" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:layout_marginBottom="4dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="20dp" app:cardElevation="2dp" app:strokeWidth="1.5dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
 
-            <!-- Main Card -->
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardSalawat"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginEnd="4dp"
-                android:layout_marginBottom="4dp"
-                android:clickable="true"
-                android:focusable="true"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:strokeWidth="1.5dp"
-                app:strokeColor="#C5A059"
-                app:cardBackgroundColor="#FFFFFF">
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingVertical="18dp" android:paddingHorizontal="10dp" android:foreground="?attr/selectableItemBackground">
 
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:paddingVertical="14dp"
-                    android:paddingHorizontal="16dp"
-                    android:gravity="center"
-                    android:background="@drawable/bg_decorative_frame"
-                    android:foreground="?attr/selectableItemBackground">
+                            <com.google.android.material.card.MaterialCardView android:layout_width="60dp" android:layout_height="60dp" android:layout_marginBottom="10dp" app:cardCornerRadius="18dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="#25000000" app:cardBackgroundColor="@android:color/transparent">
 
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="صل على النبي ﷺ"
-                        android:textColor="#3D2B1F"
-                        android:textSize="18sp"
-                        android:textStyle="bold"
-                        android:gravity="center"
-                        android:fontFamily="@font/kitab_regular" />
+                                <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerInside" android:padding="6dp" android:src="@drawable/ic_card_istighfar" />
+                            </com.google.android.material.card.MaterialCardView>
 
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </FrameLayout>
+                            <TextView android:id="@+id/tvCardIstighfarTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="الاستغفار" android:textColor="#3D2B1F" android:textSize="15.5sp" android:textStyle="bold" android:gravity="center" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </FrameLayout>
+            </LinearLayout>
 
-        <!-- 3. شبكة المحاور الرئيسية الأربعة (4 Core Worship Cards Grid) -->
-        <!-- الصف الأول: المصحف والأذكار -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginBottom="12dp">
+            <!-- 5. كارت مواقيت الصلاة (صورة prear - بانر عريض فاخر) -->
+            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="16dp" android:layout_marginBottom="12dp">
 
-            <!-- Card 1: تلاوة القرآن -->
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="6dp">
-                
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginTop="4dp"
-                    app:cardBackgroundColor="#152E5B42"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp" />
+                <!-- Shadow Card -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardPrayerShadow" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginStart="3dp" android:layout_marginTop="4dp" app:cardBackgroundColor="#15000000" app:cardCornerRadius="20dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardQuran"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="4dp"
-                    android:layout_marginBottom="4dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1.5dp"
-                    app:strokeColor="#2E5B42"
-                    app:cardBackgroundColor="#FFFFFF">
-                    
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:paddingVertical="20dp"
-                        android:paddingHorizontal="8dp"
-                        android:background="@drawable/bg_decorative_frame"
-                        android:foreground="?attr/selectableItemBackground">
-                        
-                        <ImageView
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:src="@drawable/ic_mushaf"
-                            android:layout_marginBottom="10dp" />
-                            
-                        <TextView
-                            android:id="@+id/tvCardQuranTitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="تلاوة القرآن"
-                            android:textColor="#3D2B1F"
-                            android:textSize="17sp"
-                            android:textStyle="bold"
-                            android:gravity="center"
-                            android:fontFamily="@font/kitab_regular" />
+                <!-- Main Card -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardPrayer" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:layout_marginBottom="4dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="20dp" app:cardElevation="2dp" app:strokeWidth="1.5dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingVertical="14dp" android:paddingHorizontal="16dp" android:gravity="center_vertical" android:foreground="?attr/selectableItemBackground">
+
+                        <com.google.android.material.card.MaterialCardView android:layout_width="54dp" android:layout_height="54dp" android:layout_marginEnd="14dp" app:cardCornerRadius="16dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="#30000000" app:cardBackgroundColor="@android:color/transparent">
+
+                            <ImageView android:layout_width="match_parent" android:layout_height="match_parent" android:scaleType="centerCrop" android:src="@drawable/prear" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+
+                            <TextView android:id="@+id/tvCardPrayerTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="مواقيت الصلاة والأذان" android:textColor="#2E5B42" android:textSize="16.5sp" android:textStyle="bold" android:fontFamily="@font/uthman_taha_naskh_bold" />
+
+                            <TextView android:id="@+id/tvCardPrayerSubtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="معرفة أوقات الصلوات والقبلة والتنبيهات" android:textColor="#8B7355" android:textSize="12sp" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                        </LinearLayout>
+
+                        <ImageView android:id="@+id/ivPrayerArrow" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_arrow_left" app:tint="#2E5B42" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </FrameLayout>
 
-            <!-- Card 2: الأذكار والدعاء -->
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp">
-                
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginTop="4dp"
-                    app:cardBackgroundColor="#152E5B42"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp" />
+            <!-- 6. كارت مكتبة الأحاديث النبوية • رف الكتب (متناسق الحجم تماماً مع البطاقات المحيطة) -->
+            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="16dp" android:layout_marginBottom="12dp">
 
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardAzkar"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginEnd="4dp"
-                    android:layout_marginBottom="4dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1.5dp"
-                    app:strokeColor="#2E5B42"
-                    app:cardBackgroundColor="#FFFFFF">
-                    
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:paddingVertical="20dp"
-                        android:paddingHorizontal="8dp"
-                        android:background="@drawable/bg_decorative_frame"
-                        android:foreground="?attr/selectableItemBackground">
-                        
-                        <ImageView
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:src="@drawable/ic_mihrab"
-                            android:layout_marginBottom="10dp" />
-                            
-                        <TextView
-                            android:id="@+id/tvCardAzkarTitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="الأذكار والدعاء"
-                            android:textColor="#3D2B1F"
-                            android:textSize="17sp"
-                            android:textStyle="bold"
-                            android:gravity="center"
-                            android:fontFamily="@font/kitab_regular" />
+                <!-- Shadow Card -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardHadithShadow" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginStart="3dp" android:layout_marginTop="4dp" app:cardBackgroundColor="#15000000" app:cardCornerRadius="20dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
+
+                <!-- Main Card -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardHadith" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:layout_marginBottom="4dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="20dp" app:cardElevation="2dp" app:strokeWidth="1.5dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingVertical="14dp" android:paddingHorizontal="16dp" android:gravity="center_vertical" android:foreground="?attr/selectableItemBackground">
+
+                        <!-- أيقونة رف الكتب المصغرة (54dp مطابقة تماماً لكارت مواقيت الصلاة) -->
+                        <com.google.android.material.card.MaterialCardView android:layout_width="54dp" android:layout_height="54dp" android:layout_marginEnd="14dp" app:cardCornerRadius="16dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="#66C5A059" app:cardBackgroundColor="#142E5B42">
+
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="bottom|center_horizontal" android:paddingHorizontal="6dp" android:paddingTop="7dp" android:paddingBottom="5dp">
+
+                                <!-- 3 مجلدات مصغرة متجاورة على الرف -->
+                                <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal" android:gravity="bottom|center_horizontal">
+
+                                    <!-- مجلد 1: أخضر زمردي -->
+                                    <LinearLayout android:layout_width="10dp" android:layout_height="30dp" android:layout_marginEnd="2dp" android:background="#1B4D3E" android:orientation="vertical" android:gravity="center_horizontal" android:paddingTop="3dp">
+                                        <View android:layout_width="6dp" android:layout_height="1.5dp" android:background="#FFD700" />
+                                        <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+                                        <View android:layout_width="6dp" android:layout_height="1.5dp" android:layout_marginBottom="3dp" android:background="#FFD700" />
+                                    </LinearLayout>
+
+                                    <!-- مجلد 2: عنابي ملكي -->
+                                    <LinearLayout android:layout_width="11dp" android:layout_height="34dp" android:layout_marginEnd="2dp" android:background="#5A1F27" android:orientation="vertical" android:gravity="center_horizontal" android:paddingTop="4dp">
+                                        <View android:layout_width="7dp" android:layout_height="1.5dp" android:background="#FFD700" />
+                                        <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+                                        <View android:layout_width="7dp" android:layout_height="2dp" android:background="#FFD700" />
+                                        <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+                                        <View android:layout_width="7dp" android:layout_height="1.5dp" android:layout_marginBottom="3dp" android:background="#FFD700" />
+                                    </LinearLayout>
+
+                                    <!-- مجلد 3: كحلي ياقوتي -->
+                                    <LinearLayout android:layout_width="10dp" android:layout_height="28dp" android:background="#1E3A5F" android:orientation="vertical" android:gravity="center_horizontal" android:paddingTop="3dp">
+                                        <View android:layout_width="6dp" android:layout_height="1.5dp" android:background="#FFD700" />
+                                        <Space android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" />
+                                        <View android:layout_width="6dp" android:layout_height="1.5dp" android:layout_marginBottom="3dp" android:background="#FFD700" />
+                                    </LinearLayout>
+                                </LinearLayout>
+
+                                <!-- قاعدة الرف الخشبي المذهب -->
+                                <View android:layout_width="match_parent" android:layout_height="3.5dp" android:background="#8B5A2B" />
+                                <View android:layout_width="match_parent" android:layout_height="1.2dp" android:background="#D4AF37" />
+
+                                <ImageView android:id="@+id/ivHadithIcon" android:layout_width="0dp" android:layout_height="0dp" android:visibility="gone" android:src="@drawable/ic_hadith_book" />
+                            </LinearLayout>
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+
+                                <TextView android:id="@+id/tvCardHadithTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="مكتبة الأحاديث النبوية" android:textColor="#2E5B42" android:textSize="16.5sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" android:fontFamily="@font/uthman_taha_naskh_bold" />
+
+                                <TextView android:id="@+id/tvCardHadithBooksBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="6dp" android:background="#22C5A059" android:paddingHorizontal="6dp" android:paddingVertical="1dp" android:text="١٧ كتاباً" android:textColor="#8B7355" android:textSize="9.5sp" android:textStyle="bold" android:maxLines="1" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                            </LinearLayout>
+
+                            <TextView android:id="@+id/tvCardHadithSubtitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="الصحيحان والسنن والأربعينيات مع حفظ التقدم" android:textColor="#8B7355" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:fontFamily="@font/uthman_taha_naskh_bold" />
+
+                            <!-- شريط التقدم الرفيع فقط بدون سطر نصي إضافي للحفاظ على ارتفاع البطاقة متناسقاً -->
+                            <LinearLayout android:id="@+id/llCardHadithResume" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:orientation="vertical" android:visibility="gone">
+
+                                <TextView android:id="@+id/tvCardHadithResume" android:layout_width="wrap_content" android:layout_height="wrap_content" android:visibility="gone" android:textSize="10sp" />
+
+                                <ProgressBar android:id="@+id/pbCardHadithResume" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="3dp" android:max="100" android:progress="10" android:progressBackgroundTint="#228B7355" android:progressTint="#D4AF37" />
+                            </LinearLayout>
+                        </LinearLayout>
+
+                        <ImageView android:id="@+id/ivHadithArrow" android:layout_width="22dp" android:layout_height="22dp" android:layout_marginStart="6dp" android:src="@drawable/ic_arrow_left" app:tint="#2E5B42" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </FrameLayout>
+
+            <!-- 9. بطاقة سبح بخشوع لسطح المكتب والدعم الفني عبر واتساب -->
+            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="16dp" android:layout_marginBottom="12dp">
+
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardDesktopSupportShadow" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginStart="3dp" android:layout_marginTop="4dp" app:cardBackgroundColor="#15000000" app:cardCornerRadius="20dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
+
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardDesktopSupport" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:layout_marginBottom="4dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="20dp" app:cardElevation="2dp" app:strokeWidth="1.5dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical" android:paddingVertical="14dp" android:paddingHorizontal="16dp" android:foreground="?attr/selectableItemBackground">
+
+                        <com.google.android.material.card.MaterialCardView android:layout_width="48dp" android:layout_height="48dp" android:layout_marginEnd="14dp" app:cardCornerRadius="14dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="#202E5B42" app:cardBackgroundColor="#0D2E5B42">
+
+                            <ImageView android:layout_width="26dp" android:layout_height="26dp" android:layout_gravity="center" android:src="@drawable/ic_desktop_windows" app:tint="#2E5B42" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+
+                            <TextView android:id="@+id/tvCardDesktopTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="سبح بخشوع للكمبيوتر (سطح المكتب)" android:textColor="#2E5B42" android:textSize="15.5sp" android:textStyle="bold" android:fontFamily="@font/amiri_quran" />
+
+                            <TextView android:id="@+id/tvCardDesktopSubtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="نسخة Windows مجانية بالكامل • قناة الدعم عبر واتساب" android:textColor="#8B7355" android:textSize="11.5sp" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                        </LinearLayout>
+
+                        <ImageView android:id="@+id/ivDesktopArrow" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_arrow_left" app:tint="#2E5B42" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
+
+            <!-- App Footer Title Card -->
+            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="16dp" android:layout_marginTop="12dp" android:layout_marginBottom="8dp">
+
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardSettings" android:layout_width="match_parent" android:layout_height="wrap_content" android:clickable="true" android:focusable="true" app:cardCornerRadius="18dp" app:cardElevation="1dp" app:cardBackgroundColor="@android:color/transparent" app:strokeWidth="1dp" app:strokeColor="#C5A059">
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:gravity="center" android:paddingVertical="14dp" android:paddingHorizontal="16dp" android:foreground="?attr/selectableItemBackground">
+
+                        <TextView android:id="@+id/tvHomeFooterTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="سبّح بخشوع" android:textColor="#3D2B1F" android:textSize="20sp" android:textStyle="bold" android:gravity="center" android:fontFamily="@font/amiri_quran" />
+
+                        <TextView android:id="@+id/tvHomeFooterSubtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="تطبيق التدبر والقراءة والأذكار اليومية" android:textColor="#8B7355" android:textSize="12.5sp" android:gravity="center" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
+
         </LinearLayout>
-
-        <!-- الصف الثاني: سبح بخشوع ومواقيت الصلاة -->
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="horizontal"
-            android:layout_marginHorizontal="20dp">
-
-            <!-- Card 3: سبح بخشوع -->
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:layout_marginEnd="6dp">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginTop="4dp"
-                    app:cardBackgroundColor="#152E5B42"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp" />
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardTasbeeh"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="4dp"
-                    android:layout_marginBottom="4dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1.5dp"
-                    app:strokeColor="#2E5B42"
-                    app:cardBackgroundColor="#FFFFFF">
-                    
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:paddingVertical="20dp"
-                        android:paddingHorizontal="8dp"
-                        android:background="@drawable/bg_decorative_frame"
-                        android:foreground="?attr/selectableItemBackground">
-                        
-                        <ImageView
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:src="@drawable/ic_tasbeeh_beads"
-                            android:layout_marginBottom="10dp" />
-                            
-                        <TextView
-                            android:id="@+id/tvCardTasbeehTitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="سبح بخشوع"
-                            android:textColor="#3D2B1F"
-                            android:textSize="17sp"
-                            android:textStyle="bold"
-                            android:gravity="center"
-                            android:fontFamily="@font/kitab_regular" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-            </FrameLayout>
-
-            <!-- Card 4: مواقيت الصلاة -->
-            <FrameLayout
-                android:layout_width="0dp"
-                android:layout_height="match_parent"
-                android:layout_weight="1"
-                android:layout_marginStart="6dp">
-
-                <com.google.android.material.card.MaterialCardView
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginStart="4dp"
-                    android:layout_marginTop="4dp"
-                    app:cardBackgroundColor="#152E5B42"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="0dp" />
-
-                <com.google.android.material.card.MaterialCardView
-                    android:id="@+id/cardPrayer"
-                    android:layout_width="match_parent"
-                    android:layout_height="match_parent"
-                    android:layout_marginEnd="4dp"
-                    android:layout_marginBottom="4dp"
-                    android:clickable="true"
-                    android:focusable="true"
-                    app:cardCornerRadius="20dp"
-                    app:cardElevation="0dp"
-                    app:strokeWidth="1.5dp"
-                    app:strokeColor="#2E5B42"
-                    app:cardBackgroundColor="#FFFFFF">
-                    
-                    <LinearLayout
-                        android:layout_width="match_parent"
-                        android:layout_height="match_parent"
-                        android:orientation="vertical"
-                        android:gravity="center"
-                        android:paddingVertical="20dp"
-                        android:paddingHorizontal="8dp"
-                        android:background="@drawable/bg_decorative_frame"
-                        android:foreground="?attr/selectableItemBackground">
-                        
-                        <ImageView
-                            android:layout_width="48dp"
-                            android:layout_height="48dp"
-                            android:src="@drawable/ic_prayer_clock"
-                            android:layout_marginBottom="10dp" />
-                            
-                        <TextView
-                            android:id="@+id/tvCardPrayerTitle"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
-                            android:text="مواقيت الصلاة"
-                            android:textColor="#3D2B1F"
-                            android:textSize="17sp"
-                            android:textStyle="bold"
-                            android:fontFamily="@font/kitab_regular" />
-                    </LinearLayout>
-                </com.google.android.material.card.MaterialCardView>
-            </FrameLayout>
-        </LinearLayout>
-
-        <!-- المساحة المرنة -->
-        <Space
-            android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1"
-            android:minHeight="30dp" />
-
-        <!-- App Footer Title Card -->
-        <FrameLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginHorizontal="20dp"
-            android:layout_marginBottom="8dp">
-
-            <com.google.android.material.card.MaterialCardView
-                android:id="@+id/cardSettings"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:clickable="true"
-                android:focusable="true"
-                app:cardCornerRadius="20dp"
-                app:cardElevation="0dp"
-                app:cardBackgroundColor="@android:color/transparent"
-                app:strokeWidth="0dp">
-
-                <LinearLayout
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="vertical"
-                    android:gravity="center"
-                    android:paddingVertical="14dp"
-                    android:paddingHorizontal="16dp"
-                    android:background="@drawable/bg_decorative_frame"
-                    android:foreground="?attr/selectableItemBackground">
-
-                    <TextView
-                        android:id="@+id/tvHomeFooterTitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="سبح بخشوع"
-                        android:textColor="#3D2B1F"
-                        android:textSize="22sp"
-                        android:textStyle="bold"
-                        android:gravity="center"
-                        android:fontFamily="@font/kitab_regular" />
-
-                    <TextView
-                        android:id="@+id/tvHomeFooterSubtitle"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="تطبيق التدبر والقراءة والأذكار اليومية"
-                        android:textColor="#8B7355"
-                        android:textSize="13sp"
-                        android:gravity="center"
-                        android:fontFamily="@font/kitab_regular" />
-                </LinearLayout>
-            </com.google.android.material.card.MaterialCardView>
-        </FrameLayout>
-
-    </LinearLayout>
     </ScrollView>
 
     <include layout="@layout/layout_bottom_bar" />

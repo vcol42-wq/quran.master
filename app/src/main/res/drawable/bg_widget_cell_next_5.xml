@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- المرحلة 5: 5 دقائق أو أقل (أحمر ساطع عاجل) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:startColor="#F2B91C1C"
+        android:endColor="#FFEF4444"
+        android:angle="90" />
+    <corners android:radius="9dp" />
+    <stroke
+        android:width="1.8dp"
+        android:color="#FFFFFF" />
+</shape>

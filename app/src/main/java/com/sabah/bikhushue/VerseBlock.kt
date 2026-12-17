@@ -24,6 +24,10 @@ data class VerseModel(
     val rukooArTotal: Int = 0,
     val rukooShSura: Int = 0,
     val rukooShTotal: Int = 0,
+    val arRukuSuraNumber: Int = 0,
+    val arRukuTotalNumber: Int = 0,
+    val shRukuSuraNumber: Int = 0,
+    val shRukuTotalNumber: Int = 0,
     val asbabNuzul: String = ""
 )
 

@@ -20,7 +20,7 @@
             app:cardElevation="4dp"
             app:cardBackgroundColor="#E6DCC8"
             app:cardCornerRadius="0dp"
-            app:layout_scrollFlags="scroll|enterAlways">
+            app:layout_scrollFlags="scroll">
 
             <LinearLayout
                 android:layout_width="match_parent"
@@ -167,7 +167,7 @@
             app:cardBackgroundColor="#FFFFFF"
             app:strokeWidth="1dp"
             app:strokeColor="#D2B48C"
-            app:layout_scrollFlags="scroll|enterAlways">
+            app:layout_scrollFlags="scroll">
             
             <LinearLayout
                 android:layout_width="match_parent"
@@ -195,6 +195,87 @@
                     android:textSize="16sp"
                     android:inputType="text"
                     android:imeOptions="actionSearch" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Cloud Azkar Download Banner -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardAzkarCloudDownload"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="16dp"
+            android:layout_marginTop="6dp"
+            android:layout_marginBottom="8dp"
+            android:visibility="gone"
+            app:cardCornerRadius="16dp"
+            app:cardElevation="2dp"
+            app:strokeWidth="1dp"
+            app:strokeColor="#264ADE80"
+            app:cardBackgroundColor="#0D10B981">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:padding="12dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="☁️"
+                        android:textSize="20sp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:layout_marginStart="8dp"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvAzkarCloudTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="قاعدة بيانات الأذكار الشاملة"
+                            android:textColor="#10B981"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <TextView
+                            android:id="@+id/tvAzkarCloudDesc"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="متاحة في السحابة للبحث في مئات الأدعية والأذكار (114 KB)"
+                            android:textColor="#8B7355"
+                            android:textSize="11sp" />
+                    </LinearLayout>
+
+                    <com.google.android.material.button.MaterialButton
+                        android:id="@+id/btnDownloadAzkarCloud"
+                        android:layout_width="wrap_content"
+                        android:layout_height="38dp"
+                        android:text="تنزيل ⬇️"
+                        android:textSize="12sp"
+                        android:textStyle="bold"
+                        android:textColor="#FFFFFF"
+                        app:cornerRadius="19dp"
+                        app:backgroundTint="#10B981" />
+                </LinearLayout>
+
+                <ProgressBar
+                    android:id="@+id/pbAzkarCloudDownload"
+                    style="?android:attr/progressBarStyleHorizontal"
+                    android:layout_width="match_parent"
+                    android:layout_height="6dp"
+                    android:layout_marginTop="8dp"
+                    android:visibility="gone"
+                    android:progressTint="#10B981" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
 

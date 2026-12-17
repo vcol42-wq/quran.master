@@ -3,7 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:layout_marginHorizontal="8dp"
+    android:layout_marginHorizontal="2dp"
     android:layout_marginVertical="4dp"
     app:cardBackgroundColor="@android:color/transparent"
     app:cardElevation="0dp"
@@ -13,10 +13,9 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:paddingHorizontal="8dp"
+        android:paddingHorizontal="2dp"
         android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:background="?attr/selectableItemBackground">
+        android:paddingBottom="8dp">
 
         <!-- فاصل علوي (إذا كان الحزب/الركوع في بداية السورة قبل البسملة) -->
         <FrameLayout
@@ -114,13 +113,19 @@
                 android:id="@+id/quranVerseText"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:gravity="center"
+                android:layoutDirection="rtl"
+                android:textDirection="rtl"
+                android:gravity="start"
+                android:textAlignment="viewStart"
+                android:paddingHorizontal="10dp"
+                android:breakStrategy="high_quality"
+                android:hyphenationFrequency="none"
                 android:textSize="26sp"
                 android:lineSpacingMultiplier="1.0"
                 android:includeFontPadding="false"
                 android:fontFamily="@font/amiri_quran"
+                android:fontFeatureSettings="'cv01' 1, 'calt' 1"
                 android:textColor="#000000"
-                android:justificationMode="inter_word"
                 android:textIsSelectable="false"
                 android:bufferType="spannable"
                 android:paddingTop="0dp"

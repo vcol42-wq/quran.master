@@ -92,13 +92,17 @@ class SpiralBeadsView @JvmOverloads constructor(
         
         if (width <= 0 || height <= 0) return
 
-        val margin = beadRadius * 2.5f
+        // قياس ديناميكي لقطر الخرزة ليتناسب مع الوضعين العمودي والأفقي دون تداخل
+        val minDim = min(width, height).toFloat()
+        beadRadius = (minDim * 0.032f).coerceIn(7f, 16f)
+
+        val margin = beadRadius * 2.0f
         val rect = RectF(margin, margin, width - margin, height - margin)
         
         if (rect.width() <= 0 || rect.height() <= 0) return
 
         // Create a beautifully rounded rectangle path for the beads
-        val cornerRadius = 60f
+        val cornerRadius = min(60f, min(rect.width(), rect.height()) / 2.5f)
         
         // We draw it manually so we can control the starting point (top center)
         spiralPath.moveTo(width / 2f, margin)
@@ -121,7 +125,7 @@ class SpiralBeadsView @JvmOverloads constructor(
         
         // Bead 0: The Dangling Bead (المئذنة المتدلية)
         beadsPositions[0] = width / 2f
-        beadsPositions[1] = margin + beadRadius * 3.5f
+        beadsPositions[1] = margin + beadRadius * 2.5f
         
         val pos = FloatArray(2)
         // Beads 1 to 99: On the perimeter
@@ -195,7 +199,7 @@ class SpiralBeadsView @JvmOverloads constructor(
         canvas.drawPath(spiralPath, stringPaint)
 
         // Draw string connecting top-center to the dangling bead
-        val margin = beadRadius * 2.5f
+        val margin = beadRadius * 2.0f
         canvas.drawLine(width / 2f, margin, beadsPositions[0], beadsPositions[1], stringPaint)
 
         val activeBeadIndex = if (animatingBeadIndex != -1 && animFraction > 0f) {

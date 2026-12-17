@@ -4,7 +4,6 @@
     android:id="@+id/settingsRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:fitsSystemWindows="true"
     android:background="#F4ECD8">
 
     <!-- Header Toolbar -->
@@ -172,6 +171,25 @@
                                     android:background="@android:drawable/btn_dropdown"/>
                             </com.google.android.material.card.MaterialCardView>
                         </FrameLayout>
+
+                        <View
+                            android:layout_width="match_parent"
+                            android:layout_height="1dp"
+                            android:layout_marginTop="14dp"
+                            android:layout_marginBottom="10dp"
+                            android:background="#E6DCC8" />
+
+                        <com.google.android.material.switchmaterial.SwitchMaterial
+                            android:id="@+id/switchKeepScreenOn"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:checked="true"
+                            android:fontFamily="@font/kitab_regular"
+                            android:paddingVertical="4dp"
+                            android:text="منع وضع الاستعداد أثناء القراءة (إبقاء الشاشة مضاءة)"
+                            android:textColor="#3D2B1F"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </FrameLayout>
@@ -270,6 +288,16 @@
                                 android:paddingVertical="8dp"/>
 
                             <RadioButton
+                                android:id="@+id/rbSeparatorManzil"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="منازل ختمة 7 أيام"
+                                android:textColor="#3D2B1F"
+                                android:textSize="14sp"
+                                android:fontFamily="@font/kitab_regular"
+                                android:paddingVertical="8dp"/>
+
+                            <RadioButton
                                 android:id="@+id/rbSeparatorNone"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
@@ -278,6 +306,122 @@
                                 android:textSize="14sp"
                                 android:fontFamily="@font/kitab_regular"
                                 android:paddingVertical="8dp"/>
+                        </RadioGroup>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
+
+            <!-- بطاقة وضع التسميع والمراجعة والتحفيظ -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginBottom="16dp">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="4dp"
+                    app:cardBackgroundColor="#152E5B42"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cvReviewModeCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginBottom="4dp"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:strokeWidth="1.5dp"
+                    app:strokeColor="#2E5B42">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <TextView
+                            android:id="@+id/tvReviewModeTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="وضع التسميع والمراجعة والتحفيظ"
+                            android:textColor="#2E5B42"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            android:fontFamily="@font/kitab_regular"
+                            android:layout_marginBottom="12dp"/>
+
+                        <RadioGroup
+                            android:id="@+id/rgReviewMode"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="vertical">
+
+                            <RadioButton
+                                android:id="@+id/rbReviewModeNone"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="1- عرض النص كاملاً"
+                                android:textColor="#3D2B1F"
+                                android:textSize="14sp"
+                                android:fontFamily="@font/kitab_regular"
+                                android:paddingVertical="6dp"/>
+
+                            <RadioButton
+                                android:id="@+id/rbReviewModeHifz"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="2- المس لإظهار كلمة"
+                                android:textColor="#3D2B1F"
+                                android:textSize="14sp"
+                                android:fontFamily="@font/kitab_regular"
+                                android:paddingVertical="6dp"/>
+
+                            <RadioButton
+                                android:id="@+id/rbReviewModeConsolidation"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="3- المس لإظهار أول الآية"
+                                android:textColor="#3D2B1F"
+                                android:textSize="14sp"
+                                android:fontFamily="@font/kitab_regular"
+                                android:paddingVertical="6dp"/>
+
+                            <RadioButton
+                                android:id="@+id/rbReviewModeRecitationVisible"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="4- قراءة النص مع التتبع والتلوين"
+                                android:textColor="#3D2B1F"
+                                android:textSize="14sp"
+                                android:fontFamily="@font/kitab_regular"
+                                android:paddingVertical="6dp"/>
+
+                            <RadioButton
+                                android:id="@+id/rbReviewModeRecitationHidden"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="5- اقرأ لإظهار الآية"
+                                android:textColor="#3D2B1F"
+                                android:textSize="14sp"
+                                android:fontFamily="@font/kitab_regular"
+                                android:paddingVertical="6dp"/>
+
+                            <RadioButton
+                                android:id="@+id/rbReviewModeTutor"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="6- المحفظ الآلي"
+                                android:textColor="#3D2B1F"
+                                android:textSize="14sp"
+                                android:fontFamily="@font/kitab_regular"
+                                android:paddingVertical="6dp"/>
                         </RadioGroup>
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
@@ -437,10 +581,21 @@
                             android:id="@+id/tvAiTitle"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="د) الذكاء الاصطناعي والمعلومات"
+                            android:text="د) تدبر ذكي اختياري بمفتاحك الخاص 🤖"
                             android:textColor="#2E5B42"
-                            android:textSize="16sp"
+                            android:textSize="15.5sp"
                             android:textStyle="bold"
+                            android:fontFamily="@font/kitab_regular"
+                            android:layout_marginBottom="8dp"/>
+
+                        <TextView
+                            android:id="@+id/tvAiDescription"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="ميزة اختيارية لتشغيل المساعد الإيماني الذكي. يُحفظ مفتاحك مشفراً داخل جهازك حصراً (EncryptedSharedPreferences) ولا يتم رفعه لأي خادم أو قاعدة بيانات سحابية. يمكنك تعديل المفتاح أو حذفه في أي وقت."
+                            android:textColor="#5D4037"
+                            android:textSize="12.5sp"
+                            android:lineSpacingExtra="3dp"
                             android:fontFamily="@font/kitab_regular"
                             android:layout_marginBottom="12dp"/>
 
@@ -448,8 +603,8 @@
                             android:id="@+id/tvApiKeyLabel"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:text="مفتاح جُمني (Gemini API Key)"
-                            android:textColor="#5D4037"
+                            android:text="مفتاح جُمني (Gemini API Key):"
+                            android:textColor="#2E5B42"
                             android:textSize="13sp"
                             android:textStyle="bold"
                             android:fontFamily="@font/kitab_regular"
@@ -458,7 +613,7 @@
                         <FrameLayout
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:layout_marginBottom="10dp">
+                            android:layout_marginBottom="8dp">
 
                             <com.google.android.material.card.MaterialCardView
                                 android:id="@+id/cvApiKeyCard"
@@ -475,9 +630,6 @@
                                     android:layout_width="match_parent"
                                     android:layout_height="wrap_content"
                                     style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
-                                    app:endIconMode="custom"
-                                    app:endIconDrawable="@android:drawable/ic_menu_save"
-                                    app:endIconTint="#2E5B42"
                                     app:boxStrokeWidth="0dp"
                                     app:boxStrokeWidthFocused="0dp">
                                     
@@ -485,7 +637,7 @@
                                         android:id="@+id/etApiKey"
                                         android:layout_width="match_parent"
                                         android:layout_height="wrap_content"
-                                        android:hint="أدخل مفتاح Gemini هنا..."
+                                        android:hint="ألصق مفتاح Gemini هنا..."
                                         android:inputType="textPassword"
                                         android:background="@null"
                                         android:paddingHorizontal="14dp"
@@ -494,6 +646,45 @@
                                 </com.google.android.material.textfield.TextInputLayout>
                             </com.google.android.material.card.MaterialCardView>
                         </FrameLayout>
+
+                        <!-- أزرار حفظ وحذف المفتاح -->
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:layout_marginBottom="10dp">
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnDeleteApiKey"
+                                android:layout_width="0dp"
+                                android:layout_height="42dp"
+                                android:layout_weight="1"
+                                android:layout_marginEnd="4dp"
+                                android:text="حذف المفتاح 🗑️"
+                                android:textColor="#C62828"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:fontFamily="@font/kitab_regular"
+                                app:cornerRadius="10dp"
+                                app:strokeWidth="1dp"
+                                app:strokeColor="#EF9A9A"
+                                app:backgroundTint="#FFEBEE"
+                                android:visibility="gone"/>
+
+                            <com.google.android.material.button.MaterialButton
+                                android:id="@+id/btnTestSaveApiKey"
+                                android:layout_width="0dp"
+                                android:layout_height="42dp"
+                                android:layout_weight="1.2"
+                                android:layout_marginStart="4dp"
+                                android:text="حفظ واختبار المفتاح 💾"
+                                android:textColor="#FFFFFF"
+                                android:textSize="12sp"
+                                android:textStyle="bold"
+                                android:fontFamily="@font/kitab_regular"
+                                app:cornerRadius="10dp"
+                                app:backgroundTint="#2E5B42"/>
+                        </LinearLayout>
 
                         <TextView
                             android:id="@+id/tvGetApiKey"
@@ -510,6 +701,32 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:layout_marginBottom="14dp"/>
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cvUserGuideCard"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:layout_marginBottom="10dp"
+                            app:cardCornerRadius="12dp"
+                            app:cardElevation="0dp"
+                            app:cardBackgroundColor="#FAF8F5"
+                            app:strokeWidth="1dp"
+                            app:strokeColor="#C5A059">
+
+                            <TextView
+                                android:id="@+id/btnUserGuide"
+                                android:layout_width="match_parent"
+                                android:layout_height="44dp"
+                                android:text="دليل وإرشادات استخدام التطبيق 📖✨"
+                                android:textSize="13.5sp"
+                                android:textStyle="bold"
+                                android:textColor="#2E5B42"
+                                android:fontFamily="@font/kitab_regular"
+                                android:gravity="center"
+                                android:background="?attr/selectableItemBackground"
+                                android:clickable="true"
+                                android:focusable="true"/>
+                        </com.google.android.material.card.MaterialCardView>
 
                         <LinearLayout
                             android:layout_width="match_parent"
@@ -570,6 +787,146 @@
                                     android:focusable="true"/>
                             </com.google.android.material.card.MaterialCardView>
                         </LinearLayout>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
+
+            <!-- 6️⃣ بطاقة تطبيق سطح المكتب والدعم الفني والتنزيل المباشر -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginBottom="16dp">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="4dp"
+                    app:cardBackgroundColor="#152E5B42"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cvDesktopCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginBottom="4dp"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:strokeWidth="1.5dp"
+                    app:strokeColor="#2E5B42">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="18dp">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:layout_marginBottom="8dp">
+
+                            <ImageView
+                                android:layout_width="28dp"
+                                android:layout_height="28dp"
+                                android:src="@drawable/ic_desktop_windows"
+                                app:tint="#2E5B42"
+                                android:layout_marginEnd="8dp"/>
+
+                            <TextView
+                                android:id="@+id/tvDesktopSectionTitle"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="نسخة الكمبيوتر (سطح المكتب) والدعم"
+                                android:textSize="17sp"
+                                android:textStyle="bold"
+                                android:textColor="#2E5B42"
+                                android:fontFamily="@font/kitab_regular" />
+                        </LinearLayout>
+
+                        <TextView
+                            android:id="@+id/tvDesktopSectionDesc"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="تطبيق «سبح بخشوع» متاح رسمياً لنظام Windows لأجهزة الكمبيوتر بتجربة شاملة ومجانية بالكامل وبدون إعلانات. يمكنك التثبيت عبر متجر مايكروسوفت أو التنزيل المباشر، والانضمام لقناة الدعم والتحديثات عبر واتساب."
+                            android:textColor="#5D4037"
+                            android:textSize="12.5sp"
+                            android:lineSpacingExtra="3dp"
+                            android:fontFamily="@font/kitab_regular"
+                            android:layout_marginBottom="14dp" />
+
+                        <!-- زر متجر مايكروسوفت -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDesktopStore"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:text="تثبيت من متجر مايكروسوفت (Microsoft Store) 🏪"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold"
+                            android:fontFamily="@font/kitab_regular"
+                            app:cornerRadius="12dp"
+                            app:backgroundTint="#2E5B42"
+                            app:icon="@drawable/ic_desktop_windows"
+                            app:iconTint="#FFFFFF"
+                            app:iconGravity="textStart"
+                            android:layout_marginBottom="8dp" />
+
+                        <!-- زر التنزيل المباشر للويندوز -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnDesktopDirect"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:text="تنزيل نسخة الكمبيوتر (Windows) 📥"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold"
+                            android:fontFamily="@font/kitab_regular"
+                            app:cornerRadius="12dp"
+                            app:backgroundTint="#1B6B46"
+                            app:icon="@drawable/ic_direct_download"
+                            app:iconTint="#FFFFFF"
+                            app:iconGravity="textStart"
+                            android:layout_marginBottom="8dp" />
+
+                        <!-- زر قناة الدعم على واتساب -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnWhatsAppChannel"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:text="قناة الدعم والتحديثات على واتساب (WhatsApp) 💬"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold"
+                            android:fontFamily="@font/kitab_regular"
+                            app:cornerRadius="12dp"
+                            app:backgroundTint="#25D366"
+                            app:icon="@drawable/ic_whatsapp"
+                            app:iconTint="#FFFFFF"
+                            app:iconGravity="textStart" />
+
+                        <!-- زر التحقق من التحديثات -->
+                        <com.google.android.material.button.MaterialButton
+                            android:id="@+id/btnCheckAppUpdate"
+                            android:layout_width="match_parent"
+                            android:layout_height="46dp"
+                            android:layout_marginTop="10dp"
+                            android:text="التحقق من وجود تحديثات جديدة (v4.8) 🔄"
+                            android:textColor="#FFFFFF"
+                            android:textSize="12.5sp"
+                            android:textStyle="bold"
+                            android:fontFamily="@font/kitab_regular"
+                            app:cornerRadius="12dp"
+                            app:backgroundTint="#2E5B42"
+                            app:iconGravity="textStart" />
+
                     </LinearLayout>
                 </com.google.android.material.card.MaterialCardView>
             </FrameLayout>

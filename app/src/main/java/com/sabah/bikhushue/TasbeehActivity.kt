@@ -23,6 +23,14 @@ import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.widget.TextViewCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.lifecycleScope
+import androidx.lifecycle.repeatOnLifecycle
+import com.google.android.material.card.MaterialCardView
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import java.util.Locale
 import kotlin.math.abs
 
 data class ZikrState(var text: String, var count: Int, var goal: Int)
@@ -45,18 +53,17 @@ class TasbeehActivity : AppCompatActivity() {
     private lateinit var llZikrContainer: View
     
     private lateinit var tasbeehRoot: ConstraintLayout
+    private var cardSessionTimer: MaterialCardView? = null
+    private var tvSessionTimer: TextView? = null
+
+    private var sessionSeconds = 0
+    private var isTimerPaused = false
 
     private var isBottomBarVisible = true
     private val hideHandler = android.os.Handler(android.os.Looper.getMainLooper())
     private val showRunnable = Runnable { if (!isBottomBarVisible) toggleBottomBar() }
 
-    private val zikrs = mutableListOf(
-        ZikrState("سبحان الله", 0, 33),
-        ZikrState("الحمد لله", 0, 33),
-        ZikrState("الله أكبر", 0, 33),
-        ZikrState("لا إله إلا الله", 0, 33),
-        ZikrState("أستغفر الله", 0, 100)
-    )
+    private val zikrs = mutableListOf<ZikrState>()
     private var currentZikrIndex = 0
 
     private lateinit var audioManager: AudioManager
@@ -68,8 +75,10 @@ class TasbeehActivity : AppCompatActivity() {
         enableEdgeToEdge()
         setContentView(R.layout.activity_tasbeeh)
 
+        loadState(savedInstanceState)
+
         androidx.core.view.ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.tasbeehRoot)) { v, insets ->
-            val systemBars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars())
+            val systemBars = insets.getInsets(androidx.core.view.WindowInsetsCompat.Type.systemBars() or androidx.core.view.WindowInsetsCompat.Type.displayCutout())
             v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
             insets
         }
@@ -89,13 +98,27 @@ class TasbeehActivity : AppCompatActivity() {
         tvNextZikr = findViewById(R.id.tvNextZikr)
         llZikrContainer = findViewById(R.id.llZikrContainer)
         tasbeehRoot = findViewById(R.id.tasbeehRoot)
+        cardSessionTimer = findViewById(R.id.cardSessionTimer)
+        tvSessionTimer = findViewById(R.id.tvSessionTimer)
+
+        if (savedInstanceState != null) {
+            sessionSeconds = savedInstanceState.getInt("KEY_SESSION_SECONDS", 0)
+            isTimerPaused = savedInstanceState.getBoolean("KEY_TIMER_PAUSED", false)
+        }
+        updateTimerText()
+        startSessionTimer()
 
         // Initialize Services
         audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
-        vibrator = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-            val vibratorManager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as VibratorManager
-            vibratorManager.defaultVibrator
-        } else {
+        vibrator = try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                val vibratorManager = getSystemService(Context.VIBRATOR_MANAGER_SERVICE) as? VibratorManager
+                vibratorManager?.defaultVibrator ?: (getSystemService(Context.VIBRATOR_SERVICE) as Vibrator)
+            } else {
+                @Suppress("DEPRECATION")
+                getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
+            }
+        } catch (e: Exception) {
             @Suppress("DEPRECATION")
             getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
         }
@@ -103,6 +126,7 @@ class TasbeehActivity : AppCompatActivity() {
         setupZikrWheel()
         applyTheme()
         setupListeners()
+        refreshGoalButtonsUI()
         updateUI(animate = false)
 
         BottomBarHelper.setupBottomBar(this)
@@ -123,6 +147,115 @@ class TasbeehActivity : AppCompatActivity() {
                 .show()
             prefs.edit().putBoolean("is_first_time_goals", false).apply()
         }
+    }
+
+    private fun loadDefaultZikrs(): MutableList<ZikrState> {
+        return mutableListOf(
+            ZikrState("سبحان الله", 0, 33),
+            ZikrState("الحمد لله", 0, 33),
+            ZikrState("الله أكبر", 0, 33),
+            ZikrState("لا إله إلا الله", 0, 33),
+            ZikrState("أستغفر الله", 0, 100)
+        )
+    }
+
+    private fun loadState(savedInstanceState: Bundle?) {
+        zikrs.clear()
+        if (savedInstanceState != null) {
+            currentZikrIndex = savedInstanceState.getInt("KEY_CURRENT_ZIKR_INDEX", 0)
+            val texts = savedInstanceState.getStringArrayList("KEY_ZIKR_TEXTS")
+            val counts = savedInstanceState.getIntegerArrayList("KEY_ZIKR_COUNTS")
+            val goals = savedInstanceState.getIntegerArrayList("KEY_ZIKR_GOALS")
+            if (texts != null && counts != null && goals != null && texts.size == counts.size && texts.size == goals.size && texts.isNotEmpty()) {
+                for (i in texts.indices) {
+                    zikrs.add(ZikrState(texts[i], counts[i], goals[i]))
+                }
+            }
+        }
+
+        if (zikrs.isEmpty()) {
+            val prefs = getSharedPreferences("TasbeehPrefs", MODE_PRIVATE)
+            currentZikrIndex = prefs.getInt("saved_current_index", 0)
+            val jsonStr = prefs.getString("saved_zikrs_json", null)
+            if (!jsonStr.isNullOrBlank()) {
+                try {
+                    val array = org.json.JSONArray(jsonStr)
+                    for (i in 0 until array.length()) {
+                        val obj = array.getJSONObject(i)
+                        zikrs.add(ZikrState(
+                            obj.getString("text"),
+                            obj.getInt("count"),
+                            obj.getInt("goal")
+                        ))
+                    }
+                } catch (e: Exception) {
+                    zikrs.clear()
+                }
+            }
+        }
+
+        if (zikrs.isEmpty()) {
+            zikrs.addAll(loadDefaultZikrs())
+        }
+
+        if (currentZikrIndex !in zikrs.indices) {
+            currentZikrIndex = 0
+        }
+    }
+
+    private fun saveState() {
+        try {
+            val prefs = getSharedPreferences("TasbeehPrefs", MODE_PRIVATE)
+            val array = org.json.JSONArray()
+            for (z in zikrs) {
+                val obj = org.json.JSONObject()
+                obj.put("text", z.text)
+                obj.put("count", z.count)
+                obj.put("goal", z.goal)
+                array.put(obj)
+            }
+            prefs.edit()
+                .putInt("saved_current_index", currentZikrIndex)
+                .putString("saved_zikrs_json", array.toString())
+                .apply()
+        } catch (e: Exception) {}
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        outState.putInt("KEY_CURRENT_ZIKR_INDEX", currentZikrIndex)
+        outState.putStringArrayList("KEY_ZIKR_TEXTS", ArrayList(zikrs.map { it.text }))
+        outState.putIntegerArrayList("KEY_ZIKR_COUNTS", ArrayList(zikrs.map { it.count }))
+        outState.putIntegerArrayList("KEY_ZIKR_GOALS", ArrayList(zikrs.map { it.goal }))
+        outState.putInt("KEY_SESSION_SECONDS", sessionSeconds)
+        outState.putBoolean("KEY_TIMER_PAUSED", isTimerPaused)
+    }
+
+    private fun startSessionTimer() {
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (isActive) {
+                    delay(1000)
+                    if (!isTimerPaused) {
+                        sessionSeconds++
+                        updateTimerText()
+                    }
+                }
+            }
+        }
+    }
+
+    private fun updateTimerText() {
+        val hrs = sessionSeconds / 3600
+        val mins = (sessionSeconds % 3600) / 60
+        val secs = sessionSeconds % 60
+        val formatted = String.format(Locale.US, "%02d:%02d:%02d", hrs, mins, secs)
+        tvSessionTimer?.text = if (isTimerPaused) "⏸ $formatted" else formatted
+    }
+
+    override fun onPause() {
+        super.onPause()
+        saveState()
     }
 
     private fun applyTheme() {
@@ -146,22 +279,27 @@ class TasbeehActivity : AppCompatActivity() {
         tasbeehMainShadow?.setCardBackgroundColor(shadowColor)
         cardZikrShadow?.setCardBackgroundColor(shadowColor)
         tasbeehMainCard?.strokeColor = shadowColor
+        cardSessionTimer?.apply {
+            setCardBackgroundColor(cardColor)
+            strokeColor = theme.stroke
+        }
         
         val tasbeehTextColor = theme.txt
         
-        tvMainCounter.setTextColor(tasbeehTextColor)
-        tvGoal10.setTextColor(tasbeehTextColor)
-        tvGoal33.setTextColor(tasbeehTextColor)
-        tvGoal100.setTextColor(tasbeehTextColor)
-        tvGoal1000.setTextColor(tasbeehTextColor)
+        if (::tvMainCounter.isInitialized) tvMainCounter.setTextColor(tasbeehTextColor)
+        if (::tvGoal10.isInitialized) tvGoal10.setTextColor(tasbeehTextColor)
+        if (::tvGoal33.isInitialized) tvGoal33.setTextColor(tasbeehTextColor)
+        if (::tvGoal100.isInitialized) tvGoal100.setTextColor(tasbeehTextColor)
+        if (::tvGoal1000.isInitialized) tvGoal1000.setTextColor(tasbeehTextColor)
         
         val circleCenterColor = theme.cardBg
-        beadsCircle.setCenterColor(circleCenterColor)
+        if (::beadsCircle.isInitialized) beadsCircle.setCenterColor(circleCenterColor)
 
-
-        updateTextColors(tasbeehRoot as android.view.ViewGroup, tasbeehTextColor)
-        tvResetCounter.setColorFilter(tasbeehTextColor)
-        tvAddZikr.setColorFilter(tasbeehTextColor)
+        if (::tasbeehRoot.isInitialized && tasbeehRoot is android.view.ViewGroup) {
+            updateTextColors(tasbeehRoot as android.view.ViewGroup, tasbeehTextColor)
+        }
+        if (::tvResetCounter.isInitialized) tvResetCounter.setColorFilter(tasbeehTextColor)
+        if (::tvAddZikr.isInitialized) tvAddZikr.setColorFilter(tasbeehTextColor)
     }
 
     private fun updateTextColors(viewGroup: android.view.ViewGroup, txtColor: Int) {
@@ -184,14 +322,15 @@ class TasbeehActivity : AppCompatActivity() {
                 android.widget.FrameLayout.LayoutParams.MATCH_PARENT
             )
             TextViewCompat.setAutoSizeTextTypeWithDefaults(t, TextViewCompat.AUTO_SIZE_TEXT_TYPE_UNIFORM)
-            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(t, 16, 50, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
+            val isLandscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+            TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(t, if (isLandscape) 14 else 16, if (isLandscape) 28 else 50, 1, android.util.TypedValue.COMPLEX_UNIT_SP)
             t.maxLines = 2
             val theme = ThemeHelper.getThemeColors(this@TasbeehActivity)
             t.setTextColor(theme.txt)
             t.setShadowLayer(2f, 1f, 1f, if (theme.isDark) Color.TRANSPARENT else Color.parseColor("#40D2B48C"))
             val customFont = androidx.core.content.res.ResourcesCompat.getFont(this, R.font.amiri_quran)
             t.setTypeface(customFont, android.graphics.Typeface.BOLD_ITALIC)
-            t.translationY = -8f * resources.displayMetrics.density // Shift up by 8dp
+            t.translationY = if (isLandscape) 0f else (-8f * resources.displayMetrics.density)
             t
         }
 
@@ -238,11 +377,32 @@ class TasbeehActivity : AppCompatActivity() {
                 gestureDetector.onTouchEvent(event)
                 true
             }
+            tasbeehFrame.setOnKeyListener { _, keyCode, event ->
+                if (event.action == android.view.KeyEvent.ACTION_UP &&
+                    (keyCode == android.view.KeyEvent.KEYCODE_DPAD_CENTER || keyCode == android.view.KeyEvent.KEYCODE_ENTER || keyCode == android.view.KeyEvent.KEYCODE_SPACE)
+                ) {
+                    doCount()
+                    true
+                } else false
+            }
         } else {
             beadsCircle.setOnTouchListener { _, event ->
                 gestureDetector.onTouchEvent(event)
                 true
             }
+        }
+
+        cardSessionTimer?.setOnClickListener {
+            isTimerPaused = !isTimerPaused
+            updateTimerText()
+            Toast.makeText(this, if (isTimerPaused) "تم إيقاف المؤقت مؤقتاً" else "تم استئناف المؤقت", Toast.LENGTH_SHORT).show()
+        }
+        cardSessionTimer?.setOnLongClickListener {
+            sessionSeconds = 0
+            isTimerPaused = false
+            updateTimerText()
+            Toast.makeText(this, "تم تصفير المؤقت", Toast.LENGTH_SHORT).show()
+            true
         }
         
         tvAddZikr.setOnClickListener {
@@ -251,9 +411,21 @@ class TasbeehActivity : AppCompatActivity() {
         
         tvResetCounter.setOnClickListener {
             val currentZikr = zikrs[currentZikrIndex]
-            currentZikr.count = 0
-            updateUI(animate = false)
-            Toast.makeText(this, "تم تصفير العداد", Toast.LENGTH_SHORT).show()
+            if (currentZikr.count == 0) {
+                Toast.makeText(this, "العداد مصفّر بالفعل", Toast.LENGTH_SHORT).show()
+                return@setOnClickListener
+            }
+            AlertDialog.Builder(this)
+                .setTitle("تأكيد التصفير")
+                .setMessage("هل تريد تصفير العداد؟")
+                .setPositiveButton("نعم، تصفير") { _, _ ->
+                    currentZikr.count = 0
+                    saveState()
+                    updateUI(animate = false)
+                    Toast.makeText(this, "تم تصفير العداد", Toast.LENGTH_SHORT).show()
+                }
+                .setNegativeButton("إلغاء", null)
+                .show()
         }
         
         val zikrGestureDetector = GestureDetector(this, object : GestureDetector.SimpleOnGestureListener() {
@@ -343,6 +515,7 @@ class TasbeehActivity : AppCompatActivity() {
         newZikr.goal = oldZikr.goal
         
         tsZikrWheel.setText(newZikr.text)
+        saveState()
         updateUI(animate = false)
         refreshGoalButtonsUI()
     }
@@ -352,6 +525,7 @@ class TasbeehActivity : AppCompatActivity() {
         currentZikr.goal = newGoal
         currentZikr.count = 0
         
+        saveState()
         refreshGoalButtonsUI()
         updateUI(animate = false)
     }
@@ -390,6 +564,7 @@ class TasbeehActivity : AppCompatActivity() {
             val prefs = getSharedPreferences("app", MODE_PRIVATE)
             if (prefs.getBoolean("vibration_on", true)) playVibrateTick()
             if (prefs.getBoolean("sound_on", true)) playSoundTick()
+            saveState()
             updateUI(animate = true)
             
             if (currentZikr.count == currentZikr.goal) {
@@ -407,6 +582,7 @@ class TasbeehActivity : AppCompatActivity() {
             val prefs = getSharedPreferences("app", MODE_PRIVATE)
             if (prefs.getBoolean("vibration_on", true)) playVibrateTick()
             if (prefs.getBoolean("sound_on", true)) playSoundTick()
+            saveState()
             updateUI(animate = true)
         }
     }

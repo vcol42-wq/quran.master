@@ -105,6 +105,7 @@ class BeadsCircleView @JvmOverloads constructor(
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
+        if (width <= 0 || height <= 0) return
         
         val cx = width / 2f
         val isLandscape = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -114,20 +115,24 @@ class BeadsCircleView @JvmOverloads constructor(
         
         if (isLandscape) {
             cy = height / 2f
-            radius = min(cx, cy) - 60f
+            val pad = (min(cx, cy) * 0.14f).coerceIn(14f, 44f)
+            radius = (min(cx, cy) - pad).coerceAtLeast(24f)
         } else {
-            radius = min(cx * 2 - 80f, height - 120f) / 2f
+            radius = (min(cx * 2 - 80f, height - 120f) / 2f).coerceAtLeast(30f)
             cy = height / 2f
-            if (radius < 50f) radius = 50f
         }
         
         // 34 total slots for 33 beads (1 gap)
         val numSlots = 34
         // Calculate bead radius so they fit perfectly in the slots with a tiny gap
-        val beadRadius = (Math.PI * radius / numSlots).toFloat() * 0.85f
+        val beadRadius = ((Math.PI * radius / numSlots).toFloat() * 0.85f).coerceAtLeast(2f)
         
         // Static center circle
-        val centerRadius = (radius - 80f).coerceAtLeast(10f)
+        val centerRadius = if (isLandscape) {
+            (radius - beadRadius * 1.9f).coerceAtLeast(10f)
+        } else {
+            (radius - 80f).coerceAtLeast(10f)
+        }
         staticPaint.color = staticCenterColor
         staticPaint.alpha = 255
         canvas.drawCircle(cx, cy, centerRadius, staticPaint)

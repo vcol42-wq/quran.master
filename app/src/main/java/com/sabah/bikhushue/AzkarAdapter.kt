@@ -21,7 +21,8 @@ class AzkarAdapter(
     private val azkarList: List<AzkarItem>,
     private val txtColor: Int,
     private val cardBgColor: Int,
-    private val strokeColor: Int
+    private val strokeColor: Int,
+    private val onCountChanged: ((item: AzkarItem, position: Int) -> Unit)? = null
 ) : RecyclerView.Adapter<AzkarAdapter.AzkarViewHolder>() {
 
     private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -56,7 +57,14 @@ class AzkarAdapter(
         holder.cardAzkarRoot.strokeColor = strokeColor
         holder.cardAzkarRoot.strokeWidth = 2
         
-        holder.tvAzkarTitle.setTextColor(txtColor)
+        // Apply theme colors - title is transparent/subtle like virtues
+        val titleMutedColor = Color.argb(
+            110,
+            Color.red(txtColor),
+            Color.green(txtColor),
+            Color.blue(txtColor)
+        )
+        holder.tvAzkarTitle.setTextColor(titleMutedColor)
         holder.tvAzkarText.setTextColor(txtColor)
         holder.tvAzkarCount.setTextColor(txtColor)
         holder.tvAzkarDone.setTextColor(txtColor)
@@ -65,10 +73,17 @@ class AzkarAdapter(
         holder.tvAzkarTitle.text = item.title
         holder.tvAzkarText.text = item.text
 
-        if (item.virtues.isNotEmpty()) {
+        if (item.virtues.isNotBlank()) {
             holder.tvAzkarVirtue.visibility = View.VISIBLE
             holder.tvAzkarVirtue.text = item.virtues
-            holder.tvAzkarVirtue.setTextColor(strokeColor) // Use the accent color for virtue
+            // لون واضح ومقروء على جميع الثيمات لكن أخف من نص الذكر الأساسي
+            val virtueMutedColor = Color.argb(
+                175,
+                Color.red(txtColor),
+                Color.green(txtColor),
+                Color.blue(txtColor)
+            )
+            holder.tvAzkarVirtue.setTextColor(virtueMutedColor)
         } else {
             holder.tvAzkarVirtue.visibility = View.GONE
         }
@@ -82,7 +97,7 @@ class AzkarAdapter(
             } else {
                 holder.tvAzkarCount.visibility = View.GONE
                 holder.tvAzkarDone.visibility = View.VISIBLE
-                holder.cardAzkarRoot.alpha = 0.6f // Dim when done
+                holder.cardAzkarRoot.alpha = 0.78f // تظليل متوسط لطيف يميز الذكر المكتمل دون إضعاف القراءة
             }
         }
         
@@ -107,24 +122,45 @@ class AzkarAdapter(
                     }.start()
 
                 item.currentCount--
-                
-                // Haptic feedback (wooden feel)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                    vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
-                } else {
-                    holder.cardAzkarRoot.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                }
+                onCountChanged?.invoke(item, position)
+
+                val prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE)
+                val vibrationOn = prefs.getBoolean("vibration_on", true)
+                val soundOn = prefs.getBoolean("sound_on", true)
 
                 if (item.currentCount == 0) {
-                    // Done sound
-                    audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK, 1.0f)
-                    // Double vibrate for finish
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 30, 50, 30), -1))
+                    // صوت واهتزاز خفيف واضح عند إتمام العدد المطلوب
+                    if (soundOn) {
+                        try { audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK, 0.8f) } catch (_: Exception) {}
+                    }
+                    if (vibrationOn) {
+                        try {
+                            if (vibrator.hasVibrator()) {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                                    vibrator.vibrate(VibrationEffect.createOneShot(45L, 120))
+                                } else {
+                                    @Suppress("DEPRECATION")
+                                    vibrator.vibrate(45L)
+                                }
+                            } else {
+                                holder.cardAzkarRoot.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+                            }
+                        } catch (_: Exception) {}
                     }
                 } else {
-                    // Normal click sound
-                    audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK, 0.3f)
+                    // نقرة خفيفة أثناء العد
+                    if (vibrationOn) {
+                        try {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator.hasVibrator()) {
+                                vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
+                            } else {
+                                holder.cardAzkarRoot.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
+                            }
+                        } catch (_: Exception) {}
+                    }
+                    if (soundOn) {
+                        try { audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK, 0.3f) } catch (_: Exception) {}
+                    }
                 }
                 
                 updateCountUI()

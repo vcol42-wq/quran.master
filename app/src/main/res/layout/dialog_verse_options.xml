@@ -84,6 +84,8 @@
                         android:textColor="#3D2B1F"
                         android:drawableStart="@android:drawable/ic_menu_agenda"
                         android:drawablePadding="12dp"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:background="?attr/selectableItemBackground"/>
                         
                     <View
@@ -105,6 +107,8 @@
                         android:textColor="#3D2B1F"
                         android:drawableStart="@android:drawable/ic_menu_info_details"
                         android:drawablePadding="12dp"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:background="?attr/selectableItemBackground"/>
                         
                     <View
@@ -126,6 +130,8 @@
                         android:textColor="#5D4037"
                         android:drawableStart="@android:drawable/ic_menu_help"
                         android:drawablePadding="12dp"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:background="?attr/selectableItemBackground"/>
                         
                     <View
@@ -146,6 +152,8 @@
                         android:textColor="#00A86B"
                         android:drawableStart="@android:drawable/ic_media_play"
                         android:drawablePadding="12dp"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:background="?attr/selectableItemBackground"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
@@ -176,6 +184,8 @@
                         android:textColor="#5D4037"
                         android:drawableStart="@android:drawable/ic_btn_speak_now"
                         android:drawablePadding="12dp"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:background="?attr/selectableItemBackground"/>
 
                     <View
@@ -195,6 +205,8 @@
                         android:textColor="#5D4037"
                         android:drawableStart="@android:drawable/ic_menu_search"
                         android:drawablePadding="12dp"
+                        android:clickable="true"
+                        android:focusable="true"
                         android:background="?attr/selectableItemBackground"/>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>

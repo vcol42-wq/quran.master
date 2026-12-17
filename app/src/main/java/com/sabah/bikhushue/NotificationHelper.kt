@@ -49,7 +49,7 @@ object NotificationHelper {
         )
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID_PRAYER)
-            .setSmallIcon(R.drawable.nnbb)
+            .setSmallIcon(R.drawable.ic_notification_prayer)
             .setContentTitle(title)
             .setContentText(message)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
@@ -74,7 +74,7 @@ object NotificationHelper {
         val message = if (isMorning) "حان الآن وقت أذكار الصباح، فاذكر الله." else "حان الآن وقت أذكار المساء، فاذكر الله."
 
         val builder = NotificationCompat.Builder(context, CHANNEL_ID_AZKAR)
-            .setSmallIcon(R.drawable.nnbb)
+            .setSmallIcon(R.drawable.ic_notification_azkar)
             .setContentTitle(title)
             .setContentText(message)
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)

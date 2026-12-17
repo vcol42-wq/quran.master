@@ -6,6 +6,7 @@
   <title>سبح بخشوع - المصحف والأذكار والتسبيح</title>
   <!-- Load Quran & Azkar Data Bundles synchronously to avoid any fetch/CORS issues -->
   <script src="data/quran_bundle.js"></script>
+  <script src="data/ruku_data.js"></script>
   <script src="data/azkar_bundle.js"></script>
   <script src="data/azkar_morning_evening.js"></script>
   <link rel="stylesheet" href="app.css">
@@ -426,16 +427,30 @@
               </div>
             </div>
 
-            <!-- 6. كارت الأربعينات النووية (cardHadith - موسوعة الأحاديث) -->
+            <!-- 6. كارت مكتبة ورف كتب الأحاديث النبوية (cardHadith - ١٧ كتاباً مع حفظ التقدم) -->
             <div class="android-home-card-shadow-wrapper">
               <div class="android-card-shadow"></div>
               <div class="android-home-card hadith-banner-card" id="cardHadith" data-target-tab="hadith">
-                <div class="android-card-thumb-wrap hadith-icon-box">
-                  <img src="../assets/images/ic_hadith_book.svg" alt="الأحاديث" class="android-card-thumb-icon">
+                <div class="android-card-thumb-wrap hadith-library-shelf-emblem">
+                  <div class="mini-bookshelf-spines">
+                    <span class="mini-spine spine-emerald"></span>
+                    <span class="mini-spine spine-ruby"></span>
+                    <span class="mini-spine spine-sapphire"></span>
+                  </div>
+                  <div class="mini-bookshelf-ledge"></div>
                 </div>
                 <div class="android-card-text-col">
-                  <h3 class="android-card-title-green quran-font" id="tvCardHadithTitle">الأربعينات النووية</h3>
-                  <p class="android-card-subtitle" id="tvCardHadithSubtitle">النووية • القدسية • الدهلوية مع البحث الفوري</p>
+                  <div class="hadith-home-title-row">
+                    <h3 class="android-card-title-green quran-font" id="tvCardHadithTitle">مكتبة الأحاديث النبوية</h3>
+                    <span class="hadith-home-books-badge" id="tvHadithBooksCountBadge">📚 ١٧ كتاباً</span>
+                  </div>
+                  <p class="android-card-subtitle" id="tvCardHadithSubtitle">رف الكتب الشامل • الصحيحان والسنن والأربعينيات</p>
+                  <div class="hadith-home-resume-strip" id="homeHadithResumeWrap" style="display: none;">
+                    <div class="hadith-home-resume-bar-track">
+                      <div class="hadith-home-resume-bar-fill" id="pbHomeHadithResume" style="width: 0%;"></div>
+                    </div>
+                    <span class="hadith-home-resume-label" id="tvHomeHadithResume" style="display: none;">🔖 متابعة القراءة</span>
+                  </div>
                 </div>
                 <div class="android-card-arrow green">
                   <svg viewBox="0 0 24 24"><path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
@@ -630,7 +645,7 @@
                   <span class="bead-text-astaghfir sm">أستغفر</span>
                 </div>
 
-                <!-- Bead 5: الأربعينات النووية (موسوعة الأحاديث) -->
+                <!-- Bead 5: مكتبة الأحاديث النبوية (رف الكتب - ١٧ كتاباً) -->
                 <div class="android-large-bead-wrapper" id="unifiedGoalHadith" data-target-tab="hadith">
                   <div class="android-circular-shadow"></div>
                   <div class="android-circular-bead-ring gold-border">
@@ -638,8 +653,9 @@
                       <img src="../assets/images/pra.jpg" class="bead-bg-img alpha-dim" alt="الأحاديث">
                       <div class="bead-dark-overlay hadith-tint"></div>
                       <div class="bead-inner-text">
-                        <span class="bead-title-white">الأربعينات</span>
-                        <span class="bead-title-gold">النووية</span>
+                        <span class="bead-title-white">مكتبة</span>
+                        <span class="bead-title-gold">الحديث</span>
+                        <span class="bead-sub-resume" id="tvExpHadithResume">١٧ كتاباً</span>
                       </div>
                     </div>
                   </div>
@@ -884,6 +900,15 @@
                       <span class="mode-active-indicator" id="indicatorMode100">اضغط للتفعيل</span>
                     </div>
                   </div>
+                </div>
+
+                <!-- Tasbeeh Session Timer Pill (مؤقت جلسة المسبحة بجميع أوضاعها) -->
+                <div class="tasbeeh-timer-bar" id="tasbeehSessionTimerBar">
+                  <button class="tasbeeh-timer-pill" id="btnTasbeehTimerToggle" title="اضغط للإيقاف المؤقت أو الاستئناف">
+                    <span class="tasbeeh-timer-icon" id="tasbeehTimerIcon">⏱</span>
+                    <span class="tasbeeh-timer-value" id="tvTasbeehSessionTimer" dir="ltr">00:00:00</span>
+                  </button>
+                  <button class="tasbeeh-timer-reset-btn" id="btnTasbeehTimerReset" title="تصفير مؤقت الجلسة">↺</button>
                 </div>
 
                 <!-- Interactive Beads Canvas Stage -->
@@ -1177,6 +1202,32 @@
             <button class="btn-hadith-reset-filter" id="btnResetActiveHadithFilter">إلغاء التصفية ✕</button>
           </div>
 
+          <!-- 3.5. بطاقة متابعة القراءة من نقطة التوقف (Continue Reading Hero Banner) -->
+          <div class="hadith-continue-hero-card" id="hadithContinueHeroCard" style="display: none;">
+            <div class="continue-hero-book-cover" id="continueHeroBookCover">
+              <div class="continue-hero-spine-band top"></div>
+              <span class="continue-hero-book-icon" id="continueHeroBookIcon">📜</span>
+              <div class="continue-hero-spine-band bottom"></div>
+            </div>
+            <div class="continue-hero-info">
+              <div class="continue-hero-top-row">
+                <span class="continue-hero-badge">🔖 متابعة القراءة من نقطة توقفك</span>
+                <span class="continue-hero-percent" id="continueHeroPercent">٠٪</span>
+              </div>
+              <h3 class="continue-hero-book-title" id="continueHeroBookTitle">الأربعون النووية</h3>
+              <p class="continue-hero-stop-meta" id="continueHeroStopMeta">توقفت عند الحديث رقم ١ من ٤٢</p>
+              <div class="continue-hero-progress-track">
+                <div class="continue-hero-progress-fill" id="continueHeroProgressFill" style="width: 0%;"></div>
+              </div>
+            </div>
+            <div class="continue-hero-actions">
+              <button class="btn-continue-reading-now" id="btnContinueReadingNow">
+                <span>متابعة القراءة</span>
+                <span>⬅</span>
+              </button>
+            </div>
+          </div>
+
           <!-- 4. Books Shelf Grid (عرض رف الكتب الـ 17) -->
           <div class="hadith-shelf-grid" id="hadithShelfGrid"></div>
 
@@ -1185,7 +1236,7 @@
             <!-- Reading Stage Controls Toolbar -->
             <div class="hadith-reading-toolbar">
               <div class="reading-toolbar-right">
-                <button class="btn-hadith-back-to-shelf" id="btnBackToShelf" title="العودة لرف الكتب">
+                <button class="btn-hadith-back-to-shelf" id="btnBackToShelf" title="العودة لرف الكتب مع حفظ موضع التوقف">
                   <span>←</span>
                   <span>رف الكتب</span>
                 </button>
@@ -1195,6 +1246,10 @@
                     <h3 class="reading-book-name" id="readingBookName">صحيح البخاري</h3>
                     <span class="reading-book-author" id="readingBookAuthor">الإمام البخاري</span>
                   </div>
+                </div>
+                <div class="reading-live-progress-pill" id="readingLiveProgressPill" title="موضع التوقف المحفوظ تلقائياً">
+                  <span class="live-bookmark-dot">🔖</span>
+                  <span id="readingLiveProgressText">حديث ١ • ٢٪</span>
                 </div>
               </div>
 
@@ -1710,6 +1765,17 @@
               <div id="settingsCurrentReciterSub" style="font-size: 12px; color: #64748B;">حفص عن عاصم (128 kbps)</div>
             </div>
             <button class="d-tab-btn" id="btnChangeReciterFromSettings" style="padding: 6px 14px; font-size: 13px;">تغيير القارئ</button>
+          </div>
+        </div>
+
+        <div style="margin-bottom: 20px;">
+          <label style="font-weight: bold; display: block; margin-bottom: 8px;">منع وضع الاستعداد أثناء قراءة القرآن (إبقاء الشاشة مضاءة):</label>
+          <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-parchment); border: 1.5px solid var(--border-gold); padding: 10px 14px; border-radius: 12px;">
+            <div>
+              <div style="font-weight: bold; font-size: 14px; color: var(--text-dark);">إبقاء الشاشة مضاءة في المصحف</div>
+              <div style="font-size: 12px; color: #64748B;">يمنع انطفاء شاشة الكمبيوتر أو دخولها في وضع السكون أثناء التلاوة</div>
+            </div>
+            <button class="d-tab-btn active" id="btnToggleKeepScreenAwake" style="padding: 6px 14px; font-size: 13px; min-width: 90px;">مفعّل ✓</button>
           </div>
         </div>
 

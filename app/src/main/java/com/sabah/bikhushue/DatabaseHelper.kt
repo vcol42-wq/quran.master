@@ -43,10 +43,10 @@ class DatabaseHelper(private val context: Context) : SQLiteOpenHelper(context, D
 
     fun checkAndCopyDatabase() {
         val prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE)
-        val isV7Copied = prefs.getBoolean("db_v7_asbab_copied", false)
+        val isV8Copied = prefs.getBoolean("db_v8_anfal_fix_copied", false)
         val dbFile = context.getDatabasePath(DATABASE_NAME)
         
-        val needsCopy = !isV7Copied || !dbFile.exists() || dbFile.length() < 5000000 || !isAsbabTablePresent(dbFile)
+        val needsCopy = !isV8Copied || !dbFile.exists() || dbFile.length() < 5000000 || !isAsbabTablePresent(dbFile)
 
         if (needsCopy) {
             Log.d(TAG, "قاعدة البيانات غير موجودة أو قديمة، جاري إعادة نسخها ناصعة من assets...")
@@ -57,7 +57,7 @@ class DatabaseHelper(private val context: Context) : SQLiteOpenHelper(context, D
                     input.copyTo(output)
                 }
             }
-            prefs.edit().putBoolean("db_v7_asbab_copied", true).apply()
+            prefs.edit().putBoolean("db_v8_anfal_fix_copied", true).apply()
             Log.d(TAG, "تم نسخ قاعدة البيانات الجديدة بنجاح.")
         } else {
             Log.d(TAG, "✅ قاعدة البيانات مثبتة مسبقاً ومستقرة تماماً.")
@@ -84,7 +84,7 @@ class DatabaseHelper(private val context: Context) : SQLiteOpenHelper(context, D
         val list = ArrayList<VerseModel>()
         val db = this.readableDatabase
 
-        val queryWithAsbab = "SELECT q.*, a.occasion AS asbab_val FROM quran_main_table q LEFT JOIN asbab_nuzul a ON q.surahIndex = a.surah AND q.ayahNumber = a.ayah WHERE q.ayahNumber != 0 ORDER BY q.id ASC"
+        val queryWithAsbab = "SELECT q.*, GROUP_CONCAT(a.occasion, '\n\n') AS asbab_val FROM quran_main_table q LEFT JOIN asbab_nuzul a ON q.surahIndex = a.surah AND q.ayahNumber = a.ayah WHERE q.ayahNumber != 0 GROUP BY q.id ORDER BY q.id ASC"
         val queryStandard = "SELECT * FROM quran_main_table WHERE ayahNumber != 0 ORDER BY id ASC"
 
         val cursor = try {
@@ -182,6 +182,29 @@ class DatabaseHelper(private val context: Context) : SQLiteOpenHelper(context, D
                     if (hDisplay != v.hizbQuarterDisplay) {
                         list[i] = v.copy(hizbQuarterDisplay = hDisplay)
                     }
+                }
+
+                // إسناد رقم الركوع الكلي ورقم ركوع السورة الثابتين من قاعدة البيانات لكل آية (لنوعي ختمة 29 وختمة 30)
+                var curArSura = 1
+                var curArTotal = 540
+                var curShSura = 1
+                var curShTotal = 558
+                for (i in list.lastIndex downTo 0) {
+                    val v = list[i]
+                    if (v.rukooArTotal > 0) {
+                        curArSura = v.rukooArSura
+                        curArTotal = v.rukooArTotal
+                    }
+                    if (v.rukooShTotal > 0) {
+                        curShSura = v.rukooShSura
+                        curShTotal = v.rukooShTotal
+                    }
+                    list[i] = v.copy(
+                        arRukuSuraNumber = curArSura,
+                        arRukuTotalNumber = curArTotal,
+                        shRukuSuraNumber = curShSura,
+                        shRukuTotalNumber = curShTotal
+                    )
                 }
             }
         } catch (e: Exception) {

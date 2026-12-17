@@ -1,0 +1,299 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView 
+    xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_margin="16dp"
+    app:cardCornerRadius="24dp"
+    app:cardElevation="10dp"
+    app:cardBackgroundColor="#FAF8F5"
+    app:strokeWidth="1.5dp"
+    app:strokeColor="#C5A059">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="20dp">
+
+        <!-- شريط الرأس العلوي -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp">
+
+            <TextView
+                android:id="@+id/btnSkipOnboarding"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                android:text="تخطي"
+                android:textSize="13sp"
+                android:textStyle="bold"
+                android:textColor="#8B7355"
+                android:fontFamily="@font/kitab_regular"
+                android:padding="6dp"
+                android:background="?attr/selectableItemBackgroundBorderless" />
+
+            <TextView
+                android:id="@+id/tvGuideHeaderTitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_centerInParent="true"
+                android:text="✨ مرحباً بك في تطبيق بخشوع"
+                android:textColor="#2E5B42"
+                android:textSize="16sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/kitab_regular" />
+        </RelativeLayout>
+
+        <!-- خط فاصل إسلامي -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="1dp"
+            android:background="#E0D7C6"
+            android:layout_marginBottom="16dp"/>
+
+        <!-- حاوية الصفحات (ViewFlipper) -->
+        <ViewFlipper
+            android:id="@+id/flipperOnboarding"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:inAnimation="@android:anim/fade_in"
+            android:outAnimation="@android:anim/fade_out">
+
+            <!-- الصفحة 1: المصحف الشريف -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingHorizontal="8dp">
+
+                <TextView
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:text="📖"
+                    android:textSize="36sp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_circle_icon"
+                    android:layout_marginBottom="12dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="المصحف الشريف والتدبر"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#1B4332"
+                    android:fontFamily="@font/kitab_regular"
+                    android:layout_marginBottom="10dp"/>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• استئناف فوري للقراءة من آخر آية وقفت عندها بنقرة واحدة.\n• النقر على أي آية للاستماع للتلاوة الصوتية أو عرض التفسير.\n• بحث ذكي فوري في آيات وسور القرآن الكريم مع علامات الأرباع والأثمان."
+                    android:textSize="14sp"
+                    android:lineSpacingExtra="5dp"
+                    android:textColor="#3E2723"
+                    android:fontFamily="@font/kitab_regular"
+                    android:gravity="start"/>
+            </LinearLayout>
+
+            <!-- الصفحة 2: المسبحة الحلزونية والتسبيح -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingHorizontal="8dp">
+
+                <TextView
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:text="📿"
+                    android:textSize="36sp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_circle_icon"
+                    android:layout_marginBottom="12dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="المسبحة والسبحة الحلزونية"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#1B4332"
+                    android:fontFamily="@font/kitab_regular"
+                    android:layout_marginBottom="10dp"/>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• تجربة تسبيح لمسية مميزة بخرز تفاعلي مع اهتزاز لطيف عند كل تسبيحة.\n• سبحة حلزونية مخصصة للصلاة على النبي ﷺ والاستغفار وحفظ عدد الدورات.\n• ودجت سريع لشاشة الهاتف للتسبيح دون الحاجة لفتح التطبيق."
+                    android:textSize="14sp"
+                    android:lineSpacingExtra="5dp"
+                    android:textColor="#3E2723"
+                    android:fontFamily="@font/kitab_regular"
+                    android:gravity="start"/>
+            </LinearLayout>
+
+            <!-- الصفحة 3: مواقيت الصلاة والأذان الذكي -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingHorizontal="8dp">
+
+                <TextView
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:text="🕌"
+                    android:textSize="36sp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_circle_icon"
+                    android:layout_marginBottom="12dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="مواقيت الصلاة والأذان الذكي"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#1B4332"
+                    android:fontFamily="@font/kitab_regular"
+                    android:layout_marginBottom="10dp"/>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• حساب دقيق لمواقيت الصلاة حسب مدينتك أو إحداثياتك.\n• تعديل مرن (+ / -) لتقديم أو تأخير أي صلاة بدقة.\n• إيقاف صوت الأذان بضغطة واحدة على زر الباور أو أزرار الصوت أو النقر على الشاشة.\n• ودجت فاخر على شاشة هاتفك يعرض الصلاة القادمة والوقت المتبقي."
+                    android:textSize="14sp"
+                    android:lineSpacingExtra="5dp"
+                    android:textColor="#3E2723"
+                    android:fontFamily="@font/kitab_regular"
+                    android:gravity="start"/>
+            </LinearLayout>
+
+            <!-- الصفحة 4: الأذكار وحصن المسلم والمساعد -->
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="vertical"
+                android:gravity="center"
+                android:paddingHorizontal="8dp">
+
+                <TextView
+                    android:layout_width="64dp"
+                    android:layout_height="64dp"
+                    android:text="🤲"
+                    android:textSize="36sp"
+                    android:gravity="center"
+                    android:background="@drawable/bg_circle_icon"
+                    android:layout_marginBottom="12dp"/>
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="الأذكار والمساعد الذكي"
+                    android:textSize="18sp"
+                    android:textStyle="bold"
+                    android:textColor="#1B4332"
+                    android:fontFamily="@font/kitab_regular"
+                    android:layout_marginBottom="10dp"/>
+
+                <TextView
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:text="• حصن المسلم الشامل: أذكار الصباح والمساء، النوم، ودعاء المحزون.\n• مساعد إيماني ذكي مدعوم بالذكاء الاصطناعي للإجابة على تساؤلاتك.\n• واجهتان للتطبيق: واجهة البطاقات الكلاسيكية والواجهة التفاعلية."
+                    android:textSize="14sp"
+                    android:lineSpacingExtra="5dp"
+                    android:textColor="#3E2723"
+                    android:fontFamily="@font/kitab_regular"
+                    android:gravity="start"/>
+            </LinearLayout>
+
+        </ViewFlipper>
+
+        <!-- مؤشر الصفحات (Dots) -->
+        <LinearLayout
+            android:id="@+id/dotsContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center"
+            android:layout_marginTop="20dp"
+            android:layout_marginBottom="18dp">
+
+            <TextView
+                android:id="@+id/dot0"
+                android:layout_width="12dp"
+                android:layout_height="12dp"
+                android:layout_marginHorizontal="4dp"
+                android:background="@drawable/bg_circle_indicator_green_soft"/>
+
+            <TextView
+                android:id="@+id/dot1"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_marginHorizontal="4dp"
+                android:background="@drawable/bg_filled_circle"/>
+
+            <TextView
+                android:id="@+id/dot2"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_marginHorizontal="4dp"
+                android:background="@drawable/bg_filled_circle"/>
+
+            <TextView
+                android:id="@+id/dot3"
+                android:layout_width="8dp"
+                android:layout_height="8dp"
+                android:layout_marginHorizontal="4dp"
+                android:background="@drawable/bg_filled_circle"/>
+        </LinearLayout>
+
+        <!-- أزرار التنقل السفلية -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGuidePrev"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="1"
+                android:layout_marginEnd="6dp"
+                android:text="السابق"
+                android:textColor="#8B7355"
+                android:textSize="14sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/kitab_regular"
+                app:cornerRadius="12dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="#C5A059"
+                app:backgroundTint="#FAF8F5"
+                android:visibility="invisible"/>
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/btnGuideNext"
+                android:layout_width="0dp"
+                android:layout_height="48dp"
+                android:layout_weight="2"
+                android:layout_marginStart="6dp"
+                android:text="التالي"
+                android:textColor="#FFFFFF"
+                android:textSize="15sp"
+                android:textStyle="bold"
+                android:fontFamily="@font/kitab_regular"
+                app:cornerRadius="12dp"
+                app:backgroundTint="#2E5B42"/>
+        </LinearLayout>
+
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

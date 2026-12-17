@@ -6,116 +6,156 @@ import android.content.Context
 import android.content.Intent
 import android.os.Build
 import android.util.Log
-import com.batoulapps.adhan.CalculationMethod
-import com.batoulapps.adhan.CalculationParameters
 import com.batoulapps.adhan.Coordinates
-import com.batoulapps.adhan.data.DateComponents
 import com.batoulapps.adhan.Prayer
 import com.batoulapps.adhan.PrayerTimes
-import java.util.*
+import com.batoulapps.adhan.data.DateComponents
+import com.sabah.bikhushue.data.repository.PrayerTimesRepository
+import com.sabah.bikhushue.data.repository.SettingsRepository
+import java.util.Calendar
+import java.util.Date
 
 object AlarmScheduler {
     private const val TAG = "AlarmScheduler"
 
     fun scheduleAlarms(context: Context) {
-        val prefsApp = context.getSharedPreferences("app", Context.MODE_PRIVATE)
-        val prefsCore = context.getSharedPreferences("TasbihCore", Context.MODE_PRIVATE)
+        val settingsRepo = SettingsRepository.getInstance(context)
+        val prayerRepo = PrayerTimesRepository.getInstance(context)
+        val settings = settingsRepo.getPrayerSettings()
 
-        var lat = prefsApp.getFloat("athan_latitude", 0.0f).toDouble()
-        var lon = prefsApp.getFloat("athan_longitude", 0.0f).toDouble()
+        val coordinates = Coordinates(settings.latitude, settings.longitude)
+        val params = prayerRepo.getCalculationParameters(settings.calcMethodIndex)
+        val globalOffsetMin = settings.globalOffset
+        val now = System.currentTimeMillis()
 
-        if (lat == 0.0 && lon == 0.0) {
-            lat = prefsCore.getFloat("location_lat", 21.4225f).toDouble()
-            lon = prefsCore.getFloat("location_lon", 39.8262f).toDouble()
+        // Today's prayer times
+        val todayComponents = DateComponents.from(Date())
+        val todayPrayerTimes = PrayerTimes(coordinates, todayComponents, params)
+
+        // Tomorrow's prayer times
+        val tomorrowCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
+        val tomorrowPrayerTimes = PrayerTimes(coordinates, DateComponents.from(tomorrowCal.time), params)
+
+        val prayersList = listOf(
+            Prayer.FAJR,
+            Prayer.DHUHR,
+            Prayer.ASR,
+            Prayer.MAGHRIB,
+            Prayer.ISHA
+        )
+
+        for (prayer in prayersList) {
+            val offsetSpecific = settings.prayerOffsets[prayer.name] ?: 0
+            val totalOffsetMs = (offsetSpecific + globalOffsetMin) * 60 * 1000L
+
+            val rawToday = todayPrayerTimes.timeForPrayer(prayer)
+            val rawTomorrow = tomorrowPrayerTimes.timeForPrayer(prayer)
+
+            if (rawToday != null) {
+                val timeToday = rawToday.time + totalOffsetMs
+                val reqCodeToday = 1000 + prayer.ordinal
+
+                if (timeToday > now + 1000L) {
+                    scheduleExactAlarm(context, timeToday, reqCodeToday, Intent(context, PrayerNotificationReceiver::class.java).apply {
+                        putExtra("prayer_name", prayer.name)
+                    })
+                } else if (rawTomorrow != null) {
+                    val timeTomorrow = rawTomorrow.time + totalOffsetMs
+                    val reqCodeTomorrow = 1100 + prayer.ordinal
+                    scheduleExactAlarm(context, timeTomorrow, reqCodeTomorrow, Intent(context, PrayerNotificationReceiver::class.java).apply {
+                        putExtra("prayer_name", prayer.name)
+                    })
+                }
+            }
         }
-        if (lat == 0.0 && lon == 0.0) {
-            lat = 24.7136
-            lon = 46.6753
-        }
 
-        val methodIdx = prefsApp.getInt("athan_calc_method", -1)
-        val params = if (methodIdx != -1) {
-            getCalcMethodParameters(methodIdx)
+        // إلغاء أي منبه قديم للشروق
+        cancelAlarm(context, 1000 + Prayer.SUNRISE.ordinal)
+        cancelAlarm(context, 1100 + Prayer.SUNRISE.ordinal)
+
+        // جدولة تنبيه وقت السحر (قبل أذان الفجر بساعة) فقط إذا كان المستخدم قد فعّله
+        val rawFajrToday = todayPrayerTimes.fajr
+        val rawFajrTomorrow = tomorrowPrayerTimes.fajr
+        val offsetFajr = settings.prayerOffsets["FAJR"] ?: 0
+        val totalFajrOffset = (offsetFajr + globalOffsetMin) * 60 * 1000L
+        val suhoorOffsetMs = (settings.prayerOffsets["SUHOOR"] ?: 0) * 60 * 1000L
+        val isSuhoorSoundEnabled = settings.prayerSoundToggles["SUHOOR"] ?: false
+
+        if (isSuhoorSoundEnabled && rawFajrToday != null) {
+            val suhoorToday = rawFajrToday.time + totalFajrOffset - (60 * 60 * 1000L) + suhoorOffsetMs
+            if (suhoorToday > now + 1000L) {
+                scheduleExactAlarm(context, suhoorToday, 1010, Intent(context, PrayerNotificationReceiver::class.java).apply {
+                    putExtra("prayer_name", "SUHOOR")
+                })
+            } else if (rawFajrTomorrow != null) {
+                val suhoorTomorrow = rawFajrTomorrow.time + totalFajrOffset - (60 * 60 * 1000L) + suhoorOffsetMs
+                scheduleExactAlarm(context, suhoorTomorrow, 1110, Intent(context, PrayerNotificationReceiver::class.java).apply {
+                    putExtra("prayer_name", "SUHOOR")
+                })
+            }
         } else {
-            val coreMethodIdx = prefsCore.getInt("calculation_method", 3)
-            val methods = arrayOf(
-                CalculationMethod.KARACHI, CalculationMethod.NORTH_AMERICA,
-                CalculationMethod.EGYPTIAN, CalculationMethod.UMM_AL_QURA,
-                CalculationMethod.DUBAI, CalculationMethod.KUWAIT, CalculationMethod.QATAR
+            cancelAlarm(context, 1010)
+            cancelAlarm(context, 1110)
+        }
+
+        // Schedule Morning Azkar (after Fajr)
+
+        if (rawFajrToday != null) {
+            val morningAzkarToday = rawFajrToday.time + totalFajrOffset + (2 * 60 * 60 * 1000L)
+            if (morningAzkarToday > now + 1000L) {
+                scheduleExactAlarm(context, morningAzkarToday, 2001, Intent(context, AzkarAlarmReceiver::class.java).apply {
+                    putExtra("is_morning", true)
+                })
+            } else if (rawFajrTomorrow != null) {
+                val morningAzkarTomorrow = rawFajrTomorrow.time + totalFajrOffset + (2 * 60 * 60 * 1000L)
+                scheduleExactAlarm(context, morningAzkarTomorrow, 2101, Intent(context, AzkarAlarmReceiver::class.java).apply {
+                    putExtra("is_morning", true)
+                })
+            }
+        }
+
+        // Schedule Evening Azkar (after Asr)
+        val rawAsrToday = todayPrayerTimes.asr
+        val rawAsrTomorrow = tomorrowPrayerTimes.asr
+        val offsetAsr = settings.prayerOffsets["ASR"] ?: 0
+        val totalAsrOffset = (offsetAsr + globalOffsetMin) * 60 * 1000L
+
+        if (rawAsrToday != null) {
+            val eveningAzkarToday = rawAsrToday.time + totalAsrOffset + (15 * 60 * 1000L)
+            if (eveningAzkarToday > now + 1000L) {
+                scheduleExactAlarm(context, eveningAzkarToday, 2002, Intent(context, AzkarAlarmReceiver::class.java).apply {
+                    putExtra("is_morning", false)
+                })
+            } else if (rawAsrTomorrow != null) {
+                val eveningAzkarTomorrow = rawAsrTomorrow.time + totalAsrOffset + (15 * 60 * 1000L)
+                scheduleExactAlarm(context, eveningAzkarTomorrow, 2102, Intent(context, AzkarAlarmReceiver::class.java).apply {
+                    putExtra("is_morning", false)
+                })
+            }
+        }
+    }
+
+    private fun cancelAlarm(context: Context, requestCode: Int) {
+        try {
+            val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+            val intent = Intent(context, PrayerNotificationReceiver::class.java)
+            val pendingIntent = PendingIntent.getBroadcast(
+                context,
+                requestCode,
+                intent,
+                PendingIntent.FLAG_NO_CREATE or PendingIntent.FLAG_IMMUTABLE
             )
-            val method = if (coreMethodIdx in methods.indices) methods[coreMethodIdx] else CalculationMethod.UMM_AL_QURA
-            method.parameters
-        }
-
-        val coordinates = Coordinates(lat, lon)
-        val dateComponents = DateComponents.from(Date())
-        val prayerTimes = PrayerTimes(coordinates, dateComponents, params)
-
-        // Reset current prayer alarm (if any) to ensure it's up to date
-        val currentPrayer = prayerTimes.currentPrayer()
-        if (currentPrayer != Prayer.NONE && currentPrayer != Prayer.SUNRISE) {
-             val prayerTime = prayerTimes.timeForPrayer(currentPrayer)
-             val offset = prefsCore.getInt("offset_${currentPrayer.name}", 0)
-             val adjustedTime = prayerTime.time + (offset * 60 * 1000)
-             
-             // If the adjusted time is in the future (due to offset), schedule it
-             if (adjustedTime > System.currentTimeMillis()) {
-                 scheduleExactAlarm(context, adjustedTime, 100, Intent(context, PrayerNotificationReceiver::class.java).apply {
-                     putExtra("prayer_name", currentPrayer.name)
-                 })
-             }
-        }
-
-        val nextPrayer = prayerTimes.nextPrayer()
-        if (nextPrayer != Prayer.NONE) {
-            var nextTime = prayerTimes.timeForPrayer(nextPrayer)
-            val offset = prefsCore.getInt("offset_${nextPrayer.name}", 0)
-            nextTime = Date(nextTime.time + (offset * 60 * 1000))
-            scheduleExactAlarm(context, nextTime.time, 100, Intent(context, PrayerNotificationReceiver::class.java).apply {
-                putExtra("prayer_name", nextPrayer.name)
-            })
-        }
-
-        val fajrTime = prayerTimes.fajr
-        val offsetFajr = prefsCore.getInt("offset_FAJR", 0)
-        val morningAzkarTime = Date(fajrTime.time + (offsetFajr * 60 * 1000) + (2 * 60 * 60 * 1000)) // Fajr + 2 hours
-        
-        if (morningAzkarTime.time > System.currentTimeMillis()) {
-            scheduleExactAlarm(context, morningAzkarTime.time, 201, Intent(context, AzkarAlarmReceiver::class.java).apply {
-                putExtra("is_morning", true)
-            })
-        } else {
-            // Schedule for tomorrow
-            val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 1) }
-            val tomorrowPrayers = PrayerTimes(coordinates, DateComponents.from(tomorrow.time), params)
-            val tomorrowAzkarTime = Date(tomorrowPrayers.fajr.time + (offsetFajr * 60 * 1000) + (2 * 60 * 60 * 1000))
-            scheduleExactAlarm(context, tomorrowAzkarTime.time, 201, Intent(context, AzkarAlarmReceiver::class.java).apply {
-                putExtra("is_morning", true)
-            })
-        }
-
-        val asrTime = prayerTimes.asr
-        val offsetAsr = prefsCore.getInt("offset_ASR", 0)
-        val eveningAzkarTime = Date(asrTime.time + (offsetAsr * 60 * 1000) + (15 * 60 * 1000)) // Asr + 15 mins
-        
-        if (eveningAzkarTime.time > System.currentTimeMillis()) {
-            scheduleExactAlarm(context, eveningAzkarTime.time, 202, Intent(context, AzkarAlarmReceiver::class.java).apply {
-                putExtra("is_morning", false)
-            })
-        } else {
-            // Schedule for tomorrow
-            val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_MONTH, 1) }
-            val tomorrowPrayers = PrayerTimes(coordinates, DateComponents.from(tomorrow.time), params)
-            val tomorrowAzkarTime = Date(tomorrowPrayers.asr.time + (offsetAsr * 60 * 1000) + (15 * 60 * 1000))
-            scheduleExactAlarm(context, tomorrowAzkarTime.time, 202, Intent(context, AzkarAlarmReceiver::class.java).apply {
-                putExtra("is_morning", false)
-            })
-        }
+            if (pendingIntent != null) {
+                alarmManager.cancel(pendingIntent)
+                pendingIntent.cancel()
+            }
+        } catch (_: Exception) {}
     }
 
     private fun scheduleExactAlarm(context: Context, timeInMillis: Long, requestCode: Int, intent: Intent) {
         try {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as AlarmManager
+
             val pendingIntent = PendingIntent.getBroadcast(
                 context,
                 requestCode,
@@ -123,36 +163,42 @@ object AlarmScheduler {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
             )
 
+            // 1. الأولوية القصوى: استخدام setAlarmClock (يضمن الاستيقاظ الدقيق بالثانية وتجاوز وضع السكون Doze Mode في كافة الأجهزة)
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                try {
+                    val showIntent = Intent(context, AthanActivity::class.java).apply {
+                        flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP
+                    }
+                    val showPendingIntent = PendingIntent.getActivity(
+                        context,
+                        requestCode + 50000,
+                        showIntent,
+                        PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+                    )
+                    val clockInfo = AlarmManager.AlarmClockInfo(timeInMillis, showPendingIntent)
+                    alarmManager.setAlarmClock(clockInfo, pendingIntent)
+                    Log.d(TAG, "Scheduled AlarmClock ID $requestCode for time $timeInMillis (in ${(timeInMillis - System.currentTimeMillis()) / 1000}s)")
+                    return
+                } catch (e: Exception) {
+                    Log.w(TAG, "setAlarmClock failed, falling back to exact idle: ${e.message}")
+                }
+            }
+
+            // 2. البديل الثانوي: setExactAndAllowWhileIdle
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                 if (alarmManager.canScheduleExactAlarms()) {
                     alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeInMillis, pendingIntent)
                 } else {
                     alarmManager.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeInMillis, pendingIntent)
                 }
-            } else {
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
                 alarmManager.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, timeInMillis, pendingIntent)
+            } else {
+                alarmManager.setExact(AlarmManager.RTC_WAKEUP, timeInMillis, pendingIntent)
             }
-            Log.d(TAG, "Scheduled alarm with requestCode $requestCode for time $timeInMillis")
+            Log.d(TAG, "Scheduled fallback alarm ID $requestCode for time $timeInMillis (in ${(timeInMillis - System.currentTimeMillis()) / 1000}s)")
         } catch (e: Exception) {
             Log.e(TAG, "Schedule error", e)
         }
-    }
-
-    private fun getCalcMethodParameters(index: Int): CalculationParameters {
-        val methods = arrayOf(
-            CalculationMethod.MUSLIM_WORLD_LEAGUE,
-            CalculationMethod.EGYPTIAN,
-            CalculationMethod.KARACHI,
-            CalculationMethod.UMM_AL_QURA,
-            CalculationMethod.DUBAI,
-            CalculationMethod.QATAR,
-            CalculationMethod.KUWAIT,
-            CalculationMethod.MOON_SIGHTING_COMMITTEE,
-            CalculationMethod.SINGAPORE,
-            CalculationMethod.NORTH_AMERICA,
-            CalculationMethod.OTHER
-        )
-        val method = if (index in methods.indices) methods[index] else CalculationMethod.UMM_AL_QURA
-        return method.parameters
     }
 }

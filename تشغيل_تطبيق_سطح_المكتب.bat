@@ -1,15 +1,8 @@
 @echo off
-chcp 65001 > nul
-setlocal
-set "APP_EXE=D:\quran.master\desktop\dist_store\win-unpacked\سبح بخشوع.exe"
-
-if not exist "%APP_EXE%" (
-    echo [خطأ] لم يتم العثور على مشغل التطبيق في: %APP_EXE%
-    pause
-    exit /b 1
+chcp 65001 >nul
+if exist "%~dp0Sabbeh_Portable\SabbehBiKhushue.exe" (
+    start "" "%~dp0Sabbeh_Portable\SabbehBiKhushue.exe"
+) else (
+    cd /d "%~dp0desktop"
+    npm start
 )
-
-echo جاري تشغيل تطبيق "سبح بخشوع" لسطح المكتب...
-start "" "%APP_EXE%"
-endlocal
-exit /b 0

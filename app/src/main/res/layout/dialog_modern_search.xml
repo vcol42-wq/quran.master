@@ -15,18 +15,19 @@
         app:cardBackgroundColor="#D2B48C"
         app:cardCornerRadius="3dp"
         app:cardElevation="0dp"
-        android:layout_marginBottom="16dp"/>
+        android:layout_marginBottom="14dp"/>
 
     <TextView
         android:id="@+id/tvSearchDialogTitle"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:text="البحث والاستزادة"
+        android:text="البحث الموحد الشامل"
         android:textColor="#3D2B1F"
-        android:textSize="22sp"
+        android:textSize="21sp"
         android:textStyle="bold"
+        android:fontFamily="@font/uthman_taha_naskh_bold"
         android:layout_gravity="center_horizontal"
-        android:layout_marginBottom="16dp"/>
+        android:layout_marginBottom="14dp"/>
 
     <!-- Shadow Wrapper for Search Input -->
     <FrameLayout
@@ -40,8 +41,8 @@
             android:id="@+id/cvSearchShadow"
             android:layout_width="match_parent"
             android:layout_height="match_parent"
-            android:layout_marginStart="6dp"
-            android:layout_marginTop="6dp"
+            android:layout_marginStart="4dp"
+            android:layout_marginTop="4dp"
             app:cardBackgroundColor="#D2B48C"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
@@ -52,13 +53,13 @@
             android:id="@+id/cvSearchCard"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="6dp"
-            android:layout_marginBottom="6dp"
+            android:layout_marginEnd="4dp"
+            android:layout_marginBottom="4dp"
             app:cardBackgroundColor="#FFFFFF"
             app:cardCornerRadius="12dp"
             app:cardElevation="0dp"
             app:strokeWidth="1.5dp"
-            app:strokeColor="#00A86B">
+            app:strokeColor="#2E5B42">
 
             <com.google.android.material.textfield.TextInputLayout
                 android:layout_width="match_parent"
@@ -66,73 +67,87 @@
                 style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
                 app:boxStrokeWidth="0dp"
                 app:boxStrokeWidthFocused="0dp">
-                
+
                 <com.google.android.material.textfield.TextInputEditText
                     android:id="@+id/etModernSearch"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="أدخل كلمة للبحث..."
+                    android:hint="أدخل كلمة للبحث الشامل..."
                     android:background="@null"
                     android:paddingHorizontal="16dp"
-                    android:paddingVertical="12dp"/>
+                    android:paddingVertical="12dp"
+                    android:textSize="15sp"/>
             </com.google.android.material.textfield.TextInputLayout>
         </com.google.android.material.card.MaterialCardView>
     </FrameLayout>
 
+    <!-- 4 Filter Buttons: Quran, Tafseer, Hadith, Azkar -->
     <LinearLayout
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="horizontal"
         android:gravity="center"
-        android:layout_marginBottom="16dp"
-        android:paddingHorizontal="8dp">
+        android:layout_marginBottom="12dp"
+        android:paddingHorizontal="12dp">
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSearchQuran"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="38dp"
             android:layout_weight="1"
             android:text="القرآن"
-            android:textSize="14sp"
+            android:textSize="12.5sp"
             android:maxLines="1"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="10sp"
-            app:autoSizeMaxTextSize="14sp"
             app:cornerRadius="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_marginEnd="4dp"
-            android:paddingHorizontal="0dp" />
+            android:paddingHorizontal="2dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSearchTafseer"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="38dp"
             android:layout_weight="1"
             android:text="التفسير"
-            android:textSize="14sp"
+            android:textSize="12.5sp"
             android:maxLines="1"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="10sp"
-            app:autoSizeMaxTextSize="14sp"
             app:cornerRadius="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
             android:layout_marginEnd="4dp"
-            android:paddingHorizontal="0dp" />
+            android:paddingHorizontal="2dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnSearchHadith"
+            android:layout_width="0dp"
+            android:layout_height="38dp"
+            android:layout_weight="1"
+            android:text="الأحاديث"
+            android:textSize="12.5sp"
+            android:maxLines="1"
+            app:cornerRadius="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_marginEnd="4dp"
+            android:paddingHorizontal="2dp" />
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/btnSearchAzkar"
             android:layout_width="0dp"
-            android:layout_height="wrap_content"
+            android:layout_height="38dp"
             android:layout_weight="1"
             android:text="الأذكار"
-            android:textSize="14sp"
+            android:textSize="12.5sp"
             android:maxLines="1"
-            app:autoSizeTextType="uniform"
-            app:autoSizeMinTextSize="10sp"
-            app:autoSizeMaxTextSize="14sp"
             app:cornerRadius="8dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
             style="@style/Widget.MaterialComponents.Button.OutlinedButton"
-            android:paddingHorizontal="0dp" />
+            android:paddingHorizontal="2dp" />
     </LinearLayout>
 
     <!-- Divider -->
@@ -144,7 +159,7 @@
 
     <FrameLayout
         android:layout_width="match_parent"
-        android:layout_height="300dp">
+        android:layout_height="340dp">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/rvSearchResults"
@@ -160,21 +175,22 @@
             android:orientation="vertical"
             android:gravity="center"
             android:visibility="visible">
-            
+
             <ImageView
-                android:layout_width="64dp"
-                android:layout_height="64dp"
+                android:layout_width="56dp"
+                android:layout_height="56dp"
                 android:src="@drawable/ic_search"
                 app:tint="#9E9E9E"/>
-                
+
             <TextView
                 android:id="@+id/tvEmptyState"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="ابحث عن آية أو كلمة في القرآن أو التفسير..."
+                android:text="ابحث في القرآن، التفسير، الأحاديث النبوية، أو الأذكار..."
                 android:textColor="#9E9E9E"
-                android:layout_marginTop="16dp"
-                android:textSize="16sp"/>
+                android:layout_marginTop="12dp"
+                android:textSize="14sp"
+                android:gravity="center"/>
         </LinearLayout>
 
         <ProgressBar

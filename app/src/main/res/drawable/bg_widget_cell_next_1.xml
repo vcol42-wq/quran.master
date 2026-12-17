@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- المرحلة 1: أكثر من 60 دقيقة متبقية (ذهبي دافئ هادئ) -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android">
+    <gradient
+        android:startColor="#BF6B3F0B"
+        android:endColor="#D99A5B13"
+        android:angle="90" />
+    <corners android:radius="9dp" />
+    <stroke
+        android:width="1.3dp"
+        android:color="#FBBF24" />
+</shape>

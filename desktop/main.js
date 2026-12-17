@@ -1,4 +1,4 @@
-const { app, BrowserWindow, ipcMain, Notification, Tray, Menu, session, shell } = require('electron');
+const { app, BrowserWindow, ipcMain, Notification, Tray, Menu, session, shell, powerSaveBlocker } = require('electron');
 const path = require('path');
 
 app.commandLine.appendSwitch('enable-speech-dispatcher');
@@ -8,6 +8,24 @@ let mainWindow = null;
 let tray = null;
 let isMiniMode = false;
 let savedBounds = null;
+let sleepBlockerId = null;
+
+function setKeepScreenAwake(enable) {
+  try {
+    if (enable) {
+      if (sleepBlockerId === null || !powerSaveBlocker.isStarted(sleepBlockerId)) {
+        sleepBlockerId = powerSaveBlocker.start('prevent-display-sleep');
+      }
+    } else if (sleepBlockerId !== null) {
+      if (powerSaveBlocker.isStarted(sleepBlockerId)) {
+        powerSaveBlocker.stop(sleepBlockerId);
+      }
+      sleepBlockerId = null;
+    }
+  } catch (e) {
+    console.error('powerSaveBlocker error:', e);
+  }
+}
 
 function createWindow() {
   mainWindow = new BrowserWindow({
@@ -42,6 +60,7 @@ function createWindow() {
   });
 
   mainWindow.on('closed', () => {
+    setKeepScreenAwake(false);
     mainWindow = null;
   });
 }
@@ -149,6 +168,10 @@ ipcMain.on('open-external', (event, url) => {
   }
 });
 
+ipcMain.on('set-keep-screen-awake', (event, enable) => {
+  setKeepScreenAwake(!!enable);
+});
+
 app.whenReady().then(() => {
   const { session } = require('electron');
   if (session && session.defaultSession) {
@@ -168,6 +191,10 @@ app.whenReady().then(() => {
       createWindow();
     }
   });
+});
+
+app.on('will-quit', () => {
+  setKeepScreenAwake(false);
 });
 
 app.on('window-all-closed', () => {

@@ -1,0 +1,265 @@
+========================================================================
+Google Play Store Listing Translations - سبح بخشوع (Safe Lengths)
+========================================================================
+
+------------------------------------------------------------------------
+Language: Arabic [ar]
+------------------------------------------------------------------------
+App Name:
+سبح بخشوع: مصحف وأذكار
+
+Short Description:
+المصحف الشريف، الأذكار والأحاديث، والسبحة ومواقيت الصلاة بدقة.
+
+Full Description:
+تطبيق «سبّح بخشوع» هو رفيقك الإيماني والروحي الشامل والمجاني بالكامل، مصمم بعناية ليكون دليلك اليومي لتلاوة القرآن الكريم وتدبره، والمحافظة على الأذكار، والتسبيح، ومعرفة مواقيت الصلاة بدقة وبدون أي إعلانات تزعج خشوعك.
+
+✨ مميزات التطبيق الشاملة:
+
+📖 المصحف الشريف كاملاً:
+• مصحف إلكتروني متقن بالرسم العثماني وفق طبعة مجمع الملك فهد لطباعة المصحف الشريف.
+• تلاوات صوتية خاشعة بصوت أشهر قراء العالم الإسلامي مع إمكانية التحميل والاستماع دون إنترنت.
+• التفسير الميسر، أسباب النزول، ومعاني الكلمات والترجمة المعتمدة.
+• فواصل مرنة لختمات القرآن (أحزاب، أرباع، ركوعات، ومنازل) ومتابعة تقدمك في القراءة.
+• أوضاع متعددة للحفظ والتثبيت وتكرار الآيات لتيسير الحفظ والمراجعة.
+
+📿 السبحة الذكية والمسبحة الحلزونية:
+• سبحة إلكترونية تفاعلية متطورة ذات تصميم جمالي فريد مع اهتزاز لمسي سلس.
+• مسبحة حلزونية خرزية مبتكرة للصلاة على النبي ﷺ والاستغفار والتسبيح.
+• حفظ تلقائي لعدد التسبيحات وسجل تاريخي للأوراد.
+
+🤲 موسوعة الأذكار والأدعية اليومية:
+• أذكار الصباح والمساء، أذكار النوم والاستيقاظ، أذكار الصلاة، وحصن المسلم.
+• عداد تفاعلي لكل ذكر مع ميزة حفظ موضع التقدم.
+• إمكانية إضافة وتخصيص أذكار وأدعية خاصة بك وحفظها محلياً.
+
+📚 موسوعة الأحاديث النبوية الشاملة:
+• الأربعون النووية، الأحاديث القدسية، وروايات الأحاديث مع البحث الفوري والشرح الميسر.
+
+🕌 مواقيت الصلاة والأذان بدقة عالية:
+• حساب مواقيت الصلاة الخمس مع دقة عالية وفق موقعك الجغرافي.
+• تنبيهات الأذان بأصوات نديّة ومؤثرة لكبار المؤذنين والحرمين الشريفين.
+• بوصلة دقيقة لتحديد اتجاه القبلة في أي مكان في العالم.
+
+🔒 الخصوصية والأمان وتجربة خالية من الإعلانات:
+• مجاني 100% وبدون أي إعلانات تجارية على الإطلاق.
+• يعمل بدون إنترنت لأغلب الميزات مع حماية تامة لخصوصية بياناتك.
+
+
+------------------------------------------------------------------------
+Language: English [en-US]
+------------------------------------------------------------------------
+App Name:
+Sabbeh: Quran & Azkar
+
+Short Description:
+Holy Quran, daily Athkar, smart Tasbeeh, and accurate prayer times.
+
+Full Description:
+Sabbeh BiKhushue is your comprehensive, ad-free Islamic spiritual companion, beautifully designed to help you recite and contemplate the Holy Quran, maintain daily Athkar, engage in interactive Tasbih, and stay punctual with prayer times.
+
+✨ Key Features:
+
+📖 The Holy Quran (Full Quran & Audio Recitations):
+• Authentic Uthmani script based on King Fahd Quran Printing Complex standards.
+• Audio recitations by world-renowned Qaris with offline listening capability.
+• Tafsir, verse-by-verse translations, word meanings, and contextual insights.
+• Flexible Khatma bookmarking (Juz, Hizb, Rub', Manzil, and Ruku') to track your reading journey.
+• Dedicated memorization modes (Hifz) with verse repetition and hidden-text review.
+
+📿 Smart Digital Tasbeeh & Spiral Counter:
+• Elegant, tactile digital prayer beads counter with haptic feedback vibrations.
+• Innovative spiral beaded tasbeeh for sending Salawat upon Prophet Muhammad ﷺ and Istighfar.
+• Auto-saving daily count history and statistics.
+
+🤲 Daily Athkar & Fortress of the Muslim (Hisn al-Muslim):
+• Authentic Morning & Evening Adhkar, Wake-up & Sleep Adhkar, and Post-Prayer Duas.
+• Interactive smart counter for each Dhikr with automatic progress saving.
+• Ability to add and customize your own personal duas and supplications.
+
+📚 Complete Hadith Encyclopedia:
+• The Forty Hadith of Imam Nawawi, Hadith Qudsi, and authentic prophetic traditions.
+• Instant fast search across Hadith texts and concise explanations.
+
+🕌 Accurate Prayer Times & Athan Alerts:
+• Precise prayer times calculated based on your geographic location.
+• Melodious Athan notifications featuring renowned Muezzins from Makkah and Madinah.
+• Accurate interactive Qibla compass pointer.
+
+🔒 100% Free, Ad-Free, and Private:
+• Completely free forever with zero commercial ads.
+• Works offline with full data privacy on your personal device.
+
+
+------------------------------------------------------------------------
+Language: Indonesian [id]
+------------------------------------------------------------------------
+App Name:
+Sabbeh: Al Quran & Dzikir
+
+Short Description:
+Al Quran Utsmani, Dzikir harian, Tasbih pintar, dan jadwal sholat.
+
+Full Description:
+Sabbeh BiKhushue adalah aplikasi Islami lengkap, bebas iklan, dan gratis yang dirancang untuk menemani ibadah harian Anda: membaca dan mentadaburi Al-Quran, berdzikir, bertasbih, serta mengetahui jadwal sholat secara akurat.
+
+✨ Fitur Unggulan:
+
+📖 Al-Qur'an Lengkap & Murottal Audio:
+• Mushaf Al-Quran dengan Rasm Utsmani resmi berstandar Mujamma' Malik Fahd.
+• Audio tilawah merdu dari Qari ternama dunia dengan fitur unduh untuk didengar offline.
+• Tafsir ringkas, terjemahan bahasa Indonesia, dan makna kosakata ayat demi ayat.
+• Penanda khatam Al-Quran fleksibel (Juz, Hizb, Ruku, dan Manzil) untuk memantau tilawah Anda.
+• Fitur bimbingan hafalan (Tahfidz) dengan pengulangan ayat.
+
+📿 Tasbih Digital Pintar & Manik Spiral:
+• Tasbih digital interaktif dengan efek getaran (haptic) yang nyaman saat disentuh.
+• Desain manik spiral unik khusus untuk shalawat kepada Nabi ﷺ dan istighfar.
+• Penyimpanan otomatis jumlah dzikir dan riwayat tasbih harian.
+
+🤲 Kumpulan Dzikir & Doa Harian (Hisnul Muslim):
+• Dzikir pagi dan petang lengkap, dzikir sebelum dan bangun tidur, serta doa setelah sholat.
+• Penghitung interaktif pada setiap dzikir dengan fitur simpan kemajuan otomatis.
+• Kemampuan menambahkan doa dan dzikir khusus Anda sendiri.
+
+📚 Ensiklopedia Hadits Shahih:
+• Hadits Arbain Nawawiyah, Hadits Qudsi, dan riwayat nabawi dengan fitur pencarian cepat.
+
+🕌 Waktu Sholat Akurat & Pengingat Adzan:
+• Jadwal 5 waktu sholat yang sangat akurat berdasarkan lokasi geografis Anda.
+• Notifikasi adzan berkumandang dengan suara muadzin pilihan dari Masjidil Haram dan Masjid Nabawi.
+• Kompas penunjuk arah kiblat yang presisi.
+
+🔒 100% Gratis, Tanpa Iklan, & Privasi Terjaga:
+• Sepenuhnya gratis tanpa iklan sama sekali.
+• Bekerja offline untuk sebagian besar fitur tanpa mengorbankan privasi data Anda.
+
+
+------------------------------------------------------------------------
+Language: Urdu [ur]
+------------------------------------------------------------------------
+App Name:
+سبح بخشوع: قرآن اور اذکار
+
+Short Description:
+قرآن مجید، مسنون اذکار، تسبیح اور نماز کے درست اوقات۔
+
+Full Description:
+«سبّح بخشوع» آپ کا مکمل اور جامع اسلامی رفیق ہے، جو بغیر کسی اشتہار کے قرآن مجید کی تلاوت، مسنون اذکار، ڈیجیٹل تسبیح، اور نماز کے درست اوقات جاننے کے لیے تیار کیا گیا ہے۔
+
+✨ ایپ کی نمایاں خصوصیات:
+
+📖 مکمل قرآن مجید اور آڈیو تلاوت:
+• شاہ فہد پرنٹنگ پریس کے مستند عثمانی رسم الخط پر مبنی خوبصورت مصحف۔
+• معروف قراء کرام کی پرسوز آوازوں میں تلاوت، بغیر انٹرنیٹ سننے کی سہولت کے ساتھ۔
+• مستند اردو ترجمہ، تفسیر، اور الفاظ کے معانی۔
+• ختمِ قرآن کے نشانات (پارے، رکوعات، احزاب اور منازل) کی مکمل نگرانی۔
+• قرآن حفظ اور دہرائی کے لیے خصوصی معاونت۔
+
+📿 سمارٹ ڈیجیٹل تسبیح اور حلزونی مالا:
+• نفیس ڈیجیٹل تسبیح کاؤنٹر وائبریشن کی سہولت کے ساتھ۔
+• درود شریف اور استغفار کے لیے منفرد حلزونی ڈیزائن۔
+• تسبیحات اور دعاؤں کی خودکار گنتی کا محفوظ ریکارڈ۔
+
+🤲 روزمرہ کے مسنون اذکار اور دعائیں (حصن المسلم):
+• صبح اور شام کے اذکار، سونے جاگنے اور نماز کے بعد کے مسنون اذکار۔
+• ہر ذکر کے ساتھ انٹرایکٹو کاؤنٹر اور ترقی کا خودکار تحفظ۔
+• اپنی پسندیدہ ذاتی دعائیں شامل کرنے کی مکمل سہولت۔
+
+📚 احادیث نبویہ کا انسائیکلوپیڈیا:
+• چالیس احادیث (اربعین نووی)، احادیث قدسیہ، اور فوری تلاش کی سہولت۔
+
+🕌 نماز کے درست اوقات اور اذان کے الرٹس:
+• آپ کے مقام کے مطابق نماز کے اوقات کا انتہائی درست حساب۔
+• حرمین شریفین اور معروف موذنین کی آواز میں اذان کے الرٹس۔
+• درست سمت نما قبلہ کمپاس۔
+
+🔒 مکمل مفت، بغیر اشتہارات اور محفوظ:
+• تاحیات مفت اور بغیر کسی تجارتی اشتہار کے۔
+
+
+------------------------------------------------------------------------
+Language: Turkish [tr]
+------------------------------------------------------------------------
+App Name:
+Sabbeh: Kuran ve Zikirler
+
+Short Description:
+Kuran-ı Kerim, günlük zikirler, akıllı tesbih ve namaz vakitleri.
+
+Full Description:
+Sabbeh BiKhushue, Kuran-ı Kerim tilaveti, günlük dualar ve zikirler, akıllı tesbih ve doğru namaz vakitleri için tamamen ücretsiz ve reklamsız kapsamlı İslami rehberinizdir.
+
+✨ Öne Çıkan Özellikler:
+
+📖 Kuran-ı Kerim ve Sesli Tilavet:
+• Kral Fehd Mushafı standartlarında orijinal Osmani hat ile tam Kuran-ı Kerim.
+• Dünyaca ünlü hafızlardan internetsiz dinlenebilir sesli tilavetler.
+• Ayet mealleri, kelime anlamları ve sade tefsir.
+• Hatim takibi (Cüz, Hizb, Rükû ve Duraklar).
+• Ayet tekrarlarıyla ezberleme (Hafızlık) modu.
+
+📿 Akıllı Dijital Tesbih:
+• Dokunmatik titreşim destekli modern ve şık dijital tesbih sayacı.
+• Peygamberimiz ﷺ için salavat ve istiğfar için özel tasarlanmış spiral tesbih.
+• Günlük zikir istatistikleri ve otomatik kayıt.
+
+🤲 Günlük Zikir ve Dualar (Hısnü'l-Müslim):
+• Sabah ve akşam zikirleri, uyku ve namaz sonrası duaları.
+• Her zikir için interaktif sayaç ve ilerleme kaydı.
+• Kendi özel dua ve zikirlerinizi ekleme imkanı.
+
+📚 Kırk Hadis ve Hadis Ansiklopedisi:
+• İmam Nevevi'nin Kırk Hadis'i, Kudsi Hadisler ve hızlı metin araması.
+
+🕌 Doğru Namaz Vakitleri ve Ezan Bildirimleri:
+• Konumunuza göre hesaplanan hassas namaz vakitleri.
+• Mescid-i Haram ve Mescid-i Nebevi müezzinlerinden ezan bildirimleri.
+• Doğru kıble yönü pusulası.
+
+🔒 Tamamen Ücretsiz ve Reklamsız:
+• Sıfır reklam, tam gizlilik ve internet olmadan kullanım kolaylığı.
+
+
+------------------------------------------------------------------------
+Language: French [fr-FR]
+------------------------------------------------------------------------
+App Name:
+Sabbeh: Coran & Invocations
+
+Short Description:
+Saint Coran, invocations quotidiennes, chapelet et horaires de prière.
+
+Full Description:
+Sabbeh BiKhushue est votre compagnon spirituel islamique complet et 100% gratuit, conçu sans aucune publicité pour vous accompagner dans la récitation du Saint Coran, les invocations quotidiennes, le Tasbih et les horaires de prière précis.
+
+✨ Fonctionnalités Principales:
+
+📖 Le Saint Coran & Récitations Audio:
+• Mushaf authentique en calligraphie Othmani selon les normes du Complexe Roi Fahd.
+• Récitations audio par des récitateurs renommés avec écoute hors-ligne.
+• Traduction des versets, sens des mots et exégèse (Tafsir).
+• Suivi de lecture et marque-pages flexibles pour les Khatmas (Juz, Hizb, Ruku).
+• Mode mémorisation (Hifz) avec répétition des versets.
+
+📿 Chapelet Numérique Intelligent (Tasbih):
+• Chapelet électronique moderne avec retour haptique par vibration.
+• Chapelet hélicoïdal innovant dédié aux Salawats sur le Prophète ﷺ et à l'Istighfar.
+• Sauvegarde automatique de l'historique des invocations.
+
+🤲 Invocations Quotidiennes (La Citadelle du Musulman):
+• Adhkar du matin et du soir, invocations du réveil, du sommeil et après la prière.
+• Compteur intelligent pour chaque invocation avec enregistrement de progression.
+• Possibilité d'ajouter vos propres invocations personnalisées.
+
+📚 Encyclopédie des Hadiths:
+• Les Quarante Hadiths de l'Imam An-Nawawi, Hadiths Qudsi et recherche rapide.
+
+🕌 Horaires de Prière Précis & Alertes Adhan:
+• Calcul précis des 5 prières selon votre position géographique.
+• Alertes de l'Adhan avec les voix mélodieuses des grands muezzins.
+• Boussole précise pour déterminer la direction de la Qibla.
+
+🔒 100% Gratuit, Sans Publicité & Privé:
+• Totalement gratuit sans aucune publicité commerciale.
+• Fonctionne hors-ligne pour la majorité des fonctionnalités en toute confidentialité.

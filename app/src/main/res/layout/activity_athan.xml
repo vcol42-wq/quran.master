@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <RelativeLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/athanRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:background="#F4ECD8">
@@ -59,24 +60,56 @@
                     android:id="@+id/tvNextPrayerTitle"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
-                    android:text="متبقي لصلاة العصر"
+                    android:text="الصلاة القادمة صلاة العصر"
                     android:textColor="#A3E4D7"
-                    android:textSize="18sp"
-                    android:fontFamily="@font/amiri_quran"
+                    android:textSize="16sp"
+                    android:fontFamily="@font/uthman_taha_naskh_bold"
                     android:textStyle="bold" />
 
-                <!-- Countdown Text: Big & Clear -->
+                <!-- Real-time Clock for reference (ساعة الوقت الحالي) -->
+                <LinearLayout
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:layout_marginTop="6dp"
+                    android:layout_marginBottom="4dp"
+                    android:paddingHorizontal="14dp"
+                    android:paddingVertical="4dp"
+                    android:background="@drawable/bg_date_chip">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="الوقت الآن: "
+                        android:textColor="#FDF5E6"
+                        android:textSize="13sp"
+                        android:fontFamily="@font/uthman_taha_naskh_bold" />
+
+                    <TextClock
+                        android:id="@+id/tcReferenceClock"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:textColor="#FFD700"
+                        android:textSize="15sp"
+                        android:textStyle="bold"
+                        android:fontFamily="@font/uthman_taha_naskh_bold"
+                        android:format12Hour="h:mm:ss a"
+                        android:format24Hour="HH:mm:ss" />
+                </LinearLayout>
+
+                <!-- Countdown Text: Balanced & Harmonious -->
                 <TextView
                     android:id="@+id/tvCountdown"
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:text="03:03:33"
                     android:textColor="#FFFFFF"
-                    android:textSize="44sp"
-                    android:fontFamily="sans-serif-thin"
+                    android:textSize="22sp"
+                    android:fontFamily="@font/uthman_taha_naskh_bold"
                     android:textStyle="bold"
-                    android:layout_marginTop="8dp"
-                    android:layout_marginBottom="6dp" />
+                    android:layout_marginTop="4dp"
+                    android:layout_marginBottom="8dp" />
 
                 <!-- Date Container -->
                 <LinearLayout
@@ -132,6 +165,18 @@
                     android:textStyle="bold"
                     android:layout_marginTop="4dp"
                     android:fontFamily="@font/amiri_quran" />
+
+                <!-- Test Athan Button -->
+                <com.google.android.material.button.MaterialButton
+                    android:id="@+id/btnTestAthan"
+                    style="@style/Widget.MaterialComponents.Button.TextButton"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="تجربة الأذان الآن 🔊"
+                    android:textColor="#A3E4D7"
+                    android:textSize="12sp"
+                    android:layout_marginTop="4dp"
+                    app:rippleColor="#33FFFFFF" />
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>
         </FrameLayout>
@@ -159,6 +204,64 @@
                 android:orientation="vertical"
                 android:padding="16dp"
                 android:background="@drawable/bg_decorative_frame">
+
+                <!-- Suhoor (وقت السحر - قبل أذان الفجر بساعة) -->
+                <LinearLayout
+                    android:id="@+id/layoutSunrise"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:paddingVertical="8dp"
+                    android:paddingHorizontal="12dp"
+                    android:layout_marginBottom="6dp"
+                    android:background="@drawable/bg_pill">
+
+                    <TextView
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="السحور"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:textColor="#3D2B1F"
+                        android:fontFamily="@font/amiri_quran" />
+
+                    <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1"/>
+
+                    <LinearLayout 
+                        android:layout_width="wrap_content" 
+                        android:layout_height="wrap_content" 
+                        android:orientation="horizontal" 
+                        android:gravity="center"
+                        android:paddingHorizontal="2dp" 
+                        android:paddingVertical="2dp">
+                        <TextView android:id="@+id/btnDecSUNRISE" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="-" android:textSize="18sp" android:padding="6dp" android:textStyle="bold" android:textColor="#8B7355" android:background="?attr/selectableItemBackgroundBorderless" />
+                        <TextView android:id="@+id/tvOffsetSUNRISE" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="13sp" android:textColor="#8B7355" android:minWidth="20dp" android:gravity="center" android:textStyle="bold" />
+                        <TextView android:id="@+id/btnIncSUNRISE" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="+" android:textSize="18sp" android:padding="6dp" android:textStyle="bold" android:textColor="#8B7355" android:background="?attr/selectableItemBackgroundBorderless" />
+                    </LinearLayout>
+
+                    <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1"/>
+
+                    <TextView
+                        android:id="@+id/tvTimeSUNRISE"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="03:30 ص"
+                        android:textSize="16sp"
+                        android:textStyle="bold"
+                        android:fontFamily="sans-serif-black"
+                        android:textColor="#1B4332" />
+
+                    <ImageView
+                        android:id="@+id/btnToggleSoundSUNRISE"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="8dp"
+                        android:padding="5dp"
+                        android:src="@drawable/ic_volume_off"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="كتم أو تفعيل صوت تنبيه السحور" />
+                </LinearLayout>
 
                 <!-- Fajr -->
                 <LinearLayout
@@ -198,7 +301,7 @@
                     <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1"/>
 
                     <TextView
-                        android:id="@+id/tvTimeFajr"
+                        android:id="@+id/tvTimeFAJR"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="04:30 ص"
@@ -206,54 +309,16 @@
                         android:textStyle="bold"
                         android:fontFamily="sans-serif-black"
                         android:textColor="#1B4332" />
-                </LinearLayout>
 
-                <!-- Sunrise -->
-                <LinearLayout
-                    android:id="@+id/layoutSunrise"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:orientation="horizontal"
-                    android:gravity="center_vertical"
-                    android:paddingVertical="8dp"
-                    android:paddingHorizontal="12dp"
-                    android:layout_marginBottom="6dp"
-                    android:background="@drawable/bg_pill">
-
-                    <TextView
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="الشروق"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        android:textColor="#3D2B1F"
-                        android:fontFamily="@font/amiri_quran" />
-
-                    <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1"/>
-
-                    <LinearLayout 
-                        android:layout_width="wrap_content" 
-                        android:layout_height="wrap_content" 
-                        android:orientation="horizontal" 
-                        android:gravity="center"
-                        android:paddingHorizontal="2dp" 
-                        android:paddingVertical="2dp">
-                        <TextView android:id="@+id/btnDecSUNRISE" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="-" android:textSize="18sp" android:padding="6dp" android:textStyle="bold" android:textColor="#8B7355" android:background="?attr/selectableItemBackgroundBorderless" />
-                        <TextView android:id="@+id/tvOffsetSUNRISE" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="0" android:textSize="13sp" android:textColor="#8B7355" android:minWidth="20dp" android:gravity="center" android:textStyle="bold" />
-                        <TextView android:id="@+id/btnIncSUNRISE" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="+" android:textSize="18sp" android:padding="6dp" android:textStyle="bold" android:textColor="#8B7355" android:background="?attr/selectableItemBackgroundBorderless" />
-                    </LinearLayout>
-
-                    <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1"/>
-
-                    <TextView
-                        android:id="@+id/tvTimeSunrise"
-                        android:layout_width="wrap_content"
-                        android:layout_height="wrap_content"
-                        android:text="05:50 ص"
-                        android:textSize="16sp"
-                        android:textStyle="bold"
-                        android:fontFamily="sans-serif-black"
-                        android:textColor="#1B4332" />
+                    <ImageView
+                        android:id="@+id/btnToggleSoundFAJR"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="8dp"
+                        android:padding="5dp"
+                        android:src="@drawable/ic_volume_up"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="كتم أو تفعيل صوت الأذان للفجر" />
                 </LinearLayout>
 
                 <!-- Dhuhr -->
@@ -294,7 +359,7 @@
                     <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1"/>
 
                     <TextView
-                        android:id="@+id/tvTimeDhuhr"
+                        android:id="@+id/tvTimeDHUHR"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="12:05 م"
@@ -302,6 +367,16 @@
                         android:textStyle="bold"
                         android:fontFamily="sans-serif-black"
                         android:textColor="#1B4332" />
+
+                    <ImageView
+                        android:id="@+id/btnToggleSoundDHUHR"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="8dp"
+                        android:padding="5dp"
+                        android:src="@drawable/ic_volume_up"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="كتم أو تفعيل صوت الأذان للظهر" />
                 </LinearLayout>
 
                 <!-- Asr -->
@@ -342,7 +417,7 @@
                     <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1"/>
 
                     <TextView
-                        android:id="@+id/tvTimeAsr"
+                        android:id="@+id/tvTimeASR"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="03:30 م"
@@ -350,6 +425,16 @@
                         android:textStyle="bold"
                         android:fontFamily="sans-serif-black"
                         android:textColor="#1B4332" />
+
+                    <ImageView
+                        android:id="@+id/btnToggleSoundASR"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="8dp"
+                        android:padding="5dp"
+                        android:src="@drawable/ic_volume_up"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="كتم أو تفعيل صوت الأذان للعصر" />
                 </LinearLayout>
 
                 <!-- Maghrib -->
@@ -390,7 +475,7 @@
                     <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1"/>
 
                     <TextView
-                        android:id="@+id/tvTimeMaghrib"
+                        android:id="@+id/tvTimeMAGHRIB"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="06:20 م"
@@ -398,6 +483,16 @@
                         android:textStyle="bold"
                         android:fontFamily="sans-serif-black"
                         android:textColor="#1B4332" />
+
+                    <ImageView
+                        android:id="@+id/btnToggleSoundMAGHRIB"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="8dp"
+                        android:padding="5dp"
+                        android:src="@drawable/ic_volume_up"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="كتم أو تفعيل صوت الأذان للمغرب" />
                 </LinearLayout>
 
                 <!-- Isha -->
@@ -438,7 +533,7 @@
                     <Space android:layout_width="0dp" android:layout_height="0dp" android:layout_weight="1"/>
 
                     <TextView
-                        android:id="@+id/tvTimeIsha"
+                        android:id="@+id/tvTimeISHA"
                         android:layout_width="wrap_content"
                         android:layout_height="wrap_content"
                         android:text="07:50 م"
@@ -446,6 +541,16 @@
                         android:textStyle="bold"
                         android:fontFamily="sans-serif-black"
                         android:textColor="#1B4332" />
+
+                    <ImageView
+                        android:id="@+id/btnToggleSoundISHA"
+                        android:layout_width="34dp"
+                        android:layout_height="34dp"
+                        android:layout_marginStart="8dp"
+                        android:padding="5dp"
+                        android:src="@drawable/ic_volume_up"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="كتم أو تفعيل صوت الأذان للعشاء" />
                 </LinearLayout>
             </LinearLayout>
         </com.google.android.material.card.MaterialCardView>

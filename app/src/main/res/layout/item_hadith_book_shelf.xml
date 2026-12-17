@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto" android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:paddingHorizontal="6dp" android:paddingTop="8dp" android:paddingBottom="2dp" android:clipToPadding="false" android:clipChildren="false">
+
+    <!-- المجلد الإسلامي المزخرف (Ornate Leather-Bound Book Volume) -->
+    <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:clipToPadding="false">
+
+        <!-- ظل خلفي ثلاثي الأبعاد للكتاب -->
+        <com.google.android.material.card.MaterialCardView android:id="@+id/cardBookShadow" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginStart="4dp" android:layout_marginTop="5dp" app:cardBackgroundColor="#28000000" app:cardCornerRadius="16dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
+
+        <!-- غلاف المجلد الرئيسي -->
+        <com.google.android.material.card.MaterialCardView android:id="@+id/cardBookVolume" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:clickable="true" android:focusable="true" app:cardBackgroundColor="#1B4D3E" app:cardCornerRadius="16dp" app:cardElevation="4dp" app:strokeColor="#D4AF37" app:strokeWidth="1.5dp">
+
+            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:foreground="?attr/selectableItemBackground">
+
+                <!-- كعب المجلد المزخرف بالذهب (Ornate Book Spine Strip on RTL Start) -->
+                <LinearLayout android:id="@+id/llBookSpineStrip" android:layout_width="14dp" android:layout_height="match_parent" android:background="#26000000" android:gravity="center" android:orientation="vertical" android:paddingVertical="14dp">
+
+                    <View android:id="@+id/vSpineGoldBand1" android:layout_width="match_parent" android:layout_height="2.5dp" android:layout_marginHorizontal="2dp" android:background="#D4AF37" />
+
+                    <View android:layout_width="2dp" android:layout_height="0dp" android:layout_weight="1" android:background="#40D4AF37" />
+
+                    <View android:id="@+id/vSpineGoldBand2" android:layout_width="match_parent" android:layout_height="4dp" android:layout_marginHorizontal="2dp" android:background="#D4AF37" />
+
+                    <View android:layout_width="2dp" android:layout_height="0dp" android:layout_weight="1" android:background="#40D4AF37" />
+
+                    <View android:id="@+id/vSpineGoldBand3" android:layout_width="match_parent" android:layout_height="2.5dp" android:layout_marginHorizontal="2dp" android:background="#D4AF37" />
+                </LinearLayout>
+
+                <!-- خط فاصل ذهبي رفيع للكعب -->
+                <View android:id="@+id/vSpineDivider" android:layout_width="1dp" android:layout_height="match_parent" android:background="#66D4AF37" />
+
+                <!-- محتوى غلاف المجلد الداخلي -->
+                <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical" android:padding="10dp">
+
+                    <!-- الإطار الذهبي الداخلي المنقوش -->
+                    <com.google.android.material.card.MaterialCardView android:id="@+id/cardInnerGoldFrame" android:layout_width="match_parent" android:layout_height="wrap_content" app:cardBackgroundColor="#12000000" app:cardCornerRadius="12dp" app:cardElevation="0dp" app:strokeColor="#55D4AF37" app:strokeWidth="1dp">
+
+                        <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="vertical" android:padding="10dp">
+
+                            <!-- الشريط العلوي: شارة التصنيف + شارة القراءة الجارية -->
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+
+                                <TextView android:id="@+id/tvShelfCategoryBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:background="#26D4AF37" android:fontFamily="@font/uthman_taha_naskh_bold" android:paddingHorizontal="7dp" android:paddingVertical="2dp" android:text="الصحيحان" android:textColor="#FFE082" android:textSize="9.5sp" android:textStyle="bold" />
+
+                                <Space android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+
+                                <TextView android:id="@+id/tvActiveBookmarkFlag" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/uthman_taha_naskh_bold" android:text="🔖 قيد القراءة" android:textColor="#FFD54F" android:textSize="9.5sp" android:textStyle="bold" android:visibility="gone" />
+                            </LinearLayout>
+
+                            <!-- شمسية/ميدالية المجلد الوسطى -->
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:gravity="center" android:orientation="vertical">
+
+                                <com.google.android.material.card.MaterialCardView android:id="@+id/cardVolumeMedallion" android:layout_width="34dp" android:layout_height="34dp" app:cardBackgroundColor="#22D4AF37" app:cardCornerRadius="17dp" app:cardElevation="0dp" app:strokeColor="#D4AF37" app:strokeWidth="1.2dp">
+
+                                    <TextView android:id="@+id/tvVolumeMedallion" android:layout_width="match_parent" android:layout_height="match_parent" android:fontFamily="@font/amiri_quran" android:gravity="center" android:text="١" android:textColor="#FFD700" android:textSize="13sp" android:textStyle="bold" />
+                                </com.google.android.material.card.MaterialCardView>
+
+                                <!-- اسم الكتاب -->
+                                <TextView android:id="@+id/tvShelfBookTitle" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:ellipsize="end" android:fontFamily="@font/amiri_quran" android:gravity="center" android:maxLines="1" android:text="صحيح البخاري" android:textColor="#FFFFFF" android:textSize="16sp" android:textStyle="bold" />
+
+                                <!-- اسم المؤلف -->
+                                <TextView android:id="@+id/tvShelfBookAuthor" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:ellipsize="end" android:fontFamily="@font/uthman_taha_naskh_regular" android:gravity="center" android:maxLines="1" android:text="الإمام محمد بن إسماعيل البخاري" android:textColor="#E6DEC8" android:textSize="10.5sp" />
+
+                                <!-- نبذة مختصرة عن الكتاب -->
+                                <TextView android:id="@+id/tvShelfBookDesc" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:ellipsize="end" android:fontFamily="@font/uthman_taha_naskh_regular" android:gravity="center" android:lineSpacingExtra="1dp" android:maxLines="2" android:minLines="2" android:text="الجامع المسند الصحيح المختصر من أمور رسول الله ﷺ" android:textColor="#B8C4BE" android:textSize="9.5sp" />
+                            </LinearLayout>
+
+                            <!-- فاصل ذهبي -->
+                            <View android:layout_width="match_parent" android:layout_height="1dp" android:layout_marginVertical="7dp" android:background="#33D4AF37" />
+
+                            <!-- شريط عدد الأحاديث وحالة التقدم -->
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:gravity="center_vertical" android:orientation="horizontal">
+
+                                <TextView android:id="@+id/tvShelfHadithCount" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/uthman_taha_naskh_bold" android:text="٧٢٧٧ حديث" android:textColor="#FFE082" android:textSize="10sp" />
+
+                                <Space android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" />
+
+                                <TextView android:id="@+id/tvShelfProgressPct" android:layout_width="wrap_content" android:layout_height="wrap_content" android:fontFamily="@font/uthman_taha_naskh_bold" android:text="٠٪" android:textColor="#A7F3D0" android:textSize="10sp" android:textStyle="bold" />
+                            </LinearLayout>
+
+                            <!-- شريط التقدم في الكتاب -->
+                            <ProgressBar android:id="@+id/pbShelfBookProgress" style="?android:attr/progressBarStyleHorizontal" android:layout_width="match_parent" android:layout_height="5dp" android:layout_marginTop="4dp" android:max="100" android:progress="0" android:progressBackgroundTint="#33FFFFFF" android:progressTint="#FFD700" />
+
+                            <!-- زر/حالة المتابعة من نقطة التوقف -->
+                            <TextView android:id="@+id/tvShelfProgressLabel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="5dp" android:ellipsize="end" android:fontFamily="@font/uthman_taha_naskh_bold" android:gravity="center" android:maxLines="1" android:text="📖 افتح الكتاب للقراءة" android:textColor="#FFFFFF" android:textSize="10.5sp" android:textStyle="bold" />
+
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+                </LinearLayout>
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
+
+    <!-- الحافة الخشبية لرف المكتبة تحت كل كتاب (Wooden Bookshelf Ledge) -->
+    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="-2dp" android:orientation="vertical">
+
+        <!-- السطح العلوي للرف الخشبي -->
+        <View android:id="@+id/vWoodenShelfTop" android:layout_width="match_parent" android:layout_height="4dp" android:background="#A67C52" />
+
+        <!-- واجهة الرف الخشبي المحفورة -->
+        <View android:id="@+id/vWoodenShelfFront" android:layout_width="match_parent" android:layout_height="7dp" android:background="#6E4726" />
+
+        <!-- الشريط الذهبي في وسط الرف -->
+        <View android:id="@+id/vWoodenShelfGoldTrim" android:layout_width="match_parent" android:layout_height="1.5dp" android:background="#99D4AF37" />
+
+        <!-- ظل الرف الخشبي -->
+        <View android:id="@+id/vWoodenShelfBottomShadow" android:layout_width="match_parent" android:layout_height="4dp" android:background="#33000000" />
+    </LinearLayout>
+
+</LinearLayout>
+

@@ -60,15 +60,10 @@ class TasbeehWidgetProvider : AppWidgetProvider() {
                 updateAppWidget(context, appWidgetManager, appWidgetId)
             }
 
-            // Update Prayer Widgets (Night and Day)
+            // Update Prayer Widgets
             val idsNight = appWidgetManager.getAppWidgetIds(android.content.ComponentName(context, PrayerWidgetProvider::class.java))
-            val idsDay = appWidgetManager.getAppWidgetIds(android.content.ComponentName(context, PrayerWidgetDayProvider::class.java))
-            
             val nightProvider = PrayerWidgetProvider()
-            val dayProvider = PrayerWidgetDayProvider()
-            
             for (id in idsNight) nightProvider.updateAppWidget(context, appWidgetManager, id)
-            for (id in idsDay) dayProvider.updateAppWidget(context, appWidgetManager, id)
         }
     }
 

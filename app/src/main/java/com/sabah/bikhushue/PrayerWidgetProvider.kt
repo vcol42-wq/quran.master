@@ -28,8 +28,6 @@ import java.util.concurrent.TimeUnit
 
 open class PrayerWidgetProvider : AppWidgetProvider() {
 
-    open fun isNightWidget(): Boolean = true
-
     companion object {
         const val ACTION_COUNT_SALAWAT = "com.sabah.bikhushue.ACTION_COUNT_SALAWAT"
         const val ACTION_RESET_SALAWAT = "com.sabah.bikhushue.ACTION_RESET_SALAWAT"
@@ -49,14 +47,9 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             val appWidgetManager = AppWidgetManager.getInstance(context)
             
             // Update Prayer Widgets
-            val idsNight = appWidgetManager.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java))
-            val idsDay = appWidgetManager.getAppWidgetIds(ComponentName(context, PrayerWidgetDayProvider::class.java))
-            
-            val nightProvider = PrayerWidgetProvider()
-            val dayProvider = PrayerWidgetDayProvider()
-            
-            for (id in idsNight) nightProvider.updateAppWidget(context, appWidgetManager, id)
-            for (id in idsDay) dayProvider.updateAppWidget(context, appWidgetManager, id)
+            val ids = appWidgetManager.getAppWidgetIds(ComponentName(context, PrayerWidgetProvider::class.java))
+            val provider = PrayerWidgetProvider()
+            for (id in ids) provider.updateAppWidget(context, appWidgetManager, id)
 
             // Update Tasbeeh Widgets
             val tasbeehIntent = Intent(context, TasbeehWidgetProvider::class.java).apply { 
@@ -106,6 +99,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 }
 
                 updateAllWidgets()
+                scheduleNextUpdate(context)
             }
 
             ACTION_RESET_SALAWAT -> {
@@ -135,10 +129,12 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 }
 
                 updateAllWidgets()
+                scheduleNextUpdate(context)
             }
 
             ACTION_MINUTE_UPDATE -> {
                 updateAllWidgets()
+                scheduleNextUpdate(context)
             }
 
             ACTION_OPEN_APP -> {
@@ -264,119 +260,89 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 views.setViewVisibility(R.id.layout_widget_info, View.VISIBLE)
             }
 
-            val prefsApp = context.getSharedPreferences("app", Context.MODE_PRIVATE)
-            val prefsCore = context.getSharedPreferences("TasbihCore", Context.MODE_PRIVATE)
+            val prayerRepo = com.sabah.bikhushue.data.repository.PrayerTimesRepository.getInstance(context)
+            val schedule = prayerRepo.getTodayPrayersSchedule()
 
-            var lat = prefsApp.getFloat("athan_latitude", 0.0f).toDouble()
-            var lon = prefsApp.getFloat("athan_longitude", 0.0f).toDouble()
+            val colorWhite = Color.WHITE
+            val colorGold = Color.parseColor("#FEF3C7")
+            val colorLabelSoft = Color.parseColor("#E6D5A7")
+            val colorCurrentLabel = Color.parseColor("#A7F3D0")
+            val colorUrgentText = Color.parseColor("#FFFFFF")
 
-            if (lat == 0.0 && lon == 0.0) {
-                lat = prefsCore.getFloat("location_lat", 21.4225f).toDouble()
-                lon = prefsCore.getFloat("location_lon", 39.8262f).toDouble()
+            // تعيين الحالة الافتراضية لجميع خلايا الجدول (خلية عادية)
+            val cellMap = mapOf(
+                "FAJR" to Triple(R.id.layout_fajr, R.id.tv_fajr_label, R.id.tv_fajr_time),
+                "DHUHR" to Triple(R.id.layout_dhuhr, R.id.tv_dhuhr_label, R.id.tv_dhuhr_time),
+                "ASR" to Triple(R.id.layout_asr, R.id.tv_asr_label, R.id.tv_asr_time),
+                "MAGHRIB" to Triple(R.id.layout_maghrib, R.id.tv_maghrib_label, R.id.tv_maghrib_time),
+                "ISHA" to Triple(R.id.layout_isha, R.id.tv_isha_label, R.id.tv_isha_time)
+            )
+
+            for ((_, ids) in cellMap) {
+                views.setInt(ids.first, "setBackgroundResource", R.drawable.bg_widget_cell_normal)
+                views.setTextColor(ids.second, colorLabelSoft)
+                views.setTextColor(ids.third, colorWhite)
             }
-            if (lat == 0.0 && lon == 0.0) {
-                lat = 24.7136
-                lon = 46.6753
-            }
-
-            val methodIdx = prefsApp.getInt("athan_calc_method", -1)
-            val params = if (methodIdx != -1) {
-                getCalcMethodParameters(methodIdx)
-            } else {
-                val coreMethodIdx = prefsCore.getInt("calculation_method", 3)
-                val methods = arrayOf(
-                    CalculationMethod.KARACHI, CalculationMethod.NORTH_AMERICA,
-                    CalculationMethod.EGYPTIAN, CalculationMethod.UMM_AL_QURA,
-                    CalculationMethod.DUBAI, CalculationMethod.KUWAIT, CalculationMethod.QATAR
-                )
-                val method = if (coreMethodIdx in methods.indices) methods[coreMethodIdx] else CalculationMethod.UMM_AL_QURA
-                method.parameters
-            }
-
-            val coordinates = Coordinates(lat, lon)
-            val dateComponents = DateComponents.from(Date())
-            val prayerTimes = PrayerTimes(coordinates, dateComponents, params)
-
-            val formatter = SimpleDateFormat("hh:mm", Locale.US)
-            fun getAdjusted(time: Date?, prayerName: String): String {
-                if (time == null) return "--:--"
-                val offset = prefsCore.getInt("offset_${prayerName}", 0)
-                val cal = Calendar.getInstance()
-                    .apply { timeInMillis = time.time; add(Calendar.MINUTE, offset) }
-                return formatter.format(cal.time)
-            }
-
-            // Dynamic background based on theme
-            val isNightOrLunar = isNightWidget()
-            val colorWhite = if (isNightOrLunar) Color.WHITE else Color.parseColor("#212121") // Dark text for Day
-            val colorGold = if (isNightOrLunar) Color.parseColor("#FEF3C7") else Color.parseColor("#5D4037") // Brown text for Day
-
-            // Reset and Set Times
-            views.setTextColor(R.id.tv_fajr_label, colorGold)
-            views.setTextColor(R.id.tv_fajr_time, colorWhite)
-            views.setTextColor(R.id.tv_dhuhr_label, colorGold)
-            views.setTextColor(R.id.tv_dhuhr_time, colorWhite)
-            views.setTextColor(R.id.tv_asr_label, colorGold)
-            views.setTextColor(R.id.tv_asr_time, colorWhite)
-            views.setTextColor(R.id.tv_maghrib_label, colorGold)
-            views.setTextColor(R.id.tv_maghrib_time, colorWhite)
-            views.setTextColor(R.id.tv_isha_label, colorGold)
-            views.setTextColor(R.id.tv_isha_time, colorWhite)
-            
-            // Add missing Sunrise colors
+            views.setInt(R.id.layout_sunrise, "setBackgroundResource", R.drawable.bg_widget_cell_normal)
             views.setTextColor(R.id.tv_sunrise_time, colorWhite)
-            
-            // Missing label for next prayer
             views.setTextColor(R.id.tv_next_prayer_title_label, colorGold)
 
-            views.setTextViewText(R.id.tv_fajr_time, getAdjusted(prayerTimes.fajr, "FAJR"))
-            views.setTextViewText(R.id.tv_sunrise_time, getAdjusted(prayerTimes.sunrise, "SUNRISE"))
-            views.setTextViewText(R.id.tv_dhuhr_time, getAdjusted(prayerTimes.dhuhr, "DHUHR"))
-            views.setTextViewText(R.id.tv_asr_time, getAdjusted(prayerTimes.asr, "ASR"))
-            views.setTextViewText(R.id.tv_maghrib_time, getAdjusted(prayerTimes.maghrib, "MAGHRIB"))
-            views.setTextViewText(R.id.tv_isha_time, getAdjusted(prayerTimes.isha, "ISHA"))
+            // تحديد الصلاة الحالية (آخر صلاة فرض دخل وقتها) والصلاة الفرض القادمة
+            val nowMillis = System.currentTimeMillis()
+            val obligatoryItems = schedule.items.filter { it.key in cellMap.keys }
+            val currentPrayerKey = obligatoryItems.lastOrNull { it.adjustedTime.time <= nowMillis }?.key ?: "ISHA"
 
-            val currentPrayer = prayerTimes.currentPrayer()
-            val activeCurrent = if (currentPrayer == Prayer.NONE) {
-                val now = Calendar.getInstance()
-                val fajrCal = Calendar.getInstance().apply { time = prayerTimes.fajr }
-                if (now.before(fajrCal)) {
-                    Prayer.ISHA
-                } else {
-                    Prayer.NONE
-                }
+            val nextInfo = schedule.nextPrayer
+            val nextObligatoryItem = obligatoryItems.firstOrNull { it.adjustedTime.time > nowMillis }
+            val nextObligatoryKey = nextObligatoryItem?.key ?: "FAJR"
+            val nextObligatoryDiffMillis = if (nextObligatoryItem != null) {
+                (nextObligatoryItem.adjustedTime.time - nowMillis).coerceAtLeast(0L)
             } else {
-                currentPrayer
-            }
-            val colorCurrentHighlight = if (isNightOrLunar) Color.parseColor("#00FFCC") else Color.parseColor("#1B5E20") // Dark green for Day
-            when (activeCurrent) {
-                Prayer.FAJR -> {
-                    views.setTextColor(R.id.tv_fajr_label, colorCurrentHighlight)
-                    views.setTextColor(R.id.tv_fajr_time, colorCurrentHighlight)
-                }
-                Prayer.DHUHR -> {
-                    views.setTextColor(R.id.tv_dhuhr_label, colorCurrentHighlight)
-                    views.setTextColor(R.id.tv_dhuhr_time, colorCurrentHighlight)
-                }
-                Prayer.ASR -> {
-                    views.setTextColor(R.id.tv_asr_label, colorCurrentHighlight)
-                    views.setTextColor(R.id.tv_asr_time, colorCurrentHighlight)
-                }
-                Prayer.MAGHRIB -> {
-                    views.setTextColor(R.id.tv_maghrib_label, colorCurrentHighlight)
-                    views.setTextColor(R.id.tv_maghrib_time, colorCurrentHighlight)
-                }
-                Prayer.ISHA -> {
-                    views.setTextColor(R.id.tv_isha_label, colorCurrentHighlight)
-                    views.setTextColor(R.id.tv_isha_time, colorCurrentHighlight)
-                }
-                else -> {}
+                // بعد العشاء: الفجر القادم يكون بعد السحور بساعة تقريباً
+                (nextInfo.diffMillis + 60L * 60L * 1000L).coerceAtLeast(0L)
             }
 
-            val cityName = prefsApp.getString("athan_city_name", null) 
-                ?: prefsCore.getString("user_city_name", "الرياض")
+            // حساب درجة التدرج اللوني نحو الأحمر كلما اقترب وقت الصلاة القادمة
+            val nextObligatoryBg = getNextPrayerUrgencyDrawable(nextObligatoryDiffMillis)
+            val nextCardBg = getNextPrayerUrgencyDrawable(nextInfo.diffMillis)
+
+            val timeFormatter = SimpleDateFormat("hh:mm", Locale.US)
+            for (item in schedule.items) {
+                val timeStr = timeFormatter.format(item.adjustedTime)
+                if (item.key == "SUHOOR") {
+                    views.setTextViewText(R.id.tv_sunrise_time, timeStr)
+                    if (item.isNext) {
+                        views.setInt(R.id.layout_sunrise, "setBackgroundResource", nextCardBg)
+                        views.setTextColor(R.id.tv_sunrise_time, colorUrgentText)
+                    }
+                    continue
+                }
+
+                val triple = cellMap[item.key] ?: continue
+                views.setTextViewText(triple.third, timeStr)
+
+                when (item.key) {
+                    nextObligatoryKey -> {
+                        // خلية الصلاة القادمة: تتدرج نحو الأحمر كلما اقترب وقتها
+                        views.setInt(triple.first, "setBackgroundResource", nextObligatoryBg)
+                        views.setTextColor(triple.second, colorGold)
+                        views.setTextColor(triple.third, colorUrgentText)
+                    }
+                    currentPrayerKey -> {
+                        // خلية الصلاة الحالية: لون زمردي مميز وواضح
+                        views.setInt(triple.first, "setBackgroundResource", R.drawable.bg_widget_cell_current)
+                        views.setTextColor(triple.second, colorCurrentLabel)
+                        views.setTextColor(triple.third, colorWhite)
+                    }
+                }
+            }
+
+            // تطبيق التدرج اللوني نفسه على خلية "الصلاة القادمة" العلوية
+            views.setInt(R.id.cell_next_prayer, "setBackgroundResource", nextCardBg)
+
+            val cityName = schedule.cityName.ifBlank { "الرياض" }
             views.setTextViewText(R.id.tv_widget_city, cityName)
-            views.setTextColor(R.id.tv_widget_city, colorWhite)
+            views.setTextColor(R.id.tv_widget_city, colorGold)
 
             val currentSalawatCount = context.getSharedPreferences("SalawatProgress", Context.MODE_PRIVATE)
                 .getInt(KEY_SALAWAT_COUNT, 0)
@@ -389,50 +355,36 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             views.setTextViewText(R.id.tv_widget_rounds, currentRounds.toString())
             views.setTextColor(R.id.tv_widget_rounds, colorGold)
 
-            val is24 = android.text.format.DateFormat.is24HourFormat(context)
-            val timeFormat = SimpleDateFormat(if (is24) "HH:mm" else "h:mm", Locale.ENGLISH)
-            views.setTextViewText(R.id.widget_clock, timeFormat.format(Date()))
+            // Clock is handled by TextClock in XML
             views.setTextColor(R.id.widget_clock, colorWhite)
-
             views.setTextColor(R.id.tv_motivational_msg, colorWhite)
 
-            var nextPrayer = prayerTimes.nextPrayer()
-            
-            // Skip Sunrise and point to Dhuhr instead
-            if (nextPrayer == Prayer.SUNRISE) {
-                nextPrayer = Prayer.DHUHR
+            val nameAr = when (nextInfo.key) {
+                "SUHOOR" -> "السحر"
+                "FAJR" -> "الفجر"
+                "DHUHR" -> "الظهر"
+                "ASR" -> "العصر"
+                "MAGHRIB" -> "المغرب"
+                "ISHA" -> "العشاء"
+                else -> nextInfo.arabicName.replace("صلاة ", "")
             }
 
-            if (nextPrayer != Prayer.NONE) {
-                val nextTime = prayerTimes.timeForPrayer(nextPrayer)
-                val offset = prefsCore.getInt("offset_${nextPrayer.name}", 0)
-                val adjustedNextTime = nextTime.time + (offset * 60 * 1000)
-                val diff = adjustedNextTime - Date().time
+            views.setTextViewText(R.id.tv_next_prayer_name_info, nameAr)
+            views.setTextColor(R.id.tv_next_prayer_name_info, colorWhite)
+
+            val diff = nextInfo.diffMillis
+            if (diff > 0) {
                 val h = TimeUnit.MILLISECONDS.toHours(diff)
-                val m = TimeUnit.MILLISECONDS.toMinutes(diff) % 60
-
-                val nameAr = when (nextPrayer) {
-                    Prayer.FAJR -> "الفجر"
-                    Prayer.DHUHR -> "الظهر"
-                    Prayer.ASR -> "العصر"
-                    Prayer.MAGHRIB -> "المغرب"
-                    Prayer.ISHA -> "العشاء"
-                    else -> "الصلاة"
-                }
-                views.setTextViewText(
-                    R.id.tv_next_prayer_name_info,
-                    nameAr
-                )
-                views.setTextColor(R.id.tv_next_prayer_name_info, colorWhite)
-                views.setTextViewText(
-                    R.id.tv_remaining_time,
-                    String.format(Locale.US, "%02d:%02d", h, m)
-                )
-                views.setTextColor(R.id.tv_remaining_time, colorGold)
+                val m = (TimeUnit.MILLISECONDS.toMinutes(diff) % 60)
+                views.setTextViewText(R.id.tv_remaining_time, String.format(Locale.US, "%02d:%02d", h, m))
+            } else {
+                views.setTextViewText(R.id.tv_remaining_time, "00:00")
             }
+            val nextMins = TimeUnit.MILLISECONDS.toMinutes(diff.coerceAtLeast(0L))
+            views.setTextColor(R.id.tv_remaining_time, if (nextMins <= 15L) colorWhite else colorGold)
 
             // Click Intents
-            val providerClass = if (isNightWidget()) PrayerWidgetProvider::class.java else PrayerWidgetDayProvider::class.java
+            val providerClass = PrayerWidgetProvider::class.java
             
             val clickIntent = Intent(context, providerClass).apply {
                 action = ACTION_COUNT_SALAWAT
@@ -468,11 +420,11 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_MUTABLE
             )
             views.setOnClickPendingIntent(R.id.iv_widget_reset, resetPendingIntent)
-            
-            if (isNightOrLunar) {
-                views.setImageViewResource(R.id.iv_widget_bg_mosque, R.drawable.rfrf)
+            val sampledBg = com.sabah.bikhushue.utils.BitmapUtils.decodeSampledBitmapFromResource(context.resources, R.drawable.rfrf, 200, 110)
+            if (sampledBg != null) {
+                views.setImageViewBitmap(R.id.iv_widget_bg_mosque, sampledBg)
             } else {
-                views.setImageViewResource(R.id.iv_widget_bg_mosque, R.drawable.pop)
+                views.setImageViewResource(R.id.iv_widget_bg_mosque, R.drawable.rfrf)
             }
 
         } catch (e: Exception) {
@@ -481,6 +433,21 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
         }
 
         appWidgetManager.updateAppWidget(appWidgetId, views)
+    }
+
+    /**
+     * يُرجع خلفية خلية الصلاة القادمة بدرجة تدرج لوني نحو الأحمر كلما اقترب وقت الأذان:
+     * > 60 د (ذهبي دافئ) ← 31-60 د (برتقالي) ← 16-30 د (برتقالي محمرّ) ← 6-15 د (أحمر قرمزي) ← ≤ 5 د (أحمر ساطع)
+     */
+    private fun getNextPrayerUrgencyDrawable(diffMillis: Long): Int {
+        val mins = TimeUnit.MILLISECONDS.toMinutes(diffMillis.coerceAtLeast(0L))
+        return when {
+            mins <= 5L -> R.drawable.bg_widget_cell_next_5
+            mins <= 15L -> R.drawable.bg_widget_cell_next_4
+            mins <= 30L -> R.drawable.bg_widget_cell_next_3
+            mins <= 60L -> R.drawable.bg_widget_cell_next_2
+            else -> R.drawable.bg_widget_cell_next_1
+        }
     }
 
     private fun getCalcMethodParameters(index: Int): com.batoulapps.adhan.CalculationParameters {

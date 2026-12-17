@@ -1,0 +1,271 @@
+<?xml version="1.0" encoding="utf-8"?>
+<com.google.android.material.card.MaterialCardView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/cardHadithRoot"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginHorizontal="16dp"
+    android:layout_marginVertical="7dp"
+    app:cardCornerRadius="18dp"
+    app:cardElevation="2dp"
+    app:strokeWidth="1.2dp"
+    app:strokeColor="#C5A059"
+    app:cardBackgroundColor="#FFFFFF">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <!-- Top Header: Hadith Number Badge & Book Title Badge -->
+        <RelativeLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="12dp">
+
+            <!-- Hadith Number Badge (Right aligned for RTL) -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardHadithNumberBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentStart="true"
+                android:layout_centerVertical="true"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="1dp"
+                app:strokeColor="#C5A059"
+                app:cardBackgroundColor="#15C5A059">
+
+                <TextView
+                    android:id="@+id/tvHadithNumber"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="الحديث 1"
+                    android:textColor="#2E5B42"
+                    android:textSize="13sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/uthman_taha_naskh_bold" />
+            </com.google.android.material.card.MaterialCardView>
+
+            <!-- Book Title Badge -->
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardBookBadge"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_alignParentEnd="true"
+                android:layout_centerVertical="true"
+                app:cardCornerRadius="10dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0.8dp"
+                app:strokeColor="#8B7355"
+                app:cardBackgroundColor="#0D8B7355">
+
+                <TextView
+                    android:id="@+id/tvBookTitle"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:paddingHorizontal="10dp"
+                    android:paddingVertical="4dp"
+                    android:text="الأربعون النووية"
+                    android:textColor="#8B7355"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/uthman_taha_naskh_regular" />
+            </com.google.android.material.card.MaterialCardView>
+        </RelativeLayout>
+
+        <!-- Divider line -->
+        <View
+            android:id="@+id/vHeaderDivider"
+            android:layout_width="match_parent"
+            android:layout_height="0.8dp"
+            android:layout_marginBottom="12dp"
+            android:background="#20C5A059" />
+
+        <!-- Arabic Hadith Text -->
+        <TextView
+            android:id="@+id/tvHadithArabic"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:textColor="#212121"
+            android:textSize="18.5sp"
+            android:lineSpacingExtra="8dp"
+            android:lineSpacingMultiplier="1.2"
+            android:gravity="start|center_vertical"
+            android:fontFamily="@font/amiri_quran" />
+
+        <!-- Toggle English Translation Button -->
+        <LinearLayout
+            android:id="@+id/btnToggleTranslation"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="12dp"
+            android:clickable="true"
+            android:focusable="true"
+            android:background="?attr/selectableItemBackground"
+            android:paddingVertical="4dp"
+            android:paddingHorizontal="6dp">
+
+            <TextView
+                android:id="@+id/tvToggleTranslation"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="عرض الترجمة الإنجليزية (English)"
+                android:textColor="#607D8B"
+                android:textSize="12sp"
+                android:fontFamily="@font/uthman_taha_naskh_regular" />
+
+            <ImageView
+                android:id="@+id/ivTranslationArrow"
+                android:layout_width="14dp"
+                android:layout_height="14dp"
+                android:layout_marginStart="4dp"
+                android:src="@drawable/ic_arrow_left"
+                android:rotation="270"
+                app:tint="#607D8B" />
+        </LinearLayout>
+
+        <!-- Expandable English Translation Container -->
+        <LinearLayout
+            android:id="@+id/llTranslationContainer"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:layout_marginTop="8dp"
+            android:padding="12dp"
+            android:visibility="gone"
+            android:background="#0A000000">
+
+            <TextView
+                android:id="@+id/tvEnglishNarrator"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#78909C"
+                android:textSize="13sp"
+                android:textStyle="italic"
+                android:layout_marginBottom="4dp"
+                android:visibility="gone" />
+
+            <TextView
+                android:id="@+id/tvEnglishText"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:textColor="#37474F"
+                android:textSize="14sp"
+                android:lineSpacingExtra="4dp"
+                android:textIsSelectable="true" />
+        </LinearLayout>
+
+        <!-- Hadith Attribution / Reference Banner -->
+        <com.google.android.material.card.MaterialCardView
+            android:id="@+id/cardHadithReference"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            app:cardCornerRadius="10dp"
+            app:cardElevation="0dp"
+            app:strokeWidth="0.8dp"
+            app:strokeColor="#302E5B42"
+            app:cardBackgroundColor="#0D2E5B42">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal"
+                android:gravity="center_vertical"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="6dp">
+
+                <TextView
+                    android:id="@+id/tvRefLabel"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="📌 المصدر والتخريج:"
+                    android:textColor="#2E5B42"
+                    android:textSize="12sp"
+                    android:textStyle="bold"
+                    android:fontFamily="@font/uthman_taha_naskh_bold"
+                    android:layout_marginEnd="6dp" />
+
+                <TextView
+                    android:id="@+id/tvHadithReference"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="صحيح البخاري ✦ كتاب بدء الوحي ✦ حديث رقم: 1"
+                    android:textColor="#3D2B1F"
+                    android:textSize="12sp"
+                    android:fontFamily="@font/uthman_taha_naskh_regular" />
+            </LinearLayout>
+        </com.google.android.material.card.MaterialCardView>
+
+        <!-- Bottom Action Bar (Favorite, Share, Copy) -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="horizontal"
+            android:gravity="center_vertical"
+            android:layout_marginTop="14dp"
+            android:paddingTop="8dp">
+
+            <!-- Favorite Button -->
+            <ImageView
+                android:id="@+id/btnFavoriteHadith"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:padding="8dp"
+                android:src="@drawable/ic_favorite_border"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                app:tint="#C5A059"
+                android:contentDescription="حفظ في المفضلة" />
+
+            <!-- Copy Button -->
+            <ImageView
+                android:id="@+id/btnCopyHadith"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="6dp"
+                android:padding="8dp"
+                android:src="@drawable/ic_copy"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                app:tint="#8B7355"
+                android:contentDescription="نسخ الحديث" />
+
+            <!-- Share Button -->
+            <ImageView
+                android:id="@+id/btnShareHadith"
+                android:layout_width="38dp"
+                android:layout_height="38dp"
+                android:layout_marginStart="6dp"
+                android:padding="8dp"
+                android:src="@drawable/ic_share"
+                android:background="?attr/selectableItemBackgroundBorderless"
+                android:clickable="true"
+                android:focusable="true"
+                app:tint="#8B7355"
+                android:contentDescription="مشاركة الحديث" />
+
+            <View
+                android:layout_width="0dp"
+                android:layout_height="1dp"
+                android:layout_weight="1" />
+
+            <!-- Book Author Subtitle (if available) -->
+            <TextView
+                android:id="@+id/tvBookAuthor"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="#9E9E9E"
+                android:textSize="11.5sp"
+                android:fontFamily="@font/uthman_taha_naskh_regular" />
+        </LinearLayout>
+    </LinearLayout>
+</com.google.android.material.card.MaterialCardView>

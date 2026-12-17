@@ -7,9 +7,6 @@
         <item name="colorSurface">#FFF8E1</item>
         <item name="colorOnSurface">#3D2B1F</item>
         <item name="android:colorBackground">#F4ECD8</item>
-        <item name="android:statusBarColor">#E6DCC8</item>
-        <item name="android:navigationBarColor">#E6DCC8</item>
-        <item name="android:windowLightStatusBar">true</item>
 
         <item name="fontFamily">@font/uthman_taha_naskh_regular</item>
         <item name="android:fontFamily">@font/uthman_taha_naskh_regular</item>
@@ -18,8 +15,5 @@
     <!-- Splash Theme to avoid white flash and use animated background -->
     <style name="Theme.Splash" parent="Theme.MaterialComponents.Light.NoActionBar">
         <item name="android:windowBackground">#050510</item>
-        <item name="android:statusBarColor">@android:color/transparent</item>
-        <item name="android:navigationBarColor">@android:color/transparent</item>
-        <item name="android:windowLightStatusBar">false</item>
     </style>
 </resources>

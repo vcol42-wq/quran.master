@@ -7,5 +7,6 @@ contextBridge.exposeInMainWorld('electronAPI', {
   close: () => ipcRenderer.send('window-close'),
   sendNotification: (title, body) => ipcRenderer.send('notify', { title, body }),
   openExternal: (url) => ipcRenderer.send('open-external', url),
-  getAppVersion: () => '1.0.0'
+  setKeepScreenAwake: (enable) => ipcRenderer.send('set-keep-screen-awake', !!enable),
+  getAppVersion: () => '1.7.0'
 });
