@@ -23,3 +23,11 @@ Sabbeh_Portable/
 create_shortcut.ps1
 *.log
 release/
+app/release/
+app/.gradle/
+app/.idea/
+desktop/dist_store/
+desktop/dist/
+databases_backup/
+postman/
+.postman/

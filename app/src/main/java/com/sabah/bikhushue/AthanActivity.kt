@@ -243,8 +243,9 @@ class AthanActivity : AppCompatActivity() {
             "الصوت المحدد: ${state.selectedRingtoneTitle}"
 
         val spinnerCalcMethod = findViewById<Spinner>(R.id.spinnerCalcMethod)
-        if (spinnerCalcMethod != null && spinnerCalcMethod.selectedItemPosition != state.selectedCalcMethodIndex) {
-            spinnerCalcMethod.setSelection(state.selectedCalcMethodIndex)
+        val safeMethodIdx = state.selectedCalcMethodIndex.coerceIn(0, PrayerTimesRepository.CALCULATION_METHOD_NAMES.lastIndex)
+        if (spinnerCalcMethod != null && spinnerCalcMethod.selectedItemPosition != safeMethodIdx) {
+            spinnerCalcMethod.setSelection(safeMethodIdx)
         }
 
         // Render Prayer Table & Next Prayer

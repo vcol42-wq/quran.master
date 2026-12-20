@@ -37,8 +37,7 @@ class PrayerTimesRepository(private val context: Context) {
             "قطر",
             "الكويت",
             "سنغافورة",
-            "تركيا (رئاسة الشؤون الدينية)",
-            "معهد الجيوفيزياء بجامعة طهران"
+            "تركيا (رئاسة الشؤون الدينية)"
         )
 
         fun getPrayerArabicName(key: String): String {
@@ -104,14 +103,9 @@ class PrayerTimesRepository(private val context: Context) {
             7 -> CalculationMethod.KUWAIT
             8 -> CalculationMethod.SINGAPORE
             9 -> CalculationMethod.MOON_SIGHTING_COMMITTEE
-            10 -> CalculationMethod.OTHER
             else -> CalculationMethod.UMM_AL_QURA
         }
         return method.parameters.apply {
-            if (methodIdx == 10) {
-                fajrAngle = 17.7
-                ishaAngle = 14.0
-            }
             madhab = Madhab.SHAFI
         }
     }

@@ -462,12 +462,6 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             7 -> CalculationMethod.KUWAIT.parameters
             8 -> CalculationMethod.SINGAPORE.parameters
             9 -> CalculationMethod.MUSLIM_WORLD_LEAGUE.parameters
-            10 -> {
-                val params = CalculationMethod.OTHER.parameters
-                params.fajrAngle = 17.7
-                params.ishaAngle = 14.0
-                params
-            }
             else -> CalculationMethod.UMM_AL_QURA.parameters
         }
     }

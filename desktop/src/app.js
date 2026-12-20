@@ -7560,8 +7560,7 @@ const PRAYER_CALC_METHODS = [
   { name: 'وزارة الأوقاف القطرية', fajr: 18.0, isha: 90 },
   { name: 'وزارة الأوقاف الكويتية', fajr: 18.0, isha: 17.5 },
   { name: 'سنغافورة (MUIS)', fajr: 20.0, isha: 18.0 },
-  { name: 'رئاسة الشؤون الدينية التركية (Diyanet)', fajr: 18.0, isha: 17.0 },
-  { name: 'معهد الجيوفيزياء بجامعة طهران', fajr: 17.7, isha: 14.0 }
+  { name: 'رئاسة الشؤون الدينية التركية (Diyanet)', fajr: 18.0, isha: 17.0 }
 ];
 
 const PRESET_ISLAMIC_CITIES = [
@@ -7623,6 +7622,9 @@ function setupPrayerEngine() {
   let lng = parseFloat(localStorage.getItem('sb_prayer_lng') || '39.8262');
   let cityName = localStorage.getItem('sb_prayer_city') || 'مكة المكرمة - المملكة العربية السعودية';
   let calcMethodIdx = parseInt(localStorage.getItem('sb_prayer_calc_method') || '0', 10);
+  if (isNaN(calcMethodIdx) || calcMethodIdx < 0 || calcMethodIdx >= PRAYER_CALC_METHODS.length) {
+    calcMethodIdx = 0;
+  }
   let madhab = localStorage.getItem('sb_prayer_madhab') || 'shafi';
   let isGlobalSoundEnabled = (localStorage.getItem('sb_prayer_global_sound') !== 'false');
   let alertType = localStorage.getItem('sb_prayer_alert_type') || 'full'; // 'full', 'takbeerat', 'gentle', 'silent'

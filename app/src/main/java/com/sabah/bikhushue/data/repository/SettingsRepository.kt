@@ -94,6 +94,9 @@ class SettingsRepository(context: Context) {
         if (calcMethod == -1) {
             calcMethod = tasbihCorePrefs.getInt("calculation_method", 0)
         }
+        if (calcMethod !in PrayerTimesRepository.CALCULATION_METHOD_NAMES.indices) {
+            calcMethod = 0
+        }
 
         val isSoundEnabled = appPrefs.getBoolean("athan_sound_enabled", true)
         val soundUri = appPrefs.getString("athan_sound_uri", "default") ?: "default"
