@@ -143,8 +143,9 @@ class PrayerTimesRepository(private val context: Context) {
 
         val nowMillis = System.currentTimeMillis()
 
-        // تحديد الصلاة/الموعد القادم بدقة متناهية بناءً على الأوقات المعدلة الفعلية
-        val nextPair = adjustedPrayers.firstOrNull { it.second.time > nowMillis }
+        // تحديد الصلاة الفرض القادمة بدقة (دون احتساب وقت السحر ضمن الصلاة القادمة)
+        val obligatoryPrayers = adjustedPrayers.filter { it.first != "SUHOOR" }
+        val nextPair = obligatoryPrayers.firstOrNull { it.second.time > nowMillis }
         val nextKey: String
         val nextTargetTime: Date?
 
@@ -152,11 +153,11 @@ class PrayerTimesRepository(private val context: Context) {
             nextKey = nextPair.first
             nextTargetTime = nextPair.second
         } else {
-            // بعد صلاة العشاء -> الانتقال التلقائي لوقت السحر (قبل فجر الغد بساعة)
+            // بعد صلاة العشاء -> الانتقال التلقائي لصلاة فجر الغد
             val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
             val tomorrowPrayers = PrayerTimes(coordinates, DateComponents.from(tomorrow.time), params)
-            nextKey = "SUHOOR"
-            nextTargetTime = computeSuhoor(tomorrowPrayers.fajr)
+            nextKey = "FAJR"
+            nextTargetTime = adjust(tomorrowPrayers.fajr, "FAJR")
         }
 
         val timeFormat = SimpleDateFormat("hh:mm a", Locale.forLanguageTag("ar"))
@@ -221,7 +222,8 @@ class PrayerTimesRepository(private val context: Context) {
 
         val nowMillis = System.currentTimeMillis()
 
-        val nextPair = adjustedPrayers.firstOrNull { it.second.time > nowMillis }
+        val obligatoryPrayers = adjustedPrayers.filter { it.first != "SUHOOR" }
+        val nextPair = obligatoryPrayers.firstOrNull { it.second.time > nowMillis }
         val nextKey: String
         val nextTargetTime: Date?
 
@@ -231,8 +233,8 @@ class PrayerTimesRepository(private val context: Context) {
         } else {
             val tomorrow = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
             val tomorrowPrayers = PrayerTimes(coordinates, DateComponents.from(tomorrow.time), params)
-            nextKey = "SUHOOR"
-            nextTargetTime = computeSuhoor(tomorrowPrayers.fajr)
+            nextKey = "FAJR"
+            nextTargetTime = adjust(tomorrowPrayers.fajr, "FAJR")
         }
 
         return buildNextPrayerInfo(nextKey, nextTargetTime, timeFormat)

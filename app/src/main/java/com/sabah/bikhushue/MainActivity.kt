@@ -935,14 +935,7 @@ class MainActivity : AppCompatActivity() {
                     }
                     speechEngine?.stop()
                     tvLiveSpeech?.text = "🎉 أحسنت! تلاوة ممتازة ومتقنة"
-                    try {
-                        val vibrator = getSystemService(Context.VIBRATOR_SERVICE) as? android.os.Vibrator
-                        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-                            vibrator?.vibrate(android.os.VibrationEffect.createOneShot(150, android.os.VibrationEffect.DEFAULT_AMPLITUDE))
-                        } else {
-                            vibrator?.vibrate(150)
-                        }
-                    } catch (_: Exception) {}
+                    com.sabah.bikhushue.utils.HapticUtils.vibrateSoftConfirm(this)
 
                     mainHandler.postDelayed({
                         isTransitioningToNextAyah = false

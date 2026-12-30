@@ -138,8 +138,8 @@ class SpiralTasbeehActivity : AppCompatActivity() {
             if (counter > 100) {
                 counter = 0 // "Zeroes out" (يصفر)
                 hundredsCounter++
-                playGoalHaptic()
-                playGoalSound()
+                playClickHaptic()
+                playClickSound()
             } else if (counter == 100) {
                 // Keep showing 100
                 playGoalHaptic()
@@ -309,35 +309,11 @@ class SpiralTasbeehActivity : AppCompatActivity() {
     }
 
     private fun playClickHaptic() {
-        try {
-            if (!vibrator.hasVibrator()) return
-            val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
-            if (!prefs.getBoolean("vibrate_enabled", true)) return
-            
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createOneShot(10, VibrationEffect.DEFAULT_AMPLITUDE))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(10)
-            }
-        } catch (e: Exception) {}
+        com.sabah.bikhushue.utils.HapticUtils.vibrateTick(this)
     }
 
     private fun playGoalHaptic() {
-        try {
-            if (!vibrator.hasVibrator()) return
-            val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
-            if (!prefs.getBoolean("vibrate_enabled", true)) return
-            
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val timings = longArrayOf(0, 100, 50, 100)
-                val amplitudes = intArrayOf(0, 255, 0, 255)
-                vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(longArrayOf(0, 100, 50, 100), -1)
-            }
-        } catch (e: Exception) {}
+        com.sabah.bikhushue.utils.HapticUtils.vibrateGoal(this)
     }
 
     private fun playClickSound() {

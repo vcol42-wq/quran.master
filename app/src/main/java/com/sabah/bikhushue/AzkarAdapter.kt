@@ -129,34 +129,17 @@ class AzkarAdapter(
                 val soundOn = prefs.getBoolean("sound_on", true)
 
                 if (item.currentCount == 0) {
-                    // صوت واهتزاز خفيف واضح عند إتمام العدد المطلوب
+                    // صوت واهتزاز خفيف هادئ عند إتمام العدد المطلوب
                     if (soundOn) {
                         try { audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK, 0.8f) } catch (_: Exception) {}
                     }
                     if (vibrationOn) {
-                        try {
-                            if (vibrator.hasVibrator()) {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                    vibrator.vibrate(VibrationEffect.createOneShot(45L, 120))
-                                } else {
-                                    @Suppress("DEPRECATION")
-                                    vibrator.vibrate(45L)
-                                }
-                            } else {
-                                holder.cardAzkarRoot.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-                            }
-                        } catch (_: Exception) {}
+                        com.sabah.bikhushue.utils.HapticUtils.vibrateSoftConfirm(context)
                     }
                 } else {
-                    // نقرة خفيفة أثناء العد
+                    // نقرة خفيفة وهادئة أثناء العد
                     if (vibrationOn) {
-                        try {
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator.hasVibrator()) {
-                                vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
-                            } else {
-                                holder.cardAzkarRoot.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-                            }
-                        } catch (_: Exception) {}
+                        com.sabah.bikhushue.utils.HapticUtils.vibrateTick(context)
                     }
                     if (soundOn) {
                         try { audioManager.playSoundEffect(AudioManager.FX_KEY_CLICK, 0.3f) } catch (_: Exception) {}

@@ -84,19 +84,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                     setPackage(context.packageName)
                 })
 
-                try {
-                    @Suppress("DEPRECATION")
-                    val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
-                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        vibrator.vibrate(VibrationEffect.createOneShot(35, 120))
-                    } else {
-                        vibrator.vibrate(35)
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Vibration error", e)
-                }
+                com.sabah.bikhushue.utils.HapticUtils.vibrateTick(context)
 
                 updateAllWidgets()
                 scheduleNextUpdate(context)
@@ -114,19 +102,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                     setPackage(context.packageName)
                 })
 
-                try {
-                    @Suppress("DEPRECATION")
-                    val vibrator = context.getSystemService(Context.VIBRATOR_SERVICE) as Vibrator
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_HEAVY_CLICK))
-                    } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                        vibrator.vibrate(VibrationEffect.createOneShot(50, 200))
-                    } else {
-                        vibrator.vibrate(50)
-                    }
-                } catch (e: Exception) {
-                    Log.e(TAG, "Vibration error", e)
-                }
+                com.sabah.bikhushue.utils.HapticUtils.vibrateSoftConfirm(context)
 
                 updateAllWidgets()
                 scheduleNextUpdate(context)
@@ -287,58 +263,38 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.tv_sunrise_time, colorWhite)
             views.setTextColor(R.id.tv_next_prayer_title_label, colorGold)
 
-            // تحديد الصلاة الحالية (آخر صلاة فرض دخل وقتها) والصلاة الفرض القادمة
+            // تحديد الصلاة الحالية (آخر صلاة فرض دخل وقتها)
             val nowMillis = System.currentTimeMillis()
             val obligatoryItems = schedule.items.filter { it.key in cellMap.keys }
             val currentPrayerKey = obligatoryItems.lastOrNull { it.adjustedTime.time <= nowMillis }?.key ?: "ISHA"
 
             val nextInfo = schedule.nextPrayer
-            val nextObligatoryItem = obligatoryItems.firstOrNull { it.adjustedTime.time > nowMillis }
-            val nextObligatoryKey = nextObligatoryItem?.key ?: "FAJR"
-            val nextObligatoryDiffMillis = if (nextObligatoryItem != null) {
-                (nextObligatoryItem.adjustedTime.time - nowMillis).coerceAtLeast(0L)
-            } else {
-                // بعد العشاء: الفجر القادم يكون بعد السحور بساعة تقريباً
-                (nextInfo.diffMillis + 60L * 60L * 1000L).coerceAtLeast(0L)
-            }
-
-            // حساب درجة التدرج اللوني نحو الأحمر كلما اقترب وقت الصلاة القادمة
-            val nextObligatoryBg = getNextPrayerUrgencyDrawable(nextObligatoryDiffMillis)
-            val nextCardBg = getNextPrayerUrgencyDrawable(nextInfo.diffMillis)
 
             val timeFormatter = SimpleDateFormat("hh:mm", Locale.US)
             for (item in schedule.items) {
                 val timeStr = timeFormatter.format(item.adjustedTime)
                 if (item.key == "SUHOOR") {
+                    // خلية السحر بلونها الطبيعي بدون تلوين ولا تُحسب ضمن الصلاة القادمة
                     views.setTextViewText(R.id.tv_sunrise_time, timeStr)
-                    if (item.isNext) {
-                        views.setInt(R.id.layout_sunrise, "setBackgroundResource", nextCardBg)
-                        views.setTextColor(R.id.tv_sunrise_time, colorUrgentText)
-                    }
+                    views.setInt(R.id.layout_sunrise, "setBackgroundResource", R.drawable.bg_widget_cell_normal)
+                    views.setTextColor(R.id.tv_sunrise_time, colorWhite)
                     continue
                 }
 
                 val triple = cellMap[item.key] ?: continue
                 views.setTextViewText(triple.third, timeStr)
 
-                when (item.key) {
-                    nextObligatoryKey -> {
-                        // خلية الصلاة القادمة: تتدرج نحو الأحمر كلما اقترب وقتها
-                        views.setInt(triple.first, "setBackgroundResource", nextObligatoryBg)
-                        views.setTextColor(triple.second, colorGold)
-                        views.setTextColor(triple.third, colorUrgentText)
-                    }
-                    currentPrayerKey -> {
-                        // خلية الصلاة الحالية: لون زمردي مميز وواضح
-                        views.setInt(triple.first, "setBackgroundResource", R.drawable.bg_widget_cell_current)
-                        views.setTextColor(triple.second, colorCurrentLabel)
-                        views.setTextColor(triple.third, colorWhite)
-                    }
+                if (item.key == currentPrayerKey) {
+                    // خلية الصلاة الحالية فقط: لون زمردي مميز وواضح
+                    views.setInt(triple.first, "setBackgroundResource", R.drawable.bg_widget_cell_current)
+                    views.setTextColor(triple.second, colorCurrentLabel)
+                    views.setTextColor(triple.third, colorWhite)
                 }
             }
 
-            // تطبيق التدرج اللوني نفسه على خلية "الصلاة القادمة" العلوية
-            views.setInt(R.id.cell_next_prayer, "setBackgroundResource", nextCardBg)
+            // خلية الوقت المتبقي للصلاة القادمة: خلفية طبيعية هادئة بدون تلوين
+            views.setInt(R.id.cell_next_prayer, "setBackgroundResource", R.drawable.bg_widget_cell_normal)
+            views.setTextViewText(R.id.tv_next_prayer_title_label, "الوقت المتبقي لصلاة")
 
             val cityName = schedule.cityName.ifBlank { "الرياض" }
             views.setTextViewText(R.id.tv_widget_city, cityName)
@@ -380,8 +336,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             } else {
                 views.setTextViewText(R.id.tv_remaining_time, "00:00")
             }
-            val nextMins = TimeUnit.MILLISECONDS.toMinutes(diff.coerceAtLeast(0L))
-            views.setTextColor(R.id.tv_remaining_time, if (nextMins <= 15L) colorWhite else colorGold)
+            views.setTextColor(R.id.tv_remaining_time, colorGold)
 
             // Click Intents
             val providerClass = PrayerWidgetProvider::class.java

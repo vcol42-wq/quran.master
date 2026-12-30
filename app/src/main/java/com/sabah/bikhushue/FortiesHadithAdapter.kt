@@ -37,14 +37,7 @@ class FortiesHadithAdapter(
     }
 
     private fun performHapticFeedback() {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                vibrator.vibrate(VibrationEffect.createOneShot(25, VibrationEffect.DEFAULT_AMPLITUDE))
-            } else {
-                @Suppress("DEPRECATION")
-                vibrator.vibrate(25)
-            }
-        } catch (_: Exception) {}
+        com.sabah.bikhushue.utils.HapticUtils.vibrateTick(context)
     }
 
     fun updateData(newList: List<FortiesHadithItem>) {

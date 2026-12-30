@@ -588,15 +588,7 @@ class TasbeehActivity : AppCompatActivity() {
     }
     
     private fun playVibrateTick() {
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && vibrator.hasVibrator()) {
-                vibrator.vibrate(VibrationEffect.createPredefined(VibrationEffect.EFFECT_TICK))
-            } else {
-                tasbeehRoot.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP)
-            }
-        } catch (e: Exception) {
-            try { tasbeehRoot.performHapticFeedback(HapticFeedbackConstants.KEYBOARD_TAP) } catch (ex: Exception) {}
-        }
+        com.sabah.bikhushue.utils.HapticUtils.vibrateTick(this)
     }
     
     private fun playSoundTick() {
@@ -606,16 +598,7 @@ class TasbeehActivity : AppCompatActivity() {
     }
     
     private fun playVibrateGoalReached() {
-        try {
-            if (vibrator.hasVibrator()) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    vibrator.vibrate(VibrationEffect.createWaveform(longArrayOf(0, 100, 50, 100), -1))
-                } else {
-                    @Suppress("DEPRECATION")
-                    vibrator.vibrate(300)
-                }
-            }
-        } catch (e: Exception) {}
+        com.sabah.bikhushue.utils.HapticUtils.vibrateGoal(this)
     }
     
     private fun playSoundGoalReached() {
