@@ -164,6 +164,14 @@ class HomeActivity : AppCompatActivity() {
             startActivity(Intent(this, AthanActivity::class.java))
         }
 
+        // 7.5 كارت منبه السحور (يفتح قسم ضبط منبه السحور الاحترافي مباشرة)
+        findViewById<View>(R.id.cardSuhoor)?.setOnClickListener {
+            performHapticClick()
+            val intent = Intent(this, AthanActivity::class.java)
+            intent.putExtra("open_suhoor_settings", true)
+            startActivity(intent)
+        }
+
         // 8. كارت الأحاديث النبوية (الأربعينات النبوية)
         findViewById<View>(R.id.cardHadith)?.setOnClickListener {
             performHapticClick()
@@ -232,7 +240,7 @@ class HomeActivity : AppCompatActivity() {
         val gridShadowIds = listOf(
             R.id.cardQuranShadow, R.id.cardAzkarShadow,
             R.id.cardTasbeehShadow, R.id.cardIstighfarShadow, R.id.cardPrayerShadow,
-            R.id.cardHadithShadow, R.id.cardDesktopSupportShadow
+            R.id.cardSuhoorShadow, R.id.cardHadithShadow, R.id.cardDesktopSupportShadow
         )
         gridShadowIds.forEach { id ->
             findViewById<MaterialCardView>(id)?.setCardBackgroundColor(cardShadowColor)
@@ -241,7 +249,7 @@ class HomeActivity : AppCompatActivity() {
         val gridCardIds = listOf(
             R.id.cardQuran, R.id.cardAzkar,
             R.id.cardTasbeeh, R.id.cardIstighfar, R.id.cardPrayer,
-            R.id.cardHadith, R.id.cardDesktopSupport
+            R.id.cardSuhoor, R.id.cardHadith, R.id.cardDesktopSupport
         )
         gridCardIds.forEach { id ->
             findViewById<MaterialCardView>(id)?.apply {
@@ -257,6 +265,16 @@ class HomeActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvCardPrayerTitle)?.setTextColor(titleColor)
         findViewById<TextView>(R.id.tvCardPrayerSubtitle)?.setTextColor(subtitleColor)
         findViewById<ImageView>(R.id.ivPrayerArrow)?.setColorFilter(if (theme.isDark) Color.parseColor("#FEF3C7") else strokeColor)
+
+        // Suhoor Alarm Card Theme & Live Status
+        findViewById<TextView>(R.id.tvCardSuhoorTitle)?.setTextColor(titleColor)
+        findViewById<TextView>(R.id.tvCardSuhoorSubtitle)?.setTextColor(subtitleColor)
+        findViewById<ImageView>(R.id.ivSuhoorArrow)?.setColorFilter(if (theme.isDark) Color.parseColor("#FEF3C7") else strokeColor)
+        findViewById<MaterialCardView>(R.id.cardSuhoorIconBox)?.apply {
+            setCardBackgroundColor(androidx.core.graphics.ColorUtils.setAlphaComponent(strokeColor, if (theme.isDark) 36 else 24))
+            this.strokeColor = androidx.core.graphics.ColorUtils.setAlphaComponent(strokeColor, 110)
+        }
+        updateSuhoorHomeCard(theme)
 
         // Hadith Card Theme & Live Reading Progress
         findViewById<TextView>(R.id.tvCardHadithTitle)?.setTextColor(titleColor)
@@ -447,6 +465,38 @@ class HomeActivity : AppCompatActivity() {
             findViewById<View>(R.id.freeDanglingBead)
         )
         smallBeads.forEach { it.setOnClickListener(openIstighfarGoal) }
+    }
+
+    private fun updateSuhoorHomeCard(theme: ThemeColors) {
+        val tvSubtitle = findViewById<TextView>(R.id.tvCardSuhoorSubtitle) ?: return
+        val tvBadge = findViewById<TextView>(R.id.tvCardSuhoorBadge)
+        try {
+            val schedule = prayerRepo.getTodayPrayersSchedule()
+            val suhoorItem = schedule.items.find { it.key.equals("SUHOOR", ignoreCase = true) }
+            if (suhoorItem != null) {
+                val minsBeforeFajr = (60 - suhoorItem.offsetMinutes).coerceIn(10, 180)
+                val h = minsBeforeFajr / 60
+                val m = minsBeforeFajr % 60
+                val durationLabel = when {
+                    h == 0 -> "$m دقيقة"
+                    h == 1 && m == 0 -> "ساعة"
+                    h == 1 -> "ساعة و $m د"
+                    m == 0 -> "$h ساعات"
+                    else -> "$h س و $m د"
+                }
+                if (suhoorItem.isSoundEnabled) {
+                    tvBadge?.text = "مُفعّل ⏰"
+                    tvBadge?.setTextColor(if (theme.isDark) Color.parseColor("#FFE082") else theme.txt)
+                    tvSubtitle.text = "موعده ${suhoorItem.formattedTime} • قبل الفجر بـ $durationLabel"
+                } else {
+                    tvBadge?.text = "متوقف"
+                    tvBadge?.setTextColor(if (theme.isDark) Color.parseColor("#CCCCCC") else Color.parseColor("#8B7355"))
+                    tvSubtitle.text = "التوقيت ${suhoorItem.formattedTime} • اضغط للتفعيل والضبط"
+                }
+            }
+        } catch (_: Exception) {
+            tvSubtitle.text = "منبه خاص بصوت أعلى قبل الفجر بساعة"
+        }
     }
 
     private fun startBackgroundTasks() {

@@ -3,6 +3,11 @@ package com.sabah.bikhushue
 import android.app.Activity
 import android.content.Context
 import android.graphics.Color
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.enableEdgeToEdge
+import androidx.core.graphics.ColorUtils
+import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsControllerCompat
 
 data class ThemeColors(
@@ -97,10 +102,33 @@ object ThemeHelper {
         )
     }
 
-    fun applySystemWindowsColors(activity: Activity) {
+    fun applySystemWindowsColors(activity: Activity, statusBarBgOverride: Int? = null) {
         val theme = getThemeColors(activity)
-        val controller = WindowInsetsControllerCompat(activity.window, activity.window.decorView)
-        controller.isAppearanceLightStatusBars = !theme.isDark
-        controller.isAppearanceLightNavigationBars = !theme.isDark
+        val topBarBg = statusBarBgOverride ?: theme.bg
+        val isLightTopBar = ColorUtils.calculateLuminance(topBarBg) > 0.45
+        val isLightNavBar = !theme.isDark
+
+        activity.window.decorView.setBackgroundColor(theme.bg)
+
+        (activity as? ComponentActivity)?.let { comp ->
+            try {
+                comp.enableEdgeToEdge(
+                    statusBarStyle = if (isLightTopBar) {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    },
+                    navigationBarStyle = if (isLightNavBar) {
+                        SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT)
+                    } else {
+                        SystemBarStyle.dark(Color.TRANSPARENT)
+                    }
+                )
+            } catch (_: Exception) {}
+        }
+
+        val controller = WindowCompat.getInsetsController(activity.window, activity.window.decorView)
+        controller.isAppearanceLightStatusBars = isLightTopBar
+        controller.isAppearanceLightNavigationBars = isLightNavBar
     }
 }

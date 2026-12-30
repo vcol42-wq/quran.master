@@ -28,6 +28,7 @@ class SettingsActivity : AppCompatActivity() {
     private lateinit var spinnerTranslation: Spinner
     private lateinit var cvSpinnerCard: MaterialCardView
     private lateinit var cvTranslationCard: MaterialCardView
+    private var isBindingSpinners = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -36,7 +37,15 @@ class SettingsActivity : AppCompatActivity() {
 
         ViewCompat.setOnApplyWindowInsetsListener(findViewById(R.id.settingsRoot)) { v, insets ->
             val systemBars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(systemBars.left, systemBars.top, systemBars.right, systemBars.bottom)
+            v.setPadding(systemBars.left, 0, systemBars.right, systemBars.bottom)
+            // جعل الهيدر يمتد بسلاسة خلف شريط الحالة العلوي بنفس لون الشريط دون أي فجوة بيضاء
+            val header = findViewById<View>(R.id.settingsHeader)
+            if (header != null) {
+                val baseH = (56 * resources.displayMetrics.density).toInt()
+                header.layoutParams.height = baseH + systemBars.top
+                header.setPadding(header.paddingLeft, systemBars.top, header.paddingRight, 0)
+                header.requestLayout()
+            }
             insets
         }
 
@@ -46,7 +55,27 @@ class SettingsActivity : AppCompatActivity() {
 
     private fun applyCurrentTheme() {
         val themeColors = ThemeHelper.getThemeColors(this)
-        ThemeHelper.applySystemWindowsColors(this)
+        val accentColor = if (themeColors.isDark && androidx.core.graphics.ColorUtils.calculateLuminance(themeColors.stroke) < 0.2) {
+            Color.parseColor("#E6D5A7")
+        } else {
+            themeColors.stroke
+        }
+        val innerSurface = androidx.core.graphics.ColorUtils.blendARGB(themeColors.cardBg, themeColors.bg, 0.4f)
+        val primaryBtnBg = if (themeColors.isDark) accentColor else themeColors.txt
+        val primaryBtnTxt = if (androidx.core.graphics.ColorUtils.calculateLuminance(primaryBtnBg) > 0.45) {
+            Color.parseColor("#1A1A1A")
+        } else {
+            Color.WHITE
+        }
+        val secondaryBtnBg = themeColors.bar
+        val secondaryBtnTxt = if (androidx.core.graphics.ColorUtils.calculateLuminance(secondaryBtnBg) > 0.45) {
+            themeColors.txt
+        } else {
+            Color.WHITE
+        }
+
+        // ضبط ألوان شريط الحالة العلوي وأيقوناته تلقائياً بحسب لون الهيدر الفعلي لمنع اختفاء الأيقونات
+        ThemeHelper.applySystemWindowsColors(this, statusBarBgOverride = themeColors.bar)
 
         val root = findViewById<View>(R.id.settingsRoot)
         root?.setBackgroundColor(themeColors.bg)
@@ -54,23 +83,16 @@ class SettingsActivity : AppCompatActivity() {
         val settingsHeader = findViewById<View>(R.id.settingsHeader)
         settingsHeader?.setBackgroundColor(themeColors.bar)
 
-        val tvSettingsTitle = findViewById<TextView>(R.id.tvSettingsTitle)
-        tvSettingsTitle?.setTextColor(themeColors.txt)
-
-        val btnBackSettings = findViewById<ImageView>(R.id.btnBackSettings)
-        btnBackSettings?.setColorFilter(themeColors.txt)
-
-        if (::cvSpinnerCard.isInitialized) {
-            cvSpinnerCard.setCardBackgroundColor(Color.parseColor("#FAF8F5"))
-            cvSpinnerCard.strokeColor = Color.parseColor("#D2B48C")
+        val headerTxtColor = if (androidx.core.graphics.ColorUtils.calculateLuminance(themeColors.bar) > 0.45) {
+            themeColors.txt
+        } else {
+            Color.WHITE
         }
+        findViewById<TextView>(R.id.tvSettingsTitle)?.setTextColor(headerTxtColor)
+        findViewById<ImageView>(R.id.btnBackSettings)?.setColorFilter(headerTxtColor)
 
-        if (::cvTranslationCard.isInitialized) {
-            cvTranslationCard.setCardBackgroundColor(Color.parseColor("#FAF8F5"))
-            cvTranslationCard.strokeColor = Color.parseColor("#D2B48C")
-        }
-
-        val cards = listOf(
+        // 1. البطاقات الرئيسية الـ 6 تتبع الثيم بالكامل
+        val mainCards = listOf(
             R.id.cvAppearanceCard,
             R.id.cvReadingCard,
             R.id.cvReviewModeCard,
@@ -78,33 +100,111 @@ class SettingsActivity : AppCompatActivity() {
             R.id.cvAiCard,
             R.id.cvDesktopCard
         )
-        cards.forEach { id ->
+        mainCards.forEach { id ->
             findViewById<MaterialCardView>(id)?.apply {
-                setCardBackgroundColor(Color.parseColor("#FFFFFF"))
-                strokeColor = Color.parseColor("#2E5B42")
+                setCardBackgroundColor(themeColors.cardBg)
+                strokeColor = accentColor
             }
         }
 
+        // 2. البطاقات الداخلية وحقول الإدخال والأزرار الثانوية تتبع الثيم بالكامل
+        val innerCards = listOf(
+            R.id.cvSpinnerCard,
+            R.id.cvTranslationCard,
+            R.id.btnLocationSettings,
+            R.id.cvApiKeyCard,
+            R.id.cvUserGuideCard,
+            R.id.cvPrivacyCard,
+            R.id.cvAboutCard
+        )
+        innerCards.forEach { id ->
+            findViewById<MaterialCardView>(id)?.apply {
+                setCardBackgroundColor(innerSurface)
+                strokeColor = androidx.core.graphics.ColorUtils.setAlphaComponent(accentColor, 160)
+            }
+        }
+
+        // 3. تلوين كافة النصوص والأزرار داخل البطاقات بشكل متناغم مع الثيم
+        val excludedButtonIds = setOf(
+            R.id.btnSaveSettings,
+            R.id.tvSettingsTitle,
+            R.id.btnDesktopStore,
+            R.id.btnDesktopDirect,
+            R.id.btnWhatsAppChannel,
+            R.id.btnCheckAppUpdate,
+            R.id.btnTestSaveApiKey,
+            R.id.btnDeleteApiKey
+        )
         fun updateTextColors(viewGroup: ViewGroup) {
             for (i in 0 until viewGroup.childCount) {
                 val child = viewGroup.getChildAt(i)
-                if (child is TextView && child.id != R.id.btnSaveSettings && child.id != R.id.tvSettingsTitle) {
-                    child.setTextColor(Color.BLACK)
-                } else if (child is RadioButton) {
-                    child.setTextColor(Color.BLACK)
-                } else if (child is SwitchMaterial) {
-                    child.setTextColor(Color.BLACK)
-                } else if (child is ViewGroup) {
-                    updateTextColors(child)
+                if (child.id in excludedButtonIds) continue
+                when (child) {
+                    is EditText -> {
+                        child.setTextColor(themeColors.txt)
+                        child.setHintTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(themeColors.txt, 140))
+                    }
+                    is RadioButton -> {
+                        child.setTextColor(themeColors.txt)
+                        child.buttonTintList = android.content.res.ColorStateList.valueOf(accentColor)
+                    }
+                    is SwitchMaterial -> {
+                        child.setTextColor(themeColors.txt)
+                    }
+                    is TextView -> {
+                        child.setTextColor(themeColors.txt)
+                    }
+                    is ViewGroup -> updateTextColors(child)
                 }
             }
         }
         val mainContent = findViewById<ViewGroup>(R.id.settingsRoot)
         if (mainContent != null) updateTextColors(mainContent)
 
+        findViewById<com.google.android.material.textfield.TextInputLayout>(R.id.tilApiKey)?.apply {
+            setHelperTextColor(android.content.res.ColorStateList.valueOf(
+                androidx.core.graphics.ColorUtils.setAlphaComponent(themeColors.txt, 190)
+            ))
+        }
+        findViewById<ImageView>(R.id.ivDesktopCardIcon)?.setColorFilter(accentColor)
+
+        // 4. تلوين بطاقات وأزرار الإعلانات/الدعم/التحديثات والحفظ لتتوافق تماماً مع الثيم بدلاً من اللون الأخضر الثابت
+        findViewById<com.google.android.material.button.MaterialButton>(R.id.btnDesktopStore)?.apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(primaryBtnBg)
+            setTextColor(primaryBtnTxt)
+            iconTint = android.content.res.ColorStateList.valueOf(primaryBtnTxt)
+        }
+        findViewById<com.google.android.material.button.MaterialButton>(R.id.btnDesktopDirect)?.apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(secondaryBtnBg)
+            setTextColor(secondaryBtnTxt)
+            iconTint = android.content.res.ColorStateList.valueOf(secondaryBtnTxt)
+            strokeWidth = (1.2f * resources.displayMetrics.density).toInt()
+            strokeColor = android.content.res.ColorStateList.valueOf(accentColor)
+        }
+        findViewById<com.google.android.material.button.MaterialButton>(R.id.btnWhatsAppChannel)?.apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(secondaryBtnBg)
+            setTextColor(secondaryBtnTxt)
+            iconTint = android.content.res.ColorStateList.valueOf(accentColor)
+            strokeWidth = (1.2f * resources.displayMetrics.density).toInt()
+            strokeColor = android.content.res.ColorStateList.valueOf(accentColor)
+        }
+        findViewById<com.google.android.material.button.MaterialButton>(R.id.btnCheckAppUpdate)?.apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(innerSurface)
+            setTextColor(themeColors.txt)
+            strokeWidth = (1.2f * resources.displayMetrics.density).toInt()
+            strokeColor = android.content.res.ColorStateList.valueOf(accentColor)
+        }
+        findViewById<com.google.android.material.button.MaterialButton>(R.id.btnTestSaveApiKey)?.apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(primaryBtnBg)
+            setTextColor(primaryBtnTxt)
+        }
+        findViewById<MaterialCardView>(R.id.cvSaveSettingsCard)?.setCardBackgroundColor(primaryBtnBg)
+        findViewById<TextView>(R.id.btnSaveSettings)?.setTextColor(primaryBtnTxt)
+
         val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
 
-        val spinnerTextColor = Color.BLACK
+        val spinnerTextColor = themeColors.txt
+        val spinnerDropdownBg = themeColors.dropdownBg
         val themes = arrayOf("ليلي", "قمري", "كريمي", "زمردي", "سماوي", "زهري", "قرمزي", "عنابي ملكي")
         val spinnerAdapter = object : ArrayAdapter<String>(this, android.R.layout.simple_spinner_dropdown_item, themes) {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -116,7 +216,7 @@ class SettingsActivity : AppCompatActivity() {
             }
             override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val v = super.getDropDownView(position, convertView, parent) as TextView
-                v.setBackgroundColor(Color.parseColor("#FFFFFF"))
+                v.setBackgroundColor(spinnerDropdownBg)
                 v.setTextColor(spinnerTextColor)
                 v.gravity = Gravity.CENTER
                 v.setPadding(16, 24, 16, 24)
@@ -124,8 +224,9 @@ class SettingsActivity : AppCompatActivity() {
             }
         }
         if (::spinnerTheme.isInitialized) {
+            isBindingSpinners = true
             spinnerTheme.adapter = spinnerAdapter
-            spinnerTheme.setPopupBackgroundDrawable(ColorDrawable(Color.parseColor("#FFFFFF")))
+            spinnerTheme.setPopupBackgroundDrawable(ColorDrawable(spinnerDropdownBg))
 
             val currentBg = prefs.getString("bg_color", "#121212")
             spinnerTheme.setSelection(when (currentBg) {
@@ -138,7 +239,8 @@ class SettingsActivity : AppCompatActivity() {
                 "#FBF3F4" -> 6
                 "#581825", "#4A0E17", "#800020" -> 7
                 else -> 0
-            })
+            }, false)
+            spinnerTheme.post { isBindingSpinners = false }
         }
 
         val translations = arrayOf("بدون ترجمة", "التفسير الميسر (العربية)", "الإنجليزية (English)", "الإندونيسية (Indonesian)")
@@ -152,7 +254,7 @@ class SettingsActivity : AppCompatActivity() {
             }
             override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val v = super.getDropDownView(position, convertView, parent) as TextView
-                v.setBackgroundColor(Color.parseColor("#FFFFFF"))
+                v.setBackgroundColor(spinnerDropdownBg)
                 v.setTextColor(spinnerTextColor)
                 v.gravity = Gravity.CENTER
                 v.setPadding(16, 24, 16, 24)
@@ -161,7 +263,7 @@ class SettingsActivity : AppCompatActivity() {
         }
         if (::spinnerTranslation.isInitialized) {
             spinnerTranslation.adapter = transAdapter
-            spinnerTranslation.setPopupBackgroundDrawable(ColorDrawable(Color.parseColor("#FFFFFF")))
+            spinnerTranslation.setPopupBackgroundDrawable(ColorDrawable(spinnerDropdownBg))
 
             val currentTranslation = prefs.getString("translation_lang", "none")
             spinnerTranslation.setSelection(when (currentTranslation) {
@@ -205,6 +307,7 @@ class SettingsActivity : AppCompatActivity() {
 
         spinnerTheme.onItemSelectedListener = object : AdapterView.OnItemSelectedListener {
             override fun onItemSelected(parent: AdapterView<*>?, v: View?, position: Int, id: Long) {
+                if (isBindingSpinners) return
                 val newBg = when (position) {
                     0 -> "#121212"
                     1 -> "#455A64"

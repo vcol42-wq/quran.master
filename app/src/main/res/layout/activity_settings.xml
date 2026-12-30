@@ -834,6 +834,7 @@
                             android:layout_marginBottom="8dp">
 
                             <ImageView
+                                android:id="@+id/ivDesktopCardIcon"
                                 android:layout_width="28dp"
                                 android:layout_height="28dp"
                                 android:src="@drawable/ic_desktop_windows"
@@ -949,6 +950,7 @@
                     app:strokeWidth="0dp" />
 
                 <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cvSaveSettingsCard"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
                     android:layout_marginEnd="4dp"

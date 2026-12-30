@@ -47,6 +47,7 @@ class AthanActivity : AppCompatActivity() {
     private val viewModel: AthanViewModel by viewModels()
     private var isBottomBarVisible = true
     private var isUpdatingSuhoorSwitch = false
+    private var isUpdatingSuhoorSlider = false
 
     private val PERMISSION_REQUEST_LOCATION = 100
     private val REQUEST_CODE_RINGTONE = 999
@@ -68,6 +69,11 @@ class AthanActivity : AppCompatActivity() {
         // طلب أذونات شاشة الأذان الكاملة فوق التطبيقات وعند القفل مرة واحدة إذا كان الأذان مفعلاً
         if (getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("athan_sound_enabled", true)) {
             PermissionHelper.requestFullScreenAndOverlayPermissions(this, forceShow = false)
+        }
+
+        // إذا فُتحت الشاشة من بطاقة "منبه السحور" في الواجهة الرئيسية -> فتح قسم السحور ضمن الضبط مباشرة
+        if (intent.getBooleanExtra("open_suhoor_settings", false)) {
+            window.decorView.post { openSuhoorSettingsInPanel() }
         }
     }
 
@@ -171,11 +177,9 @@ class AthanActivity : AppCompatActivity() {
             showChooseSoundDialog()
         }
 
-        // زر منبه السحور الخاص المنفصل (البطاقة تفتح الضبط والتجربة، والمفتاح يفعّل/يوقف مباشرة)
+        // زر منبه السحور الخاص المنفصل (البطاقة تفتح قسم السحور ضمن الضبط، والمفتاح يفعّل/يوقف مباشرة)
         findViewById<View>(R.id.cardSuhoorAlarm)?.setOnClickListener {
-            val suhoorItem = viewModel.uiState.value.schedule?.items?.find { it.key.equals("SUHOOR", ignoreCase = true) }
-            val isEnabled = suhoorItem?.isSoundEnabled ?: false
-            showSuhoorAlarmDialog(isEnabled)
+            openSuhoorSettingsInPanel()
         }
 
         findViewById<SwitchMaterial>(R.id.switchSuhoorAlarm)?.setOnCheckedChangeListener { _, isChecked ->
@@ -186,11 +190,129 @@ class AthanActivity : AppCompatActivity() {
                     PermissionHelper.requestExactAlarmPermission(this)
                     PermissionHelper.requestFullScreenAndOverlayPermissions(this)
                 })
-                Toast.makeText(this, "تم تفعيل منبه السحور بصوت عالٍ (قبل الفجر بساعة) 🌙", Toast.LENGTH_SHORT).show()
+                Toast.makeText(this, "تم تفعيل منبه السحور بصوت عالٍ 🌙", Toast.LENGTH_SHORT).show()
             } else {
                 Toast.makeText(this, "تم إيقاف منبه السحور", Toast.LENGTH_SHORT).show()
             }
         }
+
+        setupSuhoorSettingsPanel()
+    }
+
+    private fun openSuhoorSettingsInPanel() {
+        val body = findViewById<View>(R.id.layoutSettingsBody)
+        val indicator = findViewById<TextView>(R.id.tvDropdownIndicator)
+        if (body != null && body.visibility != View.VISIBLE) {
+            body.visibility = View.VISIBLE
+            indicator?.text = "▲"
+        }
+        val scrollView = findViewById<ScrollView>(R.id.scrollView)
+        val panel = findViewById<View>(R.id.cardSuhoorSettingsPanel)
+        if (scrollView != null && panel != null) {
+            scrollView.post {
+                val loc = IntArray(2)
+                panel.getLocationOnScreen(loc)
+                val svLoc = IntArray(2)
+                scrollView.getLocationOnScreen(svLoc)
+                val targetY = (scrollView.scrollY + loc[1] - svLoc[1] - 40).coerceAtLeast(0)
+                scrollView.smoothScrollTo(0, targetY)
+            }
+        }
+    }
+
+    private fun formatSuhoorDurationAr(minsBeforeFajr: Int): String {
+        val h = minsBeforeFajr / 60
+        val m = minsBeforeFajr % 60
+        return when {
+            h == 0 -> "$m دقيقة"
+            h == 1 && m == 0 -> "ساعة واحدة (افتراضي)"
+            h == 1 -> "ساعة و $m دقيقة"
+            h == 2 && m == 0 -> "ساعتين"
+            h == 2 -> "ساعتين و $m دقيقة"
+            m == 0 -> "$h ساعات"
+            else -> "$h ساعات و $m دقيقة"
+        }
+    }
+
+    private fun computeSuhoorPreviewTimeText(minsBeforeFajr: Int): String {
+        val fajrItem = viewModel.uiState.value.schedule?.items?.find { it.key.equals("FAJR", ignoreCase = true) }
+            ?: return "--:--"
+        val suhoorMillis = fajrItem.adjustedTime.time - (minsBeforeFajr * 60L * 1000L)
+        val fmt = java.text.SimpleDateFormat("hh:mm a", Locale.forLanguageTag("ar"))
+        return fmt.format(java.util.Date(suhoorMillis))
+    }
+
+    private fun getCurrentSuhoorMinsBeforeFajr(): Int {
+        val suhoorOffset = viewModel.uiState.value.schedule?.items
+            ?.find { it.key.equals("SUHOOR", ignoreCase = true) }?.offsetMinutes ?: 0
+        return (60 - suhoorOffset).coerceIn(10, 180)
+    }
+
+    private fun applySuhoorMinsBeforeFajr(minsBeforeFajr: Int) {
+        val clamped = minsBeforeFajr.coerceIn(10, 180)
+        // المعادلة: suhoorTime = fajr - 60 + offset  ==>  offset = 60 - clamped
+        viewModel.setPrayerOffset("SUHOOR", 60 - clamped)
+    }
+
+    private fun setupSuhoorSettingsPanel() {
+        val seekBar = findViewById<SeekBar>(R.id.seekBarSuhoorMinutes)
+        seekBar?.setOnSeekBarChangeListener(object : SeekBar.OnSeekBarChangeListener {
+            override fun onProgressChanged(sb: SeekBar?, progress: Int, fromUser: Boolean) {
+                if (!fromUser || isUpdatingSuhoorSlider) return
+                val minsBeforeFajr = (10 + progress).coerceIn(10, 180)
+                findViewById<TextView>(R.id.tvSuhoorLiveClockPreview)?.text =
+                    computeSuhoorPreviewTimeText(minsBeforeFajr)
+                findViewById<TextView>(R.id.tvSuhoorDurationSummary)?.text =
+                    "قبل أذان الفجر بـ ${formatSuhoorDurationAr(minsBeforeFajr)}"
+            }
+
+            override fun onStartTrackingTouch(sb: SeekBar?) {}
+
+            override fun onStopTrackingTouch(sb: SeekBar?) {
+                val minsBeforeFajr = (10 + (sb?.progress ?: 50)).coerceIn(10, 180)
+                com.sabah.bikhushue.utils.HapticUtils.vibrateTick(this@AthanActivity)
+                applySuhoorMinsBeforeFajr(minsBeforeFajr)
+            }
+        })
+
+        findViewById<View>(R.id.layoutSuhoorTimeDisplay)?.setOnClickListener {
+            showThemedSuhoorWheelSheet()
+        }
+        findViewById<View>(R.id.btnSuhoorOpenWheel)?.setOnClickListener {
+            showThemedSuhoorWheelSheet()
+        }
+        findViewById<View>(R.id.btnSuhoorMinusMin)?.setOnClickListener {
+            com.sabah.bikhushue.utils.HapticUtils.vibrateTick(this)
+            applySuhoorMinsBeforeFajr(getCurrentSuhoorMinsBeforeFajr() - 1)
+        }
+        findViewById<View>(R.id.btnSuhoorPlusMin)?.setOnClickListener {
+            com.sabah.bikhushue.utils.HapticUtils.vibrateTick(this)
+            applySuhoorMinsBeforeFajr(getCurrentSuhoorMinsBeforeFajr() + 1)
+        }
+        findViewById<View>(R.id.btnSuhoorResetHour)?.setOnClickListener {
+            com.sabah.bikhushue.utils.HapticUtils.vibrateTick(this)
+            applySuhoorMinsBeforeFajr(60)
+            Toast.makeText(this, "تم ضبط منبه السحور قبل الفجر بساعة (الافتراضي)", Toast.LENGTH_SHORT).show()
+        }
+        findViewById<View>(R.id.btnSuhoorChooseTone)?.setOnClickListener {
+            showThemedSuhoorSoundSheet()
+        }
+        findViewById<View>(R.id.btnSuhoorTestAlarm)?.setOnClickListener {
+            PermissionHelper.requestNotificationPermission(this, forceShow = true, onGranted = {
+                val serviceIntent = Intent(this, AthanService::class.java).apply {
+                    putExtra("prayer_name", "TEST_SUHOOR")
+                }
+                ContextCompat.startForegroundService(this, serviceIntent)
+            })
+        }
+        updateSuhoorSoundLabel()
+    }
+
+    private fun updateSuhoorSoundLabel() {
+        val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
+        val title = prefs.getString("suhoor_alarm_title", "نغمة منبه الهاتف العالية (افتراضي)")
+            ?: "نغمة منبه الهاتف العالية (افتراضي)"
+        findViewById<TextView>(R.id.tvSuhoorSoundName)?.text = "نغمة السحور: $title"
     }
 
     private fun setupPrayerRowListeners() {
@@ -217,7 +339,7 @@ class AthanActivity : AppCompatActivity() {
                 val isCurrentlyEnabled = item?.isSoundEnabled ?: defaultEnabled
 
                 if (prayerKey == "SUHOOR") {
-                    showSuhoorAlarmDialog(isCurrentlyEnabled)
+                    openSuhoorSettingsInPanel()
                 } else {
                     viewModel.togglePrayerSound(prayerKey, !isCurrentlyEnabled)
                 }
@@ -265,11 +387,11 @@ class AthanActivity : AppCompatActivity() {
         // Render Prayer Table & Next Prayer
         val schedule = state.schedule ?: return
 
-        // تحديث حالة بطاقة منبه السحور المنفصلة
+        // تحديث حالة بطاقة منبه السحور المنفصلة وقسم الضبط الاحترافي
         val suhoorItem = schedule.items.find { it.key.equals("SUHOOR", ignoreCase = true) }
         if (suhoorItem != null) {
-            val minsBeforeFajr = (60 - suhoorItem.offsetMinutes).coerceAtLeast(5)
-            val durationLabel = if (minsBeforeFajr == 60) "ساعة" else "$minsBeforeFajr دقيقة"
+            val minsBeforeFajr = (60 - suhoorItem.offsetMinutes).coerceIn(10, 180)
+            val durationLabel = formatSuhoorDurationAr(minsBeforeFajr)
             val switchSuhoor = findViewById<SwitchMaterial>(R.id.switchSuhoorAlarm)
             if (switchSuhoor != null && switchSuhoor.isChecked != suhoorItem.isSoundEnabled) {
                 isUpdatingSuhoorSwitch = true
@@ -281,6 +403,19 @@ class AthanActivity : AppCompatActivity() {
             } else {
                 "متوقف • قبل الفجر بـ $durationLabel (${suhoorItem.formattedTime}) • اضغط للضبط"
             }
+
+            findViewById<TextView>(R.id.tvSuhoorLiveClockPreview)?.text = suhoorItem.formattedTime
+            findViewById<TextView>(R.id.tvSuhoorDurationSummary)?.text =
+                "قبل أذان الفجر بـ $durationLabel (اضغط للعجلة ⏱)"
+
+            val seekBar = findViewById<SeekBar>(R.id.seekBarSuhoorMinutes)
+            val targetProgress = (minsBeforeFajr - 10).coerceIn(0, 170)
+            if (seekBar != null && seekBar.progress != targetProgress) {
+                isUpdatingSuhoorSlider = true
+                seekBar.progress = targetProgress
+                isUpdatingSuhoorSlider = false
+            }
+            updateSuhoorSoundLabel()
         }
 
         schedule.items.forEach { item ->
@@ -381,12 +516,10 @@ class AthanActivity : AppCompatActivity() {
         val barColor = theme.bar
         val cardBgColor = theme.cardBg
 
+        // تلوين الحاوية الجذرية (التي تمتد خلف شريط الحالة العلوي) وشاشة التمرير لمنع ظهور شريط أبيض علوي
+        findViewById<View>(R.id.athanRoot)?.setBackgroundColor(bgColor)
         val root: View = findViewById(R.id.scrollView) ?: return
         root.setBackgroundColor(bgColor)
-
-        val windowInsetsController = WindowInsetsControllerCompat(window, window.decorView)
-        windowInsetsController.isAppearanceLightStatusBars = !theme.isDark
-        windowInsetsController.isAppearanceLightNavigationBars = !theme.isDark
 
         findViewById<MaterialCardView>(R.id.cardTimesTable)?.apply {
             setCardBackgroundColor(cardBgColor)
@@ -425,6 +558,44 @@ class AthanActivity : AppCompatActivity() {
             strokeColor = android.content.res.ColorStateList.valueOf(txtColor)
         }
         findViewById<MaterialButton>(R.id.btnChooseSound)?.apply {
+            backgroundTintList = android.content.res.ColorStateList.valueOf(barColor)
+            setTextColor(txtColor)
+        }
+
+        // تلوين قسم ضبط منبه السحور الاحترافي ضمن الضبط ليطابق الثيم المختار تماماً
+        val panelTint = androidx.core.graphics.ColorUtils.blendARGB(cardBgColor, bgColor, 0.35f)
+        val accentTint = if (theme.isDark && androidx.core.graphics.ColorUtils.calculateLuminance(theme.stroke) < 0.2) {
+            Color.parseColor("#E6D5A7")
+        } else {
+            theme.stroke
+        }
+        findViewById<MaterialCardView>(R.id.cardSuhoorSettingsPanel)?.apply {
+            setCardBackgroundColor(panelTint)
+            strokeColor = accentTint
+        }
+        findViewById<View>(R.id.dividerSuhoorSection)?.setBackgroundColor(
+            androidx.core.graphics.ColorUtils.setAlphaComponent(accentTint, 90)
+        )
+        findViewById<SeekBar>(R.id.seekBarSuhoorMinutes)?.apply {
+            progressTintList = android.content.res.ColorStateList.valueOf(accentTint)
+            thumbTintList = android.content.res.ColorStateList.valueOf(accentTint)
+            progressBackgroundTintList = android.content.res.ColorStateList.valueOf(
+                androidx.core.graphics.ColorUtils.setAlphaComponent(txtColor, 65)
+            )
+        }
+        listOf(
+            R.id.btnSuhoorMinusMin,
+            R.id.btnSuhoorOpenWheel,
+            R.id.btnSuhoorResetHour,
+            R.id.btnSuhoorPlusMin,
+            R.id.btnSuhoorTestAlarm
+        ).forEach { id ->
+            findViewById<MaterialButton>(id)?.apply {
+                setTextColor(txtColor)
+                strokeColor = android.content.res.ColorStateList.valueOf(accentTint)
+            }
+        }
+        findViewById<MaterialButton>(R.id.btnSuhoorChooseTone)?.apply {
             backgroundTintList = android.content.res.ColorStateList.valueOf(barColor)
             setTextColor(txtColor)
         }
@@ -916,114 +1087,392 @@ class AthanActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showSuhoorAlarmDialog(isCurrentlyEnabled: Boolean) {
-        val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
-        val currentTitle = prefs.getString("suhoor_alarm_title", "نغمة منبه الهاتف العالية (افتراضي)")
-            ?: "نغمة منبه الهاتف العالية (افتراضي)"
-        val suhoorOffset = viewModel.uiState.value.schedule?.items
-            ?.find { it.key.equals("SUHOOR", ignoreCase = true) }?.offsetMinutes ?: 0
-        val minsBeforeFajr = (60 - suhoorOffset).coerceAtLeast(5)
-        val durationText = if (minsBeforeFajr == 60) "ساعة واحدة (افتراضي)" else "$minsBeforeFajr دقيقة"
-        val statusText = if (isCurrentlyEnabled) "مُفعّل • صوت عالٍ" else "متوقف"
+    /**
+     * نافذة ضبط احترافية بعجلات الساعات والدقائق (NumberPicker) متوافقة تماماً مع ثيم التطبيق المختار
+     */
+    private fun showThemedSuhoorWheelSheet() {
+        val theme = ThemeHelper.getThemeColors(this)
+        val density = resources.displayMetrics.density
+        val accent = if (theme.isDark && androidx.core.graphics.ColorUtils.calculateLuminance(theme.stroke) < 0.2) {
+            Color.parseColor("#E6D5A7")
+        } else {
+            theme.stroke
+        }
+        val btnTextOnAccent = if (androidx.core.graphics.ColorUtils.calculateLuminance(accent) > 0.45) {
+            Color.parseColor("#1A1A1A")
+        } else {
+            Color.WHITE
+        }
 
-        val toggleLabel = if (isCurrentlyEnabled) "🔇 إيقاف منبه السحور" else "⏰ تفعيل منبه السحور (بصوت عالٍ)"
-        val options = arrayOf(
-            toggleLabel,
-            "⏳ موعد المنبه قبل الفجر: $durationText",
-            "🔔 نغمة منبه السحور ($currentTitle)",
-            "🔊 تجربة صوت منبه السحور الآن"
-        )
+        val currentMins = getCurrentSuhoorMinsBeforeFajr()
+        var selectedHours = (currentMins / 60).coerceIn(0, 3)
+        var selectedMins = (currentMins % 60).coerceIn(0, 59)
 
-        AlertDialog.Builder(this)
-            .setTitle("منبه وقت السحور الخاص 🌙 ($statusText)")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> {
-                        val nextState = !isCurrentlyEnabled
-                        viewModel.togglePrayerSound("SUHOOR", nextState)
-                        if (nextState) {
-                            PermissionHelper.requestNotificationPermission(this, forceShow = true, onGranted = {
-                                PermissionHelper.requestExactAlarmPermission(this)
-                                PermissionHelper.requestFullScreenAndOverlayPermissions(this)
-                            })
-                            Toast.makeText(this, "تم تفعيل منبه السحور بصوت عالٍ 🌙", Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(this, "تم إيقاف منبه السحور", Toast.LENGTH_SHORT).show()
-                        }
-                    }
-                    1 -> showSuhoorDurationChooserDialog()
-                    2 -> showSuhoorSoundChooserDialog()
-                    3 -> {
-                        val serviceIntent = Intent(this, AthanService::class.java).apply {
-                            putExtra("prayer_name", "TEST_SUHOOR")
-                        }
-                        ContextCompat.startForegroundService(this, serviceIntent)
-                    }
-                }
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((22 * density).toInt(), (18 * density).toInt(), (22 * density).toInt(), (24 * density).toInt())
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadii = floatArrayOf(24 * density, 24 * density, 24 * density, 24 * density, 0f, 0f, 0f, 0f)
+                setColor(theme.cardBg)
+                setStroke((1.5f * density).toInt(), accent)
             }
-            .setNegativeButton("إغلاق", null)
-            .show()
+        }
+
+        // مقبض علوي أنيق
+        val handle = View(this).apply {
+            layoutParams = LinearLayout.LayoutParams((44 * density).toInt(), (4 * density).toInt()).apply {
+                gravity = android.view.Gravity.CENTER_HORIZONTAL
+                bottomMargin = (14 * density).toInt()
+            }
+            background = GradientDrawable().apply {
+                cornerRadius = 4 * density
+                setColor(androidx.core.graphics.ColorUtils.setAlphaComponent(theme.txt, 80))
+            }
+        }
+        root.addView(handle)
+
+        val tvTitle = TextView(this).apply {
+            text = "🌙 ضبط موعد منبه السحور قبل الفجر"
+            textSize = 18f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(theme.txt)
+            gravity = android.view.Gravity.CENTER
+        }
+        root.addView(tvTitle)
+
+        // معاينة حية لوقت الرنين الفعلي
+        val tvLiveClock = TextView(this).apply {
+            text = computeSuhoorPreviewTimeText(currentMins)
+            textSize = 32f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(accent)
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, (10 * density).toInt(), 0, (2 * density).toInt())
+        }
+        val tvLiveDesc = TextView(this).apply {
+            text = "قبل أذان الفجر بـ ${formatSuhoorDurationAr(currentMins)}"
+            textSize = 13f
+            setTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(theme.txt, 200))
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, 0, 0, (14 * density).toInt())
+        }
+        root.addView(tvLiveClock)
+        root.addView(tvLiveDesc)
+
+        fun styleWheelPicker(picker: NumberPicker) {
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                picker.textColor = theme.txt
+                picker.textSize = 20f * density
+            }
+        }
+
+        fun updatePreview() {
+            val total = (selectedHours * 60 + selectedMins).coerceIn(10, 180)
+            tvLiveClock.text = computeSuhoorPreviewTimeText(total)
+            tvLiveDesc.text = "قبل أذان الفجر بـ ${formatSuhoorDurationAr(total)}"
+        }
+
+        val wheelsCard = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER
+            setPadding((12 * density).toInt(), (10 * density).toInt(), (12 * density).toInt(), (10 * density).toInt())
+            background = GradientDrawable().apply {
+                cornerRadius = 16 * density
+                setColor(androidx.core.graphics.ColorUtils.blendARGB(theme.cardBg, theme.bg, 0.45f))
+                setStroke((1 * density).toInt(), androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 140))
+            }
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = (18 * density).toInt()
+            }
+        }
+
+        val colMinutes = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val lblMin = TextView(this).apply {
+            text = "الدقائق"
+            textSize = 13f
+            setTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(theme.txt, 210))
+        }
+        val npMinutes = NumberPicker(this).apply {
+            minValue = 0
+            maxValue = 59
+            value = selectedMins
+            setFormatter { String.format(Locale.US, "%02d", it) }
+            wrapSelectorWheel = true
+            styleWheelPicker(this)
+            setOnValueChangedListener { _, _, newVal ->
+                selectedMins = newVal
+                if (selectedHours == 3 && selectedMins > 0) {
+                    selectedMins = 0
+                    value = 0
+                }
+                if (selectedHours == 0 && selectedMins < 10) {
+                    selectedMins = 10
+                    value = 10
+                }
+                updatePreview()
+            }
+        }
+        colMinutes.addView(lblMin)
+        colMinutes.addView(npMinutes)
+
+        val tvColon = TextView(this).apply {
+            text = ":"
+            textSize = 26f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(accent)
+            setPadding((10 * density).toInt(), (18 * density).toInt(), (10 * density).toInt(), 0)
+        }
+
+        val colHours = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            gravity = android.view.Gravity.CENTER
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+        }
+        val lblHour = TextView(this).apply {
+            text = "الساعات"
+            textSize = 13f
+            setTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(theme.txt, 210))
+        }
+        val npHours = NumberPicker(this).apply {
+            minValue = 0
+            maxValue = 3
+            value = selectedHours
+            wrapSelectorWheel = false
+            styleWheelPicker(this)
+            setOnValueChangedListener { _, _, newVal ->
+                selectedHours = newVal
+                if (selectedHours == 3 && selectedMins > 0) {
+                    selectedMins = 0
+                    npMinutes.value = 0
+                }
+                if (selectedHours == 0 && selectedMins < 10) {
+                    selectedMins = 10
+                    npMinutes.value = 10
+                }
+                updatePreview()
+            }
+        }
+        colHours.addView(lblHour)
+        colHours.addView(npHours)
+
+        wheelsCard.addView(colHours)
+        wheelsCard.addView(tvColon)
+        wheelsCard.addView(colMinutes)
+        root.addView(wheelsCard)
+
+        val btnRow = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = android.view.Gravity.CENTER
+        }
+
+        val btnDefault = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
+            text = "ساعة (افتراضي)"
+            setTextColor(theme.txt)
+            strokeColor = android.content.res.ColorStateList.valueOf(accent)
+            cornerRadius = (12 * density).toInt()
+            layoutParams = LinearLayout.LayoutParams(0, (48 * density).toInt(), 1f).apply {
+                marginEnd = (8 * density).toInt()
+            }
+            setOnClickListener {
+                selectedHours = 1
+                selectedMins = 0
+                npHours.value = 1
+                npMinutes.value = 0
+                updatePreview()
+            }
+        }
+
+        val btnApply = MaterialButton(this).apply {
+            text = "حفظ الموعد ✓"
+            backgroundTintList = android.content.res.ColorStateList.valueOf(accent)
+            setTextColor(btnTextOnAccent)
+            cornerRadius = (12 * density).toInt()
+            layoutParams = LinearLayout.LayoutParams(0, (48 * density).toInt(), 1.2f).apply {
+                marginStart = (8 * density).toInt()
+            }
+            setOnClickListener {
+                val finalMins = (selectedHours * 60 + selectedMins).coerceIn(10, 180)
+                com.sabah.bikhushue.utils.HapticUtils.vibrateSoftConfirm(this@AthanActivity)
+                applySuhoorMinsBeforeFajr(finalMins)
+                Toast.makeText(
+                    this@AthanActivity,
+                    "تم ضبط منبه السحور قبل الفجر بـ ${formatSuhoorDurationAr(finalMins)}",
+                    Toast.LENGTH_SHORT
+                ).show()
+                dialog.dismiss()
+            }
+        }
+
+        btnRow.addView(btnDefault)
+        btnRow.addView(btnApply)
+        root.addView(btnRow)
+
+        dialog.setContentView(root)
+        dialog.setOnShowListener {
+            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                ?.setBackgroundColor(Color.TRANSPARENT)
+        }
+        dialog.show()
     }
 
-    private fun showSuhoorDurationChooserDialog() {
-        val choices = arrayOf(
-            "قبل الفجر بـ 30 دقيقة",
-            "قبل الفجر بـ 45 دقيقة",
-            "قبل الفجر بساعة (60 دقيقة - افتراضي)",
-            "قبل الفجر بـ 75 دقيقة (ساعة وربع)",
-            "قبل الفجر بـ 90 دقيقة (ساعة ونصف)"
-        )
-        // المعادلة: suhoorTime = fajr - 60min + offset => offset = 60 - minsBeforeFajr
-        val offsets = intArrayOf(30, 15, 0, -15, -30)
-        AlertDialog.Builder(this)
-            .setTitle("متى يعمل منبه السحور؟ ⏳")
-            .setItems(choices) { _, which ->
-                viewModel.setPrayerOffset("SUHOOR", offsets[which])
-                Toast.makeText(this, "تم ضبط منبه السحور: ${choices[which]}", Toast.LENGTH_SHORT).show()
-            }
-            .setNegativeButton("إلغاء", null)
-            .show()
-    }
-
-    private fun showSuhoorSoundChooserDialog() {
+    /**
+     * نافذة اختيار نغمة منبه السحور متوافقة تماماً مع ثيم التطبيق
+     */
+    private fun showThemedSuhoorSoundSheet() {
         val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
-        val options = arrayOf(
-            "⏰ نغمة منبه الهاتف العالية (افتراضي + تضخيم صوت)",
-            "🕌 صوت الأذان المدمج (مضخّم على قناة المنبه)",
-            "📱 اختيار نغمة منبه من الجهاز"
-        )
-        AlertDialog.Builder(this)
-            .setTitle("اختر نغمة منبه السحور")
-            .setItems(options) { _, which ->
-                when (which) {
-                    0 -> {
-                        prefs.edit()
-                            .putString("suhoor_alarm_uri", "system_alarm")
-                            .putString("suhoor_alarm_title", "نغمة منبه الهاتف العالية (افتراضي)")
-                            .apply()
-                        Toast.makeText(this, "تم تعيين نغمة منبه الهاتف العالية للسحور", Toast.LENGTH_SHORT).show()
-                    }
-                    1 -> {
-                        prefs.edit()
-                            .putString("suhoor_alarm_uri", "athan_boosted")
-                            .putString("suhoor_alarm_title", "صوت الأذان المضخّم")
-                            .apply()
-                        Toast.makeText(this, "تم تعيين صوت الأذان المضخّم لمنبه السحور", Toast.LENGTH_SHORT).show()
-                    }
-                    2 -> {
-                        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
-                            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
-                            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختر نغمة منبه السحور")
-                            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
-                            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
-                        }
-                        @Suppress("DEPRECATION")
-                        startActivityForResult(intent, REQUEST_CODE_SUHOOR_RINGTONE)
-                    }
+        val currentUri = prefs.getString("suhoor_alarm_uri", "system_alarm") ?: "system_alarm"
+        val theme = ThemeHelper.getThemeColors(this)
+        val density = resources.displayMetrics.density
+        val accent = if (theme.isDark && androidx.core.graphics.ColorUtils.calculateLuminance(theme.stroke) < 0.2) {
+            Color.parseColor("#E6D5A7")
+        } else {
+            theme.stroke
+        }
+
+        val dialog = com.google.android.material.bottomsheet.BottomSheetDialog(this)
+        val root = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding((20 * density).toInt(), (18 * density).toInt(), (20 * density).toInt(), (24 * density).toInt())
+            background = GradientDrawable().apply {
+                shape = GradientDrawable.RECTANGLE
+                cornerRadii = floatArrayOf(24 * density, 24 * density, 24 * density, 24 * density, 0f, 0f, 0f, 0f)
+                setColor(theme.cardBg)
+                setStroke((1.5f * density).toInt(), accent)
+            }
+        }
+
+        val tvTitle = TextView(this).apply {
+            text = "🔔 نغمة منبه السحور (بصوت أعلى)"
+            textSize = 17f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(theme.txt)
+            gravity = android.view.Gravity.CENTER
+            setPadding(0, 0, 0, (14 * density).toInt())
+        }
+        root.addView(tvTitle)
+
+        fun addToneCard(icon: String, title: String, subtitle: String, isSelected: Boolean, onClick: () -> Unit) {
+            val card = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = android.view.Gravity.CENTER_VERTICAL
+                setPadding((14 * density).toInt(), (12 * density).toInt(), (14 * density).toInt(), (12 * density).toInt())
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = (10 * density).toInt()
+                }
+                background = GradientDrawable().apply {
+                    cornerRadius = 14 * density
+                    setColor(
+                        if (isSelected) androidx.core.graphics.ColorUtils.setAlphaComponent(accent, 45)
+                        else androidx.core.graphics.ColorUtils.blendARGB(theme.cardBg, theme.bg, 0.4f)
+                    )
+                    setStroke(
+                        ((if (isSelected) 1.8f else 1f) * density).toInt(),
+                        if (isSelected) accent else androidx.core.graphics.ColorUtils.setAlphaComponent(theme.txt, 60)
+                    )
+                }
+                isClickable = true
+                isFocusable = true
+                setOnClickListener {
+                    onClick()
+                    dialog.dismiss()
                 }
             }
-            .setNegativeButton("إلغاء", null)
-            .show()
+
+            val tvIcon = TextView(this).apply {
+                text = icon
+                textSize = 22f
+                setPadding(0, 0, (12 * density).toInt(), 0)
+            }
+            val col = LinearLayout(this).apply {
+                orientation = LinearLayout.VERTICAL
+                layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            }
+            col.addView(TextView(this).apply {
+                text = title
+                textSize = 14.5f
+                setTypeface(null, android.graphics.Typeface.BOLD)
+                setTextColor(theme.txt)
+            })
+            col.addView(TextView(this).apply {
+                text = subtitle
+                textSize = 12f
+                setTextColor(androidx.core.graphics.ColorUtils.setAlphaComponent(theme.txt, 190))
+            })
+            card.addView(tvIcon)
+            card.addView(col)
+            if (isSelected) {
+                card.addView(TextView(this).apply {
+                    text = "✓"
+                    textSize = 18f
+                    setTypeface(null, android.graphics.Typeface.BOLD)
+                    setTextColor(accent)
+                })
+            }
+            root.addView(card)
+        }
+
+        addToneCard(
+            "⏰",
+            "نغمة منبه الهاتف العالية (افتراضي)",
+            "تعمل على قناة المنبه مع تضخيم الصوت +8dB وتكرار مستمر",
+            currentUri == "system_alarm"
+        ) {
+            prefs.edit()
+                .putString("suhoor_alarm_uri", "system_alarm")
+                .putString("suhoor_alarm_title", "نغمة منبه الهاتف العالية (افتراضي)")
+                .apply()
+            updateSuhoorSoundLabel()
+            Toast.makeText(this, "تم تعيين نغمة منبه الهاتف العالية للسحور", Toast.LENGTH_SHORT).show()
+        }
+
+        addToneCard(
+            "🕌",
+            "صوت الأذان المدمج المضخّم",
+            "تشغيل الأذان على قناة المنبه بأقصى وضوح وتضخيم +8dB",
+            currentUri == "athan_boosted"
+        ) {
+            prefs.edit()
+                .putString("suhoor_alarm_uri", "athan_boosted")
+                .putString("suhoor_alarm_title", "صوت الأذان المضخّم")
+                .apply()
+            updateSuhoorSoundLabel()
+            Toast.makeText(this, "تم تعيين صوت الأذان المضخّم لمنبه السحور", Toast.LENGTH_SHORT).show()
+        }
+
+        addToneCard(
+            "📱",
+            "اختيار نغمة منبه من الهاتف",
+            "اختر أي نغمة منبه محفوظة على جهازك",
+            currentUri != "system_alarm" && currentUri != "athan_boosted"
+        ) {
+            val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختر نغمة منبه السحور")
+                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+            }
+            @Suppress("DEPRECATION")
+            startActivityForResult(intent, REQUEST_CODE_SUHOOR_RINGTONE)
+        }
+
+        dialog.setContentView(root)
+        dialog.setOnShowListener {
+            dialog.findViewById<View>(com.google.android.material.R.id.design_bottom_sheet)
+                ?.setBackgroundColor(Color.TRANSPARENT)
+        }
+        dialog.show()
     }
 
     @Deprecated("Deprecated in Java")
@@ -1062,12 +1511,14 @@ class AthanActivity : AppCompatActivity() {
                     .putString("suhoor_alarm_uri", uri.toString())
                     .putString("suhoor_alarm_title", title)
                     .apply()
+                updateSuhoorSoundLabel()
                 Toast.makeText(this, "تم تعيين نغمة السحور: $title", Toast.LENGTH_SHORT).show()
             } else {
                 prefs.edit()
                     .putString("suhoor_alarm_uri", "system_alarm")
                     .putString("suhoor_alarm_title", "نغمة منبه الهاتف العالية (افتراضي)")
                     .apply()
+                updateSuhoorSoundLabel()
             }
         }
     }

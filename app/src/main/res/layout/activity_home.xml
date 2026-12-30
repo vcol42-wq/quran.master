@@ -195,6 +195,39 @@
                 </com.google.android.material.card.MaterialCardView>
             </FrameLayout>
 
+            <!-- 5.5 بطاقة منبه السحور (تفتح قسم ضبط منبه السحور الاحترافي مباشرة) -->
+            <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="16dp" android:layout_marginBottom="12dp">
+
+                <!-- Shadow Card -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardSuhoorShadow" android:layout_width="match_parent" android:layout_height="match_parent" android:layout_marginStart="3dp" android:layout_marginTop="4dp" app:cardBackgroundColor="#15000000" app:cardCornerRadius="20dp" app:cardElevation="0dp" app:strokeWidth="0dp" />
+
+                <!-- Main Card -->
+                <com.google.android.material.card.MaterialCardView android:id="@+id/cardSuhoor" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginEnd="3dp" android:layout_marginBottom="4dp" android:clickable="true" android:focusable="true" app:cardCornerRadius="20dp" app:cardElevation="2dp" app:strokeWidth="1.5dp" app:strokeColor="#C5A059" app:cardBackgroundColor="#FFFFFF">
+
+                    <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:paddingVertical="14dp" android:paddingHorizontal="16dp" android:gravity="center_vertical" android:foreground="?attr/selectableItemBackground">
+
+                        <com.google.android.material.card.MaterialCardView android:id="@+id/cardSuhoorIconBox" android:layout_width="54dp" android:layout_height="54dp" android:layout_marginEnd="14dp" app:cardCornerRadius="16dp" app:cardElevation="0dp" app:strokeWidth="1dp" app:strokeColor="#40C5A059" app:cardBackgroundColor="#14C5A059">
+
+                            <TextView android:layout_width="match_parent" android:layout_height="match_parent" android:gravity="center" android:text="🌙" android:textSize="26sp" />
+                        </com.google.android.material.card.MaterialCardView>
+
+                        <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_weight="1" android:orientation="vertical">
+
+                            <LinearLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:orientation="horizontal" android:gravity="center_vertical">
+
+                                <TextView android:id="@+id/tvCardSuhoorTitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:text="منبه السحور" android:textColor="#2E5B42" android:textSize="16.5sp" android:textStyle="bold" android:fontFamily="@font/uthman_taha_naskh_bold" />
+
+                                <TextView android:id="@+id/tvCardSuhoorBadge" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginStart="8dp" android:background="#22C5A059" android:paddingHorizontal="7dp" android:paddingVertical="1dp" android:text="متوقف" android:textColor="#8B7355" android:textSize="10sp" android:textStyle="bold" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                            </LinearLayout>
+
+                            <TextView android:id="@+id/tvCardSuhoorSubtitle" android:layout_width="wrap_content" android:layout_height="wrap_content" android:layout_marginTop="2dp" android:text="منبه خاص بصوت أعلى قبل الفجر بساعة" android:textColor="#8B7355" android:textSize="12sp" android:maxLines="1" android:ellipsize="end" android:fontFamily="@font/uthman_taha_naskh_bold" />
+                        </LinearLayout>
+
+                        <ImageView android:id="@+id/ivSuhoorArrow" android:layout_width="22dp" android:layout_height="22dp" android:src="@drawable/ic_arrow_left" app:tint="#2E5B42" />
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
+
             <!-- 6. كارت مكتبة الأحاديث النبوية • رف الكتب (متناسق الحجم تماماً مع البطاقات المحيطة) -->
             <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginHorizontal="16dp" android:layout_marginBottom="12dp">
 

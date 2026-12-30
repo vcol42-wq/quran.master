@@ -11,6 +11,7 @@ const distStoreDir = path.join(desktopDir, 'dist_store');
 const outMsixPath = path.join(distStoreDir, 'Sabbeh_BiKhushue_v1.7_MicrosoftStore.msix');
 const templateMsixPath = path.join(distStoreDir, 'Sabbeh_BiKhushue_v1.6_MicrosoftStore.msix');
 const desktopCopyPath = 'C:\\Users\\vcol4\\OneDrive\\Desktop\\Sabbeh_BiKhushue_v1.7_MicrosoftStore.msix';
+const electronZipPath = 'C:\\Users\\vcol4\\AppData\\Local\\electron\\Cache\\22d56d299f4f77de1115861f5b3e62ea6619e519a26019920dab91957adb6b86\\electron-v34.2.0-win32-x64.zip';
 const makeAppxExe = 'C:\\Users\\vcol4\\AppData\\Local\\electron-builder\\Cache\\winCodeSign-2.6.0\\winCodeSign-2.6.0-5puky\\windows-10\\x64\\makeappx.exe';
 
 const BLOCK_SIZE = 4 * 1024 * 1024; // 4MB
@@ -64,12 +65,79 @@ function buildDirTree(dirPath) {
 }
 
 console.log('1. Packing application files into app.asar...');
-if (!fs.existsSync(manifestPath)) {
-  const sourceTemplate = fs.existsSync(outMsixPath) ? outMsixPath : (fs.existsSync(templateMsixPath) ? templateMsixPath : null);
+if (!fs.existsSync(manifestPath) || !fs.existsSync(path.dirname(asarOutPath))) {
+  const sourceTemplate = [outMsixPath, templateMsixPath, desktopCopyPath].find(p => fs.existsSync(p)) || null;
   if (sourceTemplate) {
     console.log('   Restoring MSIX staging template from:', sourceTemplate);
     fs.mkdirSync(stagingDir, { recursive: true });
     execFileSync(makeAppxExe, ['unpack', '/p', sourceTemplate, '/d', stagingDir, '/o'], { stdio: 'inherit' });
+  } else if (fs.existsSync(electronZipPath)) {
+    console.log('   Building fresh MSIX staging directory from cached Electron runtime...');
+    const appDir = path.join(stagingDir, 'app');
+    const assetsDir = path.join(stagingDir, 'assets');
+    fs.rmSync(stagingDir, { recursive: true, force: true });
+    fs.mkdirSync(appDir, { recursive: true });
+    fs.mkdirSync(assetsDir, { recursive: true });
+    execFileSync('powershell.exe', [
+      '-NoProfile', '-Command',
+      `Expand-Archive -Path '${electronZipPath}' -DestinationPath '${appDir}' -Force`
+    ], { stdio: 'inherit' });
+    const defaultAsar = path.join(appDir, 'resources', 'default_app.asar');
+    if (fs.existsSync(defaultAsar)) fs.unlinkSync(defaultAsar);
+    const electronExe = path.join(appDir, 'electron.exe');
+    const brandedExe = path.join(appDir, 'سبح بخشوع.exe');
+    if (fs.existsSync(electronExe)) fs.renameSync(electronExe, brandedExe);
+
+    const appxAssetsSrc = path.join(desktopDir, 'build', 'appx');
+    for (const f of fs.readdirSync(appxAssetsSrc)) {
+      fs.copyFileSync(path.join(appxAssetsSrc, f), path.join(assetsDir, f));
+    }
+
+    const pkg = JSON.parse(fs.readFileSync(path.join(desktopDir, 'package.json'), 'utf8'));
+    const appxCfg = pkg.build.appx;
+    const ver4 = `${pkg.version}.0`;
+    const manifestTemplate = `<?xml version="1.0" encoding="utf-8"?>
+<Package
+  xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+  xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+  xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities">
+  <Identity Name="${appxCfg.identityName}"
+    ProcessorArchitecture="x64"
+    Publisher="${appxCfg.publisher}"
+    Version="${ver4}" />
+  <Properties>
+    <DisplayName>${appxCfg.displayName}</DisplayName>
+    <PublisherDisplayName>${appxCfg.publisherDisplayName}</PublisherDisplayName>
+    <Description>${pkg.description}</Description>
+    <Logo>assets\\StoreLogo.png</Logo>
+  </Properties>
+  <Resources>
+    <Resource Language="ar" />
+    <Resource Language="en-US" />
+  </Resources>
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="${appxCfg.minVersion}" MaxVersionTested="${appxCfg.maxVersionTested}" />
+  </Dependencies>
+  <Capabilities>
+    <rescap:Capability Name="runFullTrust"/>
+  </Capabilities>
+  <Applications>
+    <Application Id="${appxCfg.applicationId}" Executable="app\\سبح بخشوع.exe" EntryPoint="Windows.FullTrustApplication">
+      <uap:VisualElements
+        BackgroundColor="${appxCfg.backgroundColor}"
+        DisplayName="${appxCfg.displayName}"
+        Square150x150Logo="assets\\Square150x150Logo.png"
+        Square44x44Logo="assets\\Square44x44Logo.png"
+        Description="${pkg.description}">
+        <uap:DefaultTile Wide310x150Logo="assets\\Wide310x150Logo.png" Square310x310Logo="assets\\Square310x310Logo.png" />
+      </uap:VisualElements>
+    </Application>
+  </Applications>
+</Package>
+`;
+    fs.writeFileSync(manifestPath, manifestTemplate, 'utf8');
+  } else {
+    throw new Error('MSIX staging directory, template MSIX, and cached Electron zip are all missing.');
   }
 }
 const rootFiles = {};

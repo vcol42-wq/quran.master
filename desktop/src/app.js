@@ -7634,6 +7634,15 @@ function setupPrayerEngine() {
   let activeSoundId = localStorage.getItem('sb_prayer_sound_id') || 'default';
   let customAudioUrl = localStorage.getItem('sb_prayer_custom_audio_url') || '';
 
+  // Suhoor Dedicated Louder Alarm State (منبه السحور الخاص - افتراضياً قبل الفجر بساعة)
+  let suhoorEnabled = (localStorage.getItem('sb_suhoor_enabled') === 'true');
+  let suhoorMinsBeforeFajr = Math.min(180, Math.max(10, parseInt(localStorage.getItem('sb_suhoor_mins_before_fajr') || '60', 10) || 60));
+  let suhoorTone = localStorage.getItem('sb_suhoor_tone') || 'loud_alarm'; // 'loud_alarm' | 'athan_boosted'
+  let suhoorAudioCtx = null;
+  let suhoorLoopInterval = null;
+  let lastSuhoorNotifiedDate = null;
+  let alarmModalOpenedAt = 0;
+
   // Per-prayer sound toggle & offsets
   let prayerSoundToggles = { FAJR: true, SUNRISE: false, DHUHR: true, ASR: true, MAGHRIB: true, ISHA: true };
   try {
@@ -7807,6 +7816,14 @@ function setupPrayerEngine() {
       clearTimeout(takbeeratTimeout);
       takbeeratTimeout = null;
     }
+    if (suhoorLoopInterval) {
+      clearInterval(suhoorLoopInterval);
+      suhoorLoopInterval = null;
+    }
+    if (suhoorAudioCtx) {
+      try { suhoorAudioCtx.close(); } catch (_) {}
+      suhoorAudioCtx = null;
+    }
 
     const btnStop = document.getElementById('btnStopAthan');
     if (btnStop) btnStop.style.display = 'none';
@@ -7815,6 +7832,63 @@ function setupPrayerEngine() {
 
     const modalAlarm = document.getElementById('modalAthanAlarm');
     if (modalAlarm) modalAlarm.classList.remove('open');
+  }
+
+  function playBoostedSuhoorSound() {
+    stopAllAthanAudio();
+    const btnStop = document.getElementById('btnStopAthan');
+    if (btnStop) btnStop.style.display = 'inline-flex';
+
+    if (suhoorTone === 'athan_boosted') {
+      try {
+        activeAudio = new Audio('../assets/audio/athan.mp3');
+        activeAudio.loop = true;
+        activeAudio.volume = 1.0;
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (AudioCtx) {
+          suhoorAudioCtx = new AudioCtx();
+          const src = suhoorAudioCtx.createMediaElementSource(activeAudio);
+          const gainNode = suhoorAudioCtx.createGain();
+          gainNode.gain.value = 2.2; // تضخيم الصوت +7dB
+          src.connect(gainNode);
+          gainNode.connect(suhoorAudioCtx.destination);
+        }
+        activeAudio.play().catch(e => console.warn('Suhoor boosted athan play error:', e));
+      } catch (_) {}
+      takbeeratTimeout = setTimeout(() => stopAllAthanAudio(), 180000);
+      return;
+    }
+
+    // نغمة منبه السحور العالية المضخّمة المدمجة (تعمل بدون إنترنت بصوت عالٍ ومكرّر لإيقاظ النائم)
+    try {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return;
+      suhoorAudioCtx = new AudioCtx();
+
+      const ringBurst = () => {
+        if (!suhoorAudioCtx) return;
+        const now = suhoorAudioCtx.currentTime;
+        const pattern = [880, 1174.66, 880, 1318.51];
+        pattern.forEach((freq, idx) => {
+          const osc = suhoorAudioCtx.createOscillator();
+          const gain = suhoorAudioCtx.createGain();
+          osc.type = 'triangle';
+          osc.frequency.setValueAtTime(freq, now + idx * 0.24);
+          gain.gain.setValueAtTime(0.85, now + idx * 0.24);
+          gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.24 + 0.22);
+          osc.connect(gain);
+          gain.connect(suhoorAudioCtx.destination);
+          osc.start(now + idx * 0.24);
+          osc.stop(now + idx * 0.24 + 0.23);
+        });
+      };
+
+      ringBurst();
+      suhoorLoopInterval = setInterval(ringBurst, 1500);
+      takbeeratTimeout = setTimeout(() => stopAllAthanAudio(), 180000);
+    } catch (e) {
+      console.warn('Suhoor alarm synth error:', e);
+    }
   }
 
   function triggerAthanSound(isTest = false) {
@@ -7852,36 +7926,64 @@ function setupPrayerEngine() {
 
   // --- D. Notification & Alarm Modal Trigger ---
   function showAthanNotification(prayerKey, prayerName, isTest = false) {
-    // 1. Play Audio
-    triggerAthanSound(isTest);
+    const isSuhoor = (prayerKey === 'SUHOOR' || prayerKey === 'TEST_SUHOOR');
 
-    // 2. Fullscreen / Modal Banner
-    if (bannerStyle === 'modal' || bannerStyle === 'both' || isTest) {
+    // 1. Play Audio
+    if (isSuhoor) {
+      playBoostedSuhoorSound();
+    } else {
+      triggerAthanSound(isTest);
+    }
+
+    // 2. Fullscreen / Modal Banner (متوافق مع الثيم المختار ويُوقف باللمس/النقر في أي مكان)
+    if (bannerStyle === 'modal' || bannerStyle === 'both' || isTest || isSuhoor) {
       const modalAlarm = document.getElementById('modalAthanAlarm');
+      const pHeading = document.getElementById('alarmCallHeading');
       const pNameEl = document.getElementById('alarmPrayerNameDisplay');
+      const pSubEl = document.getElementById('alarmCallSubtitle');
       const pInfoEl = document.getElementById('alarmTimeInfoDisplay');
       const pSoundTitle = document.getElementById('alarmSoundPlayingTitle');
+      const pClock = document.getElementById('alarmModalLiveClock');
+      const pStopText = document.getElementById('btnDismissAthanAlarmText');
 
-      if (pNameEl) pNameEl.textContent = prayerName;
-      if (pInfoEl) pInfoEl.textContent = `حان الآن موعد أذان ${prayerName} بحسب التوقيت المحلي لمدينة ${cityName}`;
-      if (pSoundTitle) {
-        const soundObj = getActiveSoundObject();
-        pSoundTitle.textContent = (alertType === 'takbeerat') 
-          ? 'تكبيرات الأذان المبارك...' 
-          : (alertType === 'gentle' ? 'نغمة التنبيه الهادئ...' : `رفع الأذان: ${soundObj.title}`);
+      if (pClock) pClock.textContent = formatTimeArabic12(new Date());
+      if (isSuhoor) {
+        if (pHeading) pHeading.textContent = '🌙 منبه وقت السحور';
+        if (pNameEl) pNameEl.textContent = 'السحور';
+        if (pSubEl) pSubEl.textContent = 'تَسَحَّرُوا فَإِنَّ فِي السَّحُورِ بَرَكَةً';
+        if (pInfoEl) pInfoEl.textContent = `حان الآن وقت السحور بتوقيت ${cityName}`;
+        if (pSoundTitle) pSoundTitle.textContent = 'منبه السحور الخاص يعمل بصوت أعلى (+8dB)...';
+        if (pStopText) pStopText.textContent = 'إيقاف منبه السحور';
+      } else {
+        if (pHeading) pHeading.textContent = 'حان الآن موعد أذان';
+        if (pNameEl) pNameEl.textContent = prayerName.replace('صلاة ', '');
+        if (pSubEl) pSubEl.textContent = 'حَيَّ عَلَى الصَّلَاةِ • حَيَّ عَلَى الْفَلَاحِ';
+        if (pInfoEl) pInfoEl.textContent = `حسب التوقيت المحلي لمدينة ${cityName}`;
+        if (pSoundTitle) {
+          const soundObj = getActiveSoundObject();
+          pSoundTitle.textContent = (alertType === 'takbeerat')
+            ? 'تكبيرات الأذان المبارك...'
+            : (alertType === 'gentle' ? 'نغمة التنبيه الهادئ...' : `رفع الأذان: ${soundObj.title}`);
+        }
+        if (pStopText) pStopText.textContent = 'إيقاف الأذان';
       }
-      if (modalAlarm) modalAlarm.classList.add('open');
+      if (modalAlarm) {
+        alarmModalOpenedAt = Date.now();
+        modalAlarm.classList.add('open');
+      }
     }
 
     // 3. Desktop Windows Notification
-    if (bannerStyle === 'system' || bannerStyle === 'both' || isTest) {
+    if (bannerStyle === 'system' || bannerStyle === 'both' || isTest || isSuhoor) {
       try {
         if ('Notification' in window) {
           if (Notification.permission === 'granted') {
-            new Notification(`حان الآن موعد ${prayerName}`, {
-              body: `حان الآن موعد أذان ${prayerName} بتوقيت ${cityName}.\nحي على الصلاة.. حي على الفلاح`,
+            new Notification(isSuhoor ? '🌙 منبه وقت السحور' : `حان الآن موعد ${prayerName}`, {
+              body: isSuhoor
+                ? `حان الآن وقت السحور بتوقيت ${cityName}.`
+                : `حان الآن موعد أذان ${prayerName} بتوقيت ${cityName}.\nحي على الصلاة.. حي على الفلاح`,
               icon: '../assets/icons/icon.png',
-              silent: true // Audio is handled via our audio player
+              silent: true
             });
           } else if (Notification.permission !== 'denied') {
             Notification.requestPermission();
@@ -7891,8 +7993,68 @@ function setupPrayerEngine() {
     }
   }
 
+  function getUrgencyLevel(diffSec) {
+    const mins = Math.floor(Math.max(0, diffSec) / 60);
+    if (mins <= 5) return 5;
+    if (mins <= 15) return 4;
+    if (mins <= 30) return 3;
+    if (mins <= 60) return 2;
+    return 1;
+  }
+
+  function formatSuhoorDurationAr(mins) {
+    const h = Math.floor(mins / 60);
+    const m = mins % 60;
+    if (h === 0) return `${m} دقيقة`;
+    if (h === 1 && m === 0) return 'ساعة واحدة (افتراضي)';
+    if (h === 1) return `ساعة و ${m} دقيقة`;
+    if (h === 2 && m === 0) return 'ساعتين';
+    if (h === 2) return `ساعتين و ${m} دقيقة`;
+    return m === 0 ? `${h} ساعات` : `${h} ساعات و ${m} دقيقة`;
+  }
+
+  function updateSuhoorUI(fajrDate) {
+    if (!fajrDate) return;
+    const suhoorDate = new Date(fajrDate.getTime() - suhoorMinsBeforeFajr * 60 * 1000);
+    const suhoorStr = formatTimeArabic12(suhoorDate);
+    const durLabel = formatSuhoorDurationAr(suhoorMinsBeforeFajr);
+
+    // Home Card
+    const badgeHome = document.getElementById('tvCardSuhoorBadge');
+    const subHome = document.getElementById('tvCardSuhoorSubtitle');
+    if (badgeHome) {
+      badgeHome.textContent = suhoorEnabled ? 'مُفعّل ⏰' : 'متوقف';
+      badgeHome.classList.toggle('active', suhoorEnabled);
+    }
+    if (subHome) {
+      subHome.textContent = suhoorEnabled
+        ? `موعده ${suhoorStr} • قبل الفجر بـ ${durLabel}`
+        : `التوقيت ${suhoorStr} • اضغط للتفعيل والضبط`;
+    }
+
+    // Prayer Quick Toggle Card
+    const quickSub = document.getElementById('suhoorQuickSubtitle');
+    const switchEl = document.getElementById('switchSuhoorAlarm');
+    if (switchEl && switchEl.checked !== suhoorEnabled) switchEl.checked = suhoorEnabled;
+    if (quickSub) {
+      quickSub.textContent = `${suhoorEnabled ? 'مُفعّل' : 'متوقف'} • ${suhoorStr} (قبل الفجر بـ ${durLabel}) • اضغط للضبط`;
+    }
+
+    // Settings Panel Live Clock & Controls
+    const clockEl = document.getElementById('suhoorLiveClockPreview');
+    const durEl = document.getElementById('suhoorDurationSummary');
+    const sliderEl = document.getElementById('sliderSuhoorMinutes');
+    const hInput = document.getElementById('inputSuhoorHours');
+    const mInput = document.getElementById('inputSuhoorMins');
+    if (clockEl) clockEl.textContent = suhoorStr;
+    if (durEl) durEl.textContent = `قبل أذان الفجر بـ ${durLabel}`;
+    if (sliderEl && parseInt(sliderEl.value, 10) !== suhoorMinsBeforeFajr) sliderEl.value = String(suhoorMinsBeforeFajr);
+    if (hInput && document.activeElement !== hInput) hInput.value = String(Math.floor(suhoorMinsBeforeFajr / 60));
+    if (mInput && document.activeElement !== mInput) mInput.value = String(suhoorMinsBeforeFajr % 60);
+  }
+
   // --- E. UI Rendering & Tick Loop ---
-  function renderPrayerTable(times, nextKey) {
+  function renderPrayerTable(times, nextKey, currentKey, urgencyLevel) {
     const container = document.getElementById('prayerTableRowsContainer');
     if (!container) return;
 
@@ -7901,12 +8063,16 @@ function setupPrayerEngine() {
 
     keys.forEach(k => {
       const isNext = (k === nextKey);
+      const isCurrent = (!isNext && k === currentKey);
       const isSoundOn = prayerSoundToggles[k] !== false;
       const offsetVal = prayerOffsets[k] || 0;
       const formattedTime = formatTimeArabic12(times[k]);
 
       const row = document.createElement('div');
-      row.className = `prayer-row-item ${isNext ? 'prayer-row-next-highlight' : ''}`;
+      const extraClass = isNext
+        ? `prayer-row-next-highlight prayer-row-urgency-${urgencyLevel}`
+        : (isCurrent ? 'prayer-row-current-highlight' : '');
+      row.className = `prayer-row-item ${extraClass}`;
       row.id = `prayer-row-${k}`;
 
       row.innerHTML = `
@@ -7996,16 +8162,30 @@ function setupPrayerEngine() {
 
     const times = computePrayerTimesForDate(now);
 
-    // Determine next prayer
-    const keys = ['FAJR', 'SUNRISE', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'];
+    // تحديث واجهة السحور والتحقق من موعد رنين منبه السحور الخاص (مستقل ولا يُحسب ضمن الصلاة القادمة)
+    updateSuhoorUI(times.FAJR);
+    if (suhoorEnabled && times.FAJR) {
+      const suhoorDate = new Date(times.FAJR.getTime() - suhoorMinsBeforeFajr * 60 * 1000);
+      const diffSuhoorSec = Math.floor((suhoorDate - now) / 1000);
+      const todayKey = `${now.getFullYear()}-${now.getMonth()}-${now.getDate()}`;
+      if (diffSuhoorSec === 0 && lastSuhoorNotifiedDate !== todayKey) {
+        lastSuhoorNotifiedDate = todayKey;
+        showAthanNotification('SUHOOR', 'السحور', false);
+      }
+    }
+
+    // Determine next obligatory prayer & current obligatory prayer (الصلوات الخمس فقط دون الشروق أو السحر)
+    const obligatoryKeys = ['FAJR', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'];
     let nextKey = null;
     let nextDate = null;
+    let currentKey = 'ISHA';
 
-    for (let k of keys) {
-      if (times[k] > now) {
+    for (let k of obligatoryKeys) {
+      if (times[k] <= now) {
+        currentKey = k;
+      } else if (!nextKey) {
         nextKey = k;
         nextDate = times[k];
-        break;
       }
     }
 
@@ -8018,12 +8198,14 @@ function setupPrayerEngine() {
       nextDate = tomorrowTimes.FAJR;
     }
 
-    // Update Header Card
+    // Update Header Card ("الوقت المتبقي لصلاة ...") + Progressive Urgency Color
     const titleEl = document.getElementById('prayerNextTitle');
     const countdownEl = document.getElementById('prayerCountdownDisplay');
+    const nextCardEl = document.getElementById('cardNextPrayer');
 
     if (titleEl) {
-      titleEl.textContent = `الصلاة القادمة ${getPrayerArabicName(nextKey)}`;
+      const cleanName = getPrayerArabicName(nextKey).replace('صلاة ', '');
+      titleEl.textContent = `الوقت المتبقي لصلاة ${cleanName}`;
     }
 
     // Update Home Interactive Bead
@@ -8032,7 +8214,7 @@ function setupPrayerEngine() {
     const expPrayerRemaining = document.getElementById('homeExpNextPrayerRemaining');
 
     if (expPrayerName) {
-      expPrayerName.textContent = `صلاة ${getPrayerArabicName(nextKey)}`;
+      expPrayerName.textContent = getPrayerArabicName(nextKey);
     }
 
     if (expPrayerTime && nextDate) {
@@ -8045,8 +8227,14 @@ function setupPrayerEngine() {
       }
     }
 
+    let urgencyLevel = 1;
     if (countdownEl && nextDate) {
       let diffSec = Math.max(0, Math.floor((nextDate - now) / 1000));
+      urgencyLevel = getUrgencyLevel(diffSec);
+      if (nextCardEl) {
+        nextCardEl.classList.remove('prayer-urgency-1', 'prayer-urgency-2', 'prayer-urgency-3', 'prayer-urgency-4', 'prayer-urgency-5');
+        nextCardEl.classList.add(`prayer-urgency-${urgencyLevel}`);
+      }
       let dh = Math.floor(diffSec / 3600);
       let dm = Math.floor((diffSec % 3600) / 60);
       let ds = diffSec % 60;
@@ -8060,7 +8248,7 @@ function setupPrayerEngine() {
       // Update Card Prayer Subtitle in Standard Cards Mode
       const cardPrayerSub = document.getElementById('tvCardPrayerSubtitle');
       if (cardPrayerSub) {
-        cardPrayerSub.textContent = `صلاة ${getPrayerArabicName(nextKey)} متبقي عليها ${formattedDiff}`;
+        cardPrayerSub.textContent = `الوقت المتبقي لـ${getPrayerArabicName(nextKey)}: ${formattedDiff}`;
       }
 
       // Check Pre-Prayer Early Alert
@@ -8090,7 +8278,7 @@ function setupPrayerEngine() {
     }
 
     // Render Table Rows
-    renderPrayerTable(times, nextKey);
+    renderPrayerTable(times, nextKey, currentKey, urgencyLevel);
   }
 
   // Live second-by-second clock
@@ -8533,16 +8721,19 @@ function setupPrayerEngine() {
     });
   }
 
-  // Modal Alarm Buttons
+  // Modal Alarm Buttons + Click/Touch Anywhere or Key Press to Stop
+  const modalAlarmEl = document.getElementById('modalAthanAlarm');
   const btnDismissAlarm = document.getElementById('btnDismissAthanAlarm');
   const btnSnoozeAlarm = document.getElementById('btnSnoozeAthanAlarm');
   if (btnDismissAlarm) {
-    btnDismissAlarm.addEventListener('click', () => {
+    btnDismissAlarm.addEventListener('click', (e) => {
+      e.stopPropagation();
       stopAllAthanAudio();
     });
   }
   if (btnSnoozeAlarm) {
-    btnSnoozeAlarm.addEventListener('click', () => {
+    btnSnoozeAlarm.addEventListener('click', (e) => {
+      e.stopPropagation();
       stopAllAthanAudio();
       setTimeout(() => {
         showAthanNotification('DHUHR', 'تذكير بوقت الصلاة', false);
@@ -8550,6 +8741,99 @@ function setupPrayerEngine() {
       alert('تم تفعيل التذكير بالصلاة بعد 10 دقائق ⏰');
     });
   }
+  if (modalAlarmEl) {
+    modalAlarmEl.addEventListener('click', () => {
+      if (Date.now() - alarmModalOpenedAt > 350) {
+        stopAllAthanAudio();
+      }
+    });
+  }
+  window.addEventListener('keydown', (e) => {
+    if (modalAlarmEl && modalAlarmEl.classList.contains('open')) {
+      if (e.key === 'Escape' || e.key === ' ' || e.key === 'Enter') {
+        e.preventDefault();
+        stopAllAthanAudio();
+      }
+    }
+  });
+
+  // --- I. Dedicated Suhoor Alarm Controls & Home Card Navigation ---
+  function openSuhoorPanelInSettings() {
+    const prayerNavBtn = document.querySelector('[data-tab="prayer"]');
+    if (prayerNavBtn) prayerNavBtn.click();
+    if (bodySettings) {
+      bodySettings.style.display = 'flex';
+      if (indSettings) indSettings.textContent = '▲';
+    }
+    const panel = document.getElementById('suhoorSettingsPanel');
+    if (panel) {
+      setTimeout(() => panel.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+    }
+  }
+
+  function saveSuhoorMinutes(mins) {
+    suhoorMinsBeforeFajr = Math.min(180, Math.max(10, Math.round(mins)));
+    localStorage.setItem('sb_suhoor_mins_before_fajr', String(suhoorMinsBeforeFajr));
+    updateAllPrayerTimes();
+  }
+
+  const cardSuhoorHome = document.getElementById('cardSuhoorHome');
+  if (cardSuhoorHome) {
+    cardSuhoorHome.addEventListener('click', openSuhoorPanelInSettings);
+  }
+
+  const cardSuhoorQuick = document.getElementById('cardSuhoorQuickToggle');
+  if (cardSuhoorQuick) {
+    cardSuhoorQuick.addEventListener('click', (e) => {
+      if (e.target.closest('#labelSwitchSuhoor')) return;
+      openSuhoorPanelInSettings();
+    });
+  }
+
+  const switchSuhoor = document.getElementById('switchSuhoorAlarm');
+  if (switchSuhoor) {
+    switchSuhoor.checked = suhoorEnabled;
+    switchSuhoor.addEventListener('change', () => {
+      suhoorEnabled = switchSuhoor.checked;
+      localStorage.setItem('sb_suhoor_enabled', suhoorEnabled ? 'true' : 'false');
+      updateAllPrayerTimes();
+    });
+  }
+
+  const sliderSuhoor = document.getElementById('sliderSuhoorMinutes');
+  if (sliderSuhoor) {
+    sliderSuhoor.value = String(suhoorMinsBeforeFajr);
+    sliderSuhoor.addEventListener('input', () => {
+      saveSuhoorMinutes(parseInt(sliderSuhoor.value, 10));
+    });
+  }
+
+  const inputSuhoorH = document.getElementById('inputSuhoorHours');
+  const inputSuhoorM = document.getElementById('inputSuhoorMins');
+  function syncFromHourMinInputs() {
+    const h = Math.min(3, Math.max(0, parseInt(inputSuhoorH?.value || '0', 10) || 0));
+    const m = Math.min(59, Math.max(0, parseInt(inputSuhoorM?.value || '0', 10) || 0));
+    saveSuhoorMinutes(h * 60 + m);
+  }
+  if (inputSuhoorH) inputSuhoorH.addEventListener('change', syncFromHourMinInputs);
+  if (inputSuhoorM) inputSuhoorM.addEventListener('change', syncFromHourMinInputs);
+
+  document.getElementById('btnSuhoorMinusMin')?.addEventListener('click', () => saveSuhoorMinutes(suhoorMinsBeforeFajr - 1));
+  document.getElementById('btnSuhoorPlusMin')?.addEventListener('click', () => saveSuhoorMinutes(suhoorMinsBeforeFajr + 1));
+  document.getElementById('btnSuhoorResetHour')?.addEventListener('click', () => saveSuhoorMinutes(60));
+
+  const selectSuhoorTone = document.getElementById('selectSuhoorTone');
+  if (selectSuhoorTone) {
+    selectSuhoorTone.value = suhoorTone;
+    selectSuhoorTone.addEventListener('change', () => {
+      suhoorTone = selectSuhoorTone.value;
+      localStorage.setItem('sb_suhoor_tone', suhoorTone);
+    });
+  }
+
+  document.getElementById('btnTestSuhoorAlarm')?.addEventListener('click', () => {
+    showAthanNotification('TEST_SUHOOR', 'السحور', true);
+  });
 
   // Initial Run & Live Tick Timer
   updateSoundLabels();

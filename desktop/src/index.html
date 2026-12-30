@@ -427,6 +427,26 @@
               </div>
             </div>
 
+            <!-- 5.5 بطاقة منبه السحور (تفتح قسم ضبط منبه السحور الاحترافي مباشرة) -->
+            <div class="android-home-card-shadow-wrapper">
+              <div class="android-card-shadow"></div>
+              <div class="android-home-card suhoor-banner-card" id="cardSuhoorHome">
+                <div class="android-card-thumb-wrap suhoor-icon-box">
+                  <span style="font-size: 26px; line-height: 1;">🌙</span>
+                </div>
+                <div class="android-card-text-col">
+                  <div class="hadith-home-title-row">
+                    <h3 class="android-card-title-green" id="tvCardSuhoorTitle">منبه السحور</h3>
+                    <span class="suhoor-home-status-badge" id="tvCardSuhoorBadge">متوقف</span>
+                  </div>
+                  <p class="android-card-subtitle" id="tvCardSuhoorSubtitle">منبه خاص بصوت أعلى قبل الفجر بساعة • اضغط للضبط</p>
+                </div>
+                <div class="android-card-arrow gold">
+                  <svg viewBox="0 0 24 24"><path fill="currentColor" d="M15.41 7.41L14 6l-6 6 6 6 1.41-1.41L10.83 12z"/></svg>
+                </div>
+              </div>
+            </div>
+
             <!-- 6. كارت مكتبة ورف كتب الأحاديث النبوية (cardHadith - ١٧ كتاباً مع حفظ التقدم) -->
             <div class="android-home-card-shadow-wrapper">
               <div class="android-card-shadow"></div>
@@ -1325,7 +1345,7 @@
             <div class="prayer-next-card-shadow"></div>
             <div class="prayer-next-card" id="cardNextPrayer">
               <div class="prayer-card-inner">
-                <div class="prayer-next-title" id="prayerNextTitle">الصلاة القادمة صلاة العصر</div>
+                <div class="prayer-next-title" id="prayerNextTitle">الوقت المتبقي لصلاة العصر</div>
 
                 <!-- Real-time Clock chip (الوقت الآن) -->
                 <div class="prayer-clock-chip">
@@ -1405,6 +1425,26 @@
             </div>
           </div>
 
+          <!-- 3.5 Dedicated Suhoor Alarm Quick Toggle Card (منبه السحور الخاص - افتراضياً ساعة قبل الفجر) -->
+          <div class="prayer-audio-card-wrapper">
+            <div class="prayer-audio-card-shadow"></div>
+            <div class="prayer-audio-card suhoor-quick-card" id="cardSuhoorQuickToggle" style="cursor: pointer;">
+              <div class="prayer-audio-row">
+                <div class="prayer-audio-info">
+                  <span class="prayer-audio-icon">🌙</span>
+                  <div class="prayer-audio-titles">
+                    <span class="prayer-audio-main-title">منبه السحور الخاص (بصوت أعلى)</span>
+                    <span class="prayer-audio-sub-title" id="suhoorQuickSubtitle">متوقف • قبل الفجر بساعة • اضغط للضبط</span>
+                  </div>
+                </div>
+                <label class="prayer-switch-label" id="labelSwitchSuhoor">
+                  <input type="checkbox" id="switchSuhoorAlarm">
+                  <span class="prayer-switch-slider"></span>
+                </label>
+              </div>
+            </div>
+          </div>
+
           <!-- 4. Expandable General Settings Card (الضبط العام للمواقيت والموقع) -->
           <div class="prayer-settings-card-wrapper">
             <div class="prayer-settings-card-shadow"></div>
@@ -1470,6 +1510,52 @@
                     <span>اختر صوت الأذان من السحابة أو الحاسوب</span>
                   </button>
                   <div class="prayer-selected-sound-text" id="tvSelectedSoundPath">الصوت المحدد: صوت الأذان الافتراضي (المدمج)</div>
+                </div>
+
+                <!-- 3.5 Professional Suhoor Alarm Panel inside Settings (ضبط منبه السحور الاحترافي ضمن الضبط) -->
+                <div class="prayer-setting-section suhoor-settings-panel" id="suhoorSettingsPanel">
+                  <div class="suhoor-panel-header">
+                    <span class="suhoor-panel-title">🌙 ضبط منبه السحور الخاص</span>
+                    <span class="suhoor-panel-badge">صوت أعلى ومضخّم (+8dB)</span>
+                  </div>
+
+                  <div class="suhoor-live-clock-box">
+                    <div class="suhoor-live-clock-val" id="suhoorLiveClockPreview">03:30 ص</div>
+                    <div class="suhoor-duration-summary" id="suhoorDurationSummary">قبل أذان الفجر بـ ساعة واحدة (افتراضي)</div>
+                  </div>
+
+                  <div class="suhoor-slider-row">
+                    <span class="suhoor-slider-bound">10 د</span>
+                    <input type="range" id="sliderSuhoorMinutes" class="suhoor-range-slider" min="10" max="180" value="60" step="1">
+                    <span class="suhoor-slider-bound">3 س</span>
+                  </div>
+
+                  <div class="suhoor-precision-row">
+                    <button type="button" class="btn-prayer-outline suhoor-mini-btn" id="btnSuhoorMinusMin">-1 د</button>
+                    <div class="suhoor-wheel-inline">
+                      <input type="number" id="inputSuhoorHours" min="0" max="3" value="1" title="الساعات قبل الفجر">
+                      <span>س</span>
+                      <input type="number" id="inputSuhoorMins" min="0" max="59" value="0" title="الدقائق قبل الفجر">
+                      <span>د</span>
+                    </div>
+                    <button type="button" class="btn-prayer-outline suhoor-mini-btn" id="btnSuhoorResetHour">ساعة ↺</button>
+                    <button type="button" class="btn-prayer-outline suhoor-mini-btn" id="btnSuhoorPlusMin">+1 د</button>
+                  </div>
+
+                  <div class="suhoor-tone-row">
+                    <label class="prayer-setting-label" for="selectSuhoorTone" style="margin-bottom: 4px;">نغمة منبه السحور:</label>
+                    <select class="prayer-select-input" id="selectSuhoorTone">
+                      <option value="loud_alarm">⏰ نغمة منبه السحور العالية المضخّمة (افتراضي)</option>
+                      <option value="athan_boosted">🕌 صوت الأذان المضخّم (+8dB)</option>
+                    </select>
+                  </div>
+
+                  <div class="suhoor-actions-row">
+                    <button type="button" class="btn-prayer-full-primary" id="btnTestSuhoorAlarm">
+                      <span>🔊</span>
+                      <span>تجربة منبه السحور الآن</span>
+                    </button>
+                  </div>
                 </div>
 
                 <!-- 4. Notifications & Banner Style -->
@@ -1973,18 +2059,25 @@
     </div>
   </div>
 
-  <!-- 7. Interactive Athan Alarm Modal (نافذة الأذان التفاعلية الكبرى - تحاكي AthanAlarmActivity) -->
-  <div class="modal-backdrop" id="modalAthanAlarm" style="z-index: 999999;">
-    <div class="athan-alarm-fullscreen-card">
-      <div class="athan-alarm-arch-top">
-        <div class="athan-alarm-crescent">🕌</div>
-        <div class="athan-alarm-takbeer">الله أكبر .. الله أكبر</div>
+  <!-- 7. Interactive Full-Screen Themed Athan & Suhoor Alarm Modal (شاشة الأذان والسحور الكاملة المتوافقة مع الثيم) -->
+  <div class="modal-backdrop athan-fullscreen-backdrop" id="modalAthanAlarm" style="z-index: 999999;">
+    <div class="athan-alarm-mosque-bg"></div>
+    <div class="athan-alarm-scrim"></div>
+    <div class="athan-alarm-fullscreen-card themed-alarm-card">
+      <div class="athan-alarm-top-badge">سبح بخشوع</div>
+      <div class="athan-alarm-live-clock" id="alarmModalLiveClock">--:--</div>
+
+      <div class="athan-alarm-emblem-wrap">
+        <div class="athan-alarm-pulse-ring"></div>
+        <img src="../assets/images/nnbb.png" alt="سبح بخشوع" class="athan-alarm-logo-img">
       </div>
 
       <div class="athan-alarm-body">
-        <div class="athan-alarm-call-title">حي على الصلاة .. حي على الفلاح</div>
-        <div class="athan-alarm-prayer-name" id="alarmPrayerNameDisplay">صلاة الظهر</div>
-        <div class="athan-alarm-time-info" id="alarmTimeInfoDisplay">حان الآن موعد أذان الظهر بحسب التوقيت المحلي لمدينة مكة المكرمة</div>
+        <div class="athan-alarm-call-title" id="alarmCallHeading">حان الآن موعد أذان</div>
+        <div class="athan-alarm-prayer-name" id="alarmPrayerNameDisplay">الظهر</div>
+        <div class="athan-alarm-divider"></div>
+        <div class="athan-alarm-subtitle" id="alarmCallSubtitle">حَيَّ عَلَى الصَّلَاةِ • حَيَّ عَلَى الْفَلَاحِ</div>
+        <div class="athan-alarm-time-info" id="alarmTimeInfoDisplay">حسب التوقيت المحلي</div>
 
         <div class="athan-alarm-progress-ring">
           <div class="athan-alarm-sound-indicator">
@@ -1997,13 +2090,14 @@
       <div class="athan-alarm-actions">
         <button class="btn-athan-alarm-stop" id="btnDismissAthanAlarm">
           <span>⏹</span>
-          <span>إيقاف الأذان (Stop)</span>
+          <span id="btnDismissAthanAlarmText">إيقاف الأذان</span>
         </button>
         <button class="btn-athan-alarm-snooze" id="btnSnoozeAthanAlarm">
           <span>⏰</span>
           <span>تذكير بعد 10 دقائق</span>
         </button>
       </div>
+      <div class="athan-alarm-touch-hint">المس أو انقر في أي مكان على الشاشة للإيقاف</div>
     </div>
   </div>
 

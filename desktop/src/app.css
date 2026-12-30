@@ -10166,3 +10166,335 @@ body.theme-dark .tasbeeh-timer-reset-btn {
   border-color: rgba(212, 175, 55, 0.55);
   color: #FEF3C7;
 }
+
+/* =========================================================================
+   Suhoor Home Card, Professional Settings Panel, Vibrant Urgency & Full-Screen Themed Alarm
+   ========================================================================= */
+.suhoor-icon-box {
+  background: rgba(197, 160, 89, 0.14);
+  border-color: rgba(197, 160, 89, 0.45);
+}
+
+.suhoor-home-status-badge {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: bold;
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: rgba(197, 160, 89, 0.18);
+  color: var(--text-muted, #8B7355);
+  margin-right: 8px;
+}
+
+.suhoor-home-status-badge.active {
+  background: rgba(217, 119, 6, 0.22);
+  color: #D97706;
+  border: 1px solid rgba(217, 119, 6, 0.4);
+}
+
+body.theme-dark .suhoor-home-status-badge.active {
+  color: #FDE68A;
+  background: rgba(251, 191, 36, 0.22);
+}
+
+/* Vibrant 5-stage progressive urgency color change as Athan approaches */
+.prayer-next-card.prayer-urgency-1 {
+  background: linear-gradient(135deg, #6B3F0B, #A16207) !important;
+  border: 1.5px solid #FBBF24 !important;
+  color: #FFFFFF !important;
+}
+.prayer-next-card.prayer-urgency-2 {
+  background: linear-gradient(135deg, #9A3412, #D97706) !important;
+  border: 1.5px solid #FCD34D !important;
+  color: #FFFFFF !important;
+}
+.prayer-next-card.prayer-urgency-3 {
+  background: linear-gradient(135deg, #9A2B12, #EA580C) !important;
+  border: 1.5px solid #FDBA74 !important;
+  color: #FFFFFF !important;
+}
+.prayer-next-card.prayer-urgency-4 {
+  background: linear-gradient(135deg, #991B1B, #DC2626) !important;
+  border: 1.5px solid #FCA5A5 !important;
+  color: #FFFFFF !important;
+}
+.prayer-next-card.prayer-urgency-5 {
+  background: linear-gradient(135deg, #991B1B, #EF4444) !important;
+  border: 2px solid #FFFFFF !important;
+  color: #FFFFFF !important;
+  box-shadow: 0 0 24px rgba(239, 68, 68, 0.48) !important;
+}
+
+.prayer-row-item.prayer-row-urgency-1 {
+  background: linear-gradient(90deg, rgba(161, 98, 7, 0.22), rgba(217, 119, 6, 0.14)) !important;
+  border-color: #FBBF24 !important;
+}
+.prayer-row-item.prayer-row-urgency-2 {
+  background: linear-gradient(90deg, rgba(217, 119, 6, 0.26), rgba(234, 88, 12, 0.18)) !important;
+  border-color: #F59E0B !important;
+}
+.prayer-row-item.prayer-row-urgency-3 {
+  background: linear-gradient(90deg, rgba(234, 88, 12, 0.30), rgba(220, 38, 38, 0.20)) !important;
+  border-color: #FB923C !important;
+}
+.prayer-row-item.prayer-row-urgency-4 {
+  background: linear-gradient(90deg, rgba(220, 38, 38, 0.35), rgba(185, 28, 28, 0.26)) !important;
+  border-color: #F87171 !important;
+}
+.prayer-row-item.prayer-row-urgency-5 {
+  background: linear-gradient(90deg, rgba(239, 68, 68, 0.45), rgba(185, 28, 28, 0.38)) !important;
+  border-color: #FFFFFF !important;
+}
+
+.prayer-row-item.prayer-row-current-highlight {
+  background: linear-gradient(90deg, rgba(15, 118, 110, 0.22), rgba(20, 184, 166, 0.14)) !important;
+  border-color: #14B8A6 !important;
+}
+
+/* Professional Suhoor Settings Panel inside Settings */
+.suhoor-settings-panel {
+  border: 1.5px solid var(--border-gold, #C5A059);
+  border-radius: 16px;
+  padding: 16px;
+  background: var(--bg-surah-header, rgba(197, 160, 89, 0.08));
+  margin-top: 8px;
+}
+
+body.theme-dark .suhoor-settings-panel {
+  background: rgba(30, 41, 59, 0.7);
+  border-color: rgba(212, 175, 55, 0.55);
+}
+
+.suhoor-panel-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.suhoor-panel-title {
+  font-weight: bold;
+  font-size: 15.5px;
+  color: var(--text-dark, #3D2B1F);
+}
+
+body.theme-dark .suhoor-panel-title {
+  color: #FEF3C7;
+}
+
+.suhoor-panel-badge {
+  font-size: 11px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  background: rgba(217, 119, 6, 0.16);
+  color: #D97706;
+  font-weight: bold;
+}
+
+body.theme-dark .suhoor-panel-badge {
+  color: #FDE68A;
+  background: rgba(251, 191, 36, 0.2);
+}
+
+.suhoor-live-clock-box {
+  text-align: center;
+  padding: 10px;
+  border-radius: 12px;
+  background: rgba(0, 0, 0, 0.04);
+  margin-bottom: 10px;
+}
+
+body.theme-dark .suhoor-live-clock-box {
+  background: rgba(0, 0, 0, 0.25);
+}
+
+.suhoor-live-clock-val {
+  font-size: 30px;
+  font-weight: 900;
+  color: var(--text-dark, #2E5B42);
+  letter-spacing: 1px;
+}
+
+body.theme-dark .suhoor-live-clock-val {
+  color: #FDE68A;
+}
+
+.suhoor-duration-summary {
+  font-size: 12.5px;
+  opacity: 0.85;
+  margin-top: 2px;
+}
+
+.suhoor-slider-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.suhoor-slider-bound {
+  font-size: 11.5px;
+  opacity: 0.75;
+  font-weight: bold;
+}
+
+.suhoor-range-slider {
+  flex: 1;
+  accent-color: #D97706;
+  cursor: pointer;
+}
+
+.suhoor-precision-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.suhoor-mini-btn {
+  padding: 6px 12px !important;
+  font-size: 12.5px !important;
+}
+
+.suhoor-wheel-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 10px;
+  border-radius: 10px;
+  border: 1px solid var(--border-gold, #C5A059);
+  background: rgba(0, 0, 0, 0.03);
+  font-weight: bold;
+  font-size: 13px;
+}
+
+.suhoor-wheel-inline input {
+  width: 44px;
+  text-align: center;
+  border: none;
+  background: transparent;
+  color: inherit;
+  font-weight: bold;
+  font-size: 14px;
+  outline: none;
+}
+
+.suhoor-tone-row {
+  margin-bottom: 10px;
+}
+
+.suhoor-actions-row {
+  display: flex;
+  gap: 8px;
+}
+
+/* Full-screen Themed Athan & Suhoor Modal (Click Anywhere to Stop) */
+.athan-fullscreen-backdrop {
+  background: var(--bg-body, #121212) !important;
+  cursor: pointer;
+  overflow: hidden;
+}
+
+.athan-alarm-mosque-bg {
+  position: absolute;
+  inset: 0;
+  background: url('../assets/images/rfrf.png') center/cover no-repeat;
+  opacity: 0.22;
+  pointer-events: none;
+}
+
+.athan-alarm-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle at center, transparent 10%, rgba(0, 0, 0, 0.55) 100%);
+  pointer-events: none;
+}
+
+.themed-alarm-card {
+  position: relative;
+  z-index: 2;
+  width: min(560px, 92vw) !important;
+  background: var(--bg-card, rgba(22, 30, 38, 0.88)) !important;
+  border: 1.5px solid var(--border-gold, #D4AF37) !important;
+  border-radius: 28px !important;
+  padding: 28px 26px !important;
+  text-align: center;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  color: var(--text-dark, #FFFFFF) !important;
+}
+
+body.theme-dark .themed-alarm-card {
+  background: rgba(18, 24, 33, 0.92) !important;
+  color: #FFFFFF !important;
+}
+
+.athan-alarm-top-badge {
+  display: inline-block;
+  padding: 4px 18px;
+  border-radius: 999px;
+  border: 1px solid var(--border-gold, #D4AF37);
+  font-family: 'AmiriQuran', serif;
+  font-size: 15px;
+  font-weight: bold;
+  margin-bottom: 8px;
+}
+
+.athan-alarm-live-clock {
+  font-size: 32px;
+  font-weight: 800;
+  margin-bottom: 14px;
+  letter-spacing: 1px;
+}
+
+.athan-alarm-emblem-wrap {
+  position: relative;
+  width: 118px;
+  height: 118px;
+  margin: 0 auto 14px auto;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.athan-alarm-pulse-ring {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  background: rgba(212, 175, 55, 0.16);
+  border: 1.5px solid rgba(212, 175, 55, 0.7);
+  animation: alarmPulseHalo 1.6s ease-in-out infinite alternate;
+}
+
+@keyframes alarmPulseHalo {
+  from { transform: scale(0.93); opacity: 0.6; }
+  to { transform: scale(1.08); opacity: 1; }
+}
+
+.athan-alarm-logo-img {
+  position: relative;
+  width: 82px;
+  height: 82px;
+  object-fit: contain;
+}
+
+.athan-alarm-divider {
+  width: 110px;
+  height: 1.5px;
+  background: rgba(212, 175, 55, 0.55);
+  margin: 10px auto;
+}
+
+.athan-alarm-subtitle {
+  font-family: 'AmiriQuran', serif;
+  font-size: 17px;
+  opacity: 0.9;
+  margin-bottom: 8px;
+}
+
+.athan-alarm-touch-hint {
+  margin-top: 14px;
+  font-size: 13px;
+  opacity: 0.8;
+}

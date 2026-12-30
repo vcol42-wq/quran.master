@@ -252,16 +252,37 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             val prayerRepo = com.sabah.bikhushue.data.repository.PrayerTimesRepository.getInstance(context)
             val schedule = prayerRepo.getTodayPrayersSchedule()
 
-            // تطبيق ألوان الثيم المختار داخل التطبيق على الودجت الخارجي تلقائياً
+            // تطبيق ألوان حيوية وغنية مستمدة من ثيم التطبيق المختار
             val theme = ThemeHelper.getThemeColors(context)
             val bgHex = AppPreferences.app(context).getString("bg_color", "#121212") ?: "#121212"
 
-            views.setInt(R.id.iv_widget_theme_bg, "setColorFilter", theme.bg)
-            views.setInt(R.id.iv_widget_theme_scrim, "setColorFilter", theme.bg)
-            views.setInt(R.id.iv_widget_theme_scrim, "setImageAlpha", if (theme.isDark) 135 else 185)
-            views.setInt(R.id.iv_widget_theme_border, "setColorFilter", theme.stroke)
-            views.setInt(R.id.iv_widget_theme_border, "setImageAlpha", if (theme.isDark) 170 else 210)
-            views.setInt(R.id.iv_widget_bg_mosque, "setImageAlpha", if (theme.isDark) 58 else 28)
+            val vibrantBackdropColor = when (bgHex) {
+                "#121212" -> Color.parseColor("#13202C") // ليلي كحلي-ذهبي حيوي بدلاً من الأسود الباهت
+                "#581825", "#4A0E17", "#800020" -> Color.parseColor("#631526") // عنابي ملكي غني
+                "#455A64", "#37474F", "#263238" -> Color.parseColor("#254354") // قمري بحري عميق
+                "#FDFBF7" -> Color.parseColor("#FBF3E2") // كريمي ذهبي دافئ
+                "#E0F2F1" -> Color.parseColor("#D1FAE5") // زمردي فاتح مشرق
+                "#E3F2FD" -> Color.parseColor("#DBEAFE") // سماوي نقي حيوي
+                "#FFF0F5", "#FCE4EC", "#FBF3F4" -> Color.parseColor("#FCE7F3") // وردي دافئ مشرق
+                else -> theme.bg
+            }
+
+            val vibrantBorderColor = when (bgHex) {
+                "#121212" -> Color.parseColor("#FBBF24")
+                "#581825", "#4A0E17", "#800020" -> Color.parseColor("#FCD34D")
+                "#455A64", "#37474F", "#263238" -> Color.parseColor("#7DD3FC")
+                "#E3F2FD" -> Color.parseColor("#2563EB")
+                "#FFF0F5", "#FCE4EC", "#FBF3F4" -> Color.parseColor("#DB2777")
+                "#E0F2F1" -> Color.parseColor("#059669")
+                else -> Color.parseColor("#D97706")
+            }
+
+            views.setInt(R.id.iv_widget_theme_bg, "setColorFilter", vibrantBackdropColor)
+            views.setInt(R.id.iv_widget_theme_scrim, "setColorFilter", vibrantBackdropColor)
+            views.setInt(R.id.iv_widget_theme_scrim, "setImageAlpha", if (theme.isDark) 118 else 160)
+            views.setInt(R.id.iv_widget_theme_border, "setColorFilter", vibrantBorderColor)
+            views.setInt(R.id.iv_widget_theme_border, "setImageAlpha", if (theme.isDark) 215 else 225)
+            views.setInt(R.id.iv_widget_bg_mosque, "setImageAlpha", if (theme.isDark) 82 else 46)
 
             val containerBgRes = if (theme.isDark) {
                 R.drawable.bg_widget_table_container
@@ -288,7 +309,6 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             views.setInt(R.id.layout_prayers_row, "setBackgroundResource", containerBgRes)
             views.setInt(R.id.layout_widget_salawat, "setBackgroundResource", containerBgRes)
 
-            views.setInt(R.id.cell_next_prayer, "setBackgroundResource", normalCellBgRes)
             views.setInt(R.id.view_center_open_app, "setBackgroundResource", normalCellBgRes)
             views.setInt(R.id.layout_sunrise, "setBackgroundResource", normalCellBgRes)
             views.setInt(R.id.cell_widget_reset, "setBackgroundResource", normalCellBgRes)
@@ -297,21 +317,17 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
 
             val colorPrimaryText = if (theme.isDark) Color.WHITE else theme.txt
             val colorAccentText = if (theme.isDark) {
-                if (androidx.core.graphics.ColorUtils.calculateLuminance(theme.stroke) < 0.25) {
-                    Color.parseColor("#FEF3C7")
-                } else {
-                    androidx.core.graphics.ColorUtils.blendARGB(theme.stroke, Color.WHITE, 0.35f)
-                }
+                vibrantBorderColor
             } else {
-                theme.txt
+                vibrantBorderColor
             }
             val colorLabelSoft = if (theme.isDark) {
-                Color.parseColor("#E6D5A7")
+                Color.parseColor("#FDE68A")
             } else {
-                androidx.core.graphics.ColorUtils.setAlphaComponent(theme.txt, 210)
+                androidx.core.graphics.ColorUtils.setAlphaComponent(theme.txt, 220)
             }
-            val colorCurrentLabel = colorAccentText
-            val colorCurrentTime = colorPrimaryText
+            val colorOnVibrantCellLabel = Color.parseColor("#FEF3C7")
+            val colorOnVibrantCellText = Color.WHITE
 
             // تعيين الحالة الافتراضية لجميع خلايا الجدول (خلية عادية)
             val cellMap = mapOf(
@@ -329,21 +345,21 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             }
             views.setTextColor(R.id.tv_suhoor_label, colorAccentText)
             views.setTextColor(R.id.tv_sunrise_time, colorPrimaryText)
-            views.setTextColor(R.id.tv_next_prayer_title_label, colorAccentText)
-            views.setInt(R.id.iv_widget_reset, "setColorFilter", colorPrimaryText)
+            views.setInt(R.id.iv_widget_reset, "setColorFilter", colorAccentText)
 
-            // تحديد الصلاة الحالية (آخر صلاة فرض دخل وقتها)
+            // تحديد الصلاة الحالية والصلاة الفرض القادمة + التدرج اللوني الحيوي عند اقتراب الأذان
             val nowMillis = System.currentTimeMillis()
             val obligatoryItems = schedule.items.filter { it.key in cellMap.keys }
             val currentPrayerKey = obligatoryItems.lastOrNull { it.adjustedTime.time <= nowMillis }?.key ?: "ISHA"
 
             val nextInfo = schedule.nextPrayer
+            val nextUrgencyBgRes = getNextPrayerUrgencyDrawable(nextInfo.diffMillis)
 
             val timeFormatter = SimpleDateFormat("hh:mm", Locale.US)
             for (item in schedule.items) {
                 val timeStr = timeFormatter.format(item.adjustedTime)
                 if (item.key == "SUHOOR") {
-                    // خلية السحر بلونها الطبيعي بدون تلوين ولا تُحسب ضمن الصلاة القادمة
+                    // خلية السحر بلونها الطبيعي الهادئ ولا تُحسب ضمن الصلاة القادمة
                     views.setTextViewText(R.id.tv_sunrise_time, timeStr)
                     views.setInt(R.id.layout_sunrise, "setBackgroundResource", normalCellBgRes)
                     views.setTextColor(R.id.tv_sunrise_time, colorPrimaryText)
@@ -353,17 +369,26 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 val triple = cellMap[item.key] ?: continue
                 views.setTextViewText(triple.third, timeStr)
 
-                if (item.key == currentPrayerKey) {
-                    // خلية الصلاة الحالية فقط: مميزة بلون متناغم مع الثيم المختار
-                    views.setInt(triple.first, "setBackgroundResource", currentCellBgRes)
-                    views.setTextColor(triple.second, colorCurrentLabel)
-                    views.setTextColor(triple.third, colorCurrentTime)
+                when (item.key) {
+                    nextInfo.key -> {
+                        // خلية الصلاة القادمة: تتدرج لونياً نحو الأحمر كلما اقترب وقت الأذان
+                        views.setInt(triple.first, "setBackgroundResource", nextUrgencyBgRes)
+                        views.setTextColor(triple.second, colorOnVibrantCellLabel)
+                        views.setTextColor(triple.third, colorOnVibrantCellText)
+                    }
+                    currentPrayerKey -> {
+                        // خلية الصلاة الحالية: تدرج حيوي متناغم مع الثيم المختار
+                        views.setInt(triple.first, "setBackgroundResource", currentCellBgRes)
+                        views.setTextColor(triple.second, colorOnVibrantCellLabel)
+                        views.setTextColor(triple.third, colorOnVibrantCellText)
+                    }
                 }
             }
 
-            // خلية الوقت المتبقي للصلاة القادمة: خلفية طبيعية هادئة بدون تلوين
-            views.setInt(R.id.cell_next_prayer, "setBackgroundResource", normalCellBgRes)
+            // تطبيق التدرج اللوني الحيوي عند اقتراب الأذان على خلية "الوقت المتبقي لصلاة" العلوية
+            views.setInt(R.id.cell_next_prayer, "setBackgroundResource", nextUrgencyBgRes)
             views.setTextViewText(R.id.tv_next_prayer_title_label, "الوقت المتبقي لصلاة")
+            views.setTextColor(R.id.tv_next_prayer_title_label, colorOnVibrantCellLabel)
 
             val cityName = schedule.cityName.ifBlank { "الرياض" }
             views.setTextViewText(R.id.tv_widget_city, cityName)
@@ -385,7 +410,6 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             views.setTextColor(R.id.tv_motivational_msg, colorPrimaryText)
 
             val nameAr = when (nextInfo.key) {
-                "SUHOOR" -> "السحر"
                 "FAJR" -> "الفجر"
                 "DHUHR" -> "الظهر"
                 "ASR" -> "العصر"
@@ -395,7 +419,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             }
 
             views.setTextViewText(R.id.tv_next_prayer_name_info, nameAr)
-            views.setTextColor(R.id.tv_next_prayer_name_info, colorPrimaryText)
+            views.setTextColor(R.id.tv_next_prayer_name_info, colorOnVibrantCellText)
 
             val diff = nextInfo.diffMillis
             if (diff > 0) {
@@ -405,7 +429,7 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             } else {
                 views.setTextViewText(R.id.tv_remaining_time, "00:00")
             }
-            views.setTextColor(R.id.tv_remaining_time, colorAccentText)
+            views.setTextColor(R.id.tv_remaining_time, colorOnVibrantCellLabel)
 
             // Click Intents
             val providerClass = PrayerWidgetProvider::class.java
