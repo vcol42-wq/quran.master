@@ -2,8 +2,15 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     android:id="@+id/widget_root"
     android:layout_width="match_parent"
-    android:layout_height="match_parent"
-    android:background="@drawable/bg_widget_prayer">
+    android:layout_height="match_parent">
+
+    <!-- طبقة لون خلفية الثيم المختار بزوايا مستديرة -->
+    <ImageView
+        android:id="@+id/iv_widget_theme_bg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_widget_rounded_fill" />
 
     <!-- خلفية المسجد بدرجة شفافية مدروسة لوضوح الجدول -->
     <ImageView
@@ -11,13 +18,23 @@
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         android:scaleType="centerCrop"
-        android:alpha="0.35" />
+        android:alpha="0.22" />
 
-    <!-- طبقة تباين داكنة ناعمة -->
-    <FrameLayout
+    <!-- طبقة تباين ناعمة متناغمة مع الثيم -->
+    <ImageView
+        android:id="@+id/iv_widget_theme_scrim"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
-        android:background="#66071117" />
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_widget_rounded_fill" />
+
+    <!-- إطار خارجي بلون الثيم المختار -->
+    <ImageView
+        android:id="@+id/iv_widget_theme_border"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:scaleType="fitXY"
+        android:src="@drawable/bg_widget_rounded_stroke" />
 
     <!-- الحاوية الرئيسية للودجت -->
     <LinearLayout
@@ -412,6 +429,7 @@
 
             <!-- خلية التصفير والدورات -->
             <LinearLayout
+                android:id="@+id/cell_widget_reset"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_widget_cell_normal"
@@ -441,6 +459,7 @@
 
             <!-- خلية ذكر الصلاة على النبي -->
             <LinearLayout
+                android:id="@+id/cell_widget_salawat_msg"
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
                 android:layout_marginHorizontal="4dp"
@@ -463,6 +482,7 @@
 
             <!-- خلية عداد التسبيح -->
             <LinearLayout
+                android:id="@+id/cell_widget_salawat_count"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:background="@drawable/bg_widget_cell_normal"

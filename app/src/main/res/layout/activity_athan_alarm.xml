@@ -1,72 +1,184 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:id="@+id/alarmRoot"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="#2E5B42">
+    android:background="@drawable/bg_athan_alarm_screen"
+    android:clickable="true"
+    android:focusable="true">
 
+    <!-- خلفية المسجد المستوحاة من هوية التطبيق -->
     <ImageView
-        android:id="@+id/ivMosque"
-        android:layout_width="150dp"
-        android:layout_height="150dp"
-        android:layout_marginTop="100dp"
-        android:src="@drawable/nnbb"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        app:tint="#FFFFFF" />
+        android:id="@+id/ivAlarmMosqueBg"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:alpha="0.28"
+        android:contentDescription="@null"
+        android:scaleType="centerCrop" />
 
-    <TextView
-        android:id="@+id/tvPrayerTime"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="24dp"
-        android:text="حان الآن موعد صلاة"
-        android:textColor="#FFFFFF"
-        android:textSize="24sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/ivMosque" />
+    <!-- طبقة تظليل هادئة لإبراز النص الذهبي -->
+    <View
+        android:id="@+id/viewAlarmScrim"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:background="#6606130F" />
 
-    <TextView
-        android:id="@+id/tvPrayerName"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginTop="8dp"
-        android:text="الفجر"
-        android:textColor="#FFD700"
-        android:textSize="48sp"
-        android:textStyle="bold"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/tvPrayerTime" />
+    <!-- المحتوى الرئيسي المتوازن بملء الشاشة -->
+    <LinearLayout
+        android:id="@+id/alarmContentContainer"
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:gravity="center_horizontal"
+        android:orientation="vertical"
+        android:paddingHorizontal="24dp"
+        android:paddingVertical="36dp">
 
-    <TextView
-        android:id="@+id/tvInstructions"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="100dp"
-        android:gravity="center"
-        android:text="المس الشاشة مرتين للإيقاف\nأو اضغط أي زر"
-        android:textColor="#CCFFFFFF"
-        android:textSize="18sp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        <!-- شارة التطبيق العليا -->
+        <TextView
+            android:id="@+id/tvAlarmAppBadge"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_athan_alarm_card"
+            android:fontFamily="@font/kitab_regular"
+            android:paddingHorizontal="18dp"
+            android:paddingVertical="6dp"
+            android:text="سبح بخشوع"
+            android:textColor="#FEF3C7"
+            android:textSize="15sp"
+            android:textStyle="bold" />
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/btnStop"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginBottom="32dp"
-        android:text="إيقاف المنبه"
-        android:textColor="#2E5B42"
-        app:backgroundTint="#FFFFFF"
-        app:cornerRadius="24dp"
-        app:layout_constraintBottom_toTopOf="@id/tvInstructions"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent" />
+        <!-- الساعة الحية -->
+        <TextClock
+            android:id="@+id/tcAlarmClock"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="18dp"
+            android:format12Hour="h:mm a"
+            android:format24Hour="HH:mm"
+            android:textColor="#FFFFFF"
+            android:textSize="34sp"
+            android:textStyle="bold" />
 
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <TextView
+            android:id="@+id/tvAlarmCity"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:fontFamily="@font/kitab_regular"
+            android:text=""
+            android:textColor="#CCF6E3B4"
+            android:textSize="14sp" />
+
+        <!-- مساحة مرنة عليا -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- شعار التطبيق داخل هالة ذهبية نابضة -->
+        <FrameLayout
+            android:layout_width="148dp"
+            android:layout_height="148dp"
+            android:layout_marginBottom="20dp"
+            android:gravity="center">
+
+            <View
+                android:id="@+id/viewAlarmPulseRing"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:background="@drawable/bg_athan_alarm_ring" />
+
+            <ImageView
+                android:id="@+id/ivMosque"
+                android:layout_width="104dp"
+                android:layout_height="104dp"
+                android:layout_gravity="center"
+                android:contentDescription="@null"
+                android:src="@drawable/nnbb" />
+        </FrameLayout>
+
+        <!-- بطاقة نداء الصلاة الزجاجية المذهّبة -->
+        <LinearLayout
+            android:id="@+id/cardAlarmCenter"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:background="@drawable/bg_athan_alarm_card"
+            android:gravity="center"
+            android:orientation="vertical"
+            android:paddingHorizontal="20dp"
+            android:paddingVertical="22dp">
+
+            <TextView
+                android:id="@+id/tvPrayerTime"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/kitab_regular"
+                android:text="حان الآن موعد أذان"
+                android:textColor="#E6F5E9"
+                android:textSize="20sp"
+                android:textStyle="bold" />
+
+            <TextView
+                android:id="@+id/tvPrayerName"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="4dp"
+                android:fontFamily="@font/amiri_quran"
+                android:text="الفجر"
+                android:textColor="#FEF3C7"
+                android:textSize="50sp"
+                android:textStyle="bold" />
+
+            <View
+                android:id="@+id/viewAlarmDivider"
+                android:layout_width="110dp"
+                android:layout_height="1dp"
+                android:layout_marginVertical="10dp"
+                android:background="#66D4AF37" />
+
+            <TextView
+                android:id="@+id/tvAlarmSubtitle"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:fontFamily="@font/kitab_regular"
+                android:gravity="center"
+                android:text="حَيَّ عَلَى الصَّلَاةِ • حَيَّ عَلَى الْفَلَاحِ"
+                android:textColor="#E6D5A7"
+                android:textSize="16sp" />
+        </LinearLayout>
+
+        <!-- مساحة مرنة سفلى -->
+        <View
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1" />
+
+        <!-- زر الإيقاف البارز + إرشاد اللمس -->
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnStop"
+            android:layout_width="match_parent"
+            android:layout_height="56dp"
+            android:layout_marginHorizontal="16dp"
+            android:fontFamily="@font/kitab_regular"
+            android:text="إيقاف الأذان"
+            android:textColor="#0A241C"
+            android:textSize="18sp"
+            android:textStyle="bold"
+            app:backgroundTint="#F6D87A"
+            app:cornerRadius="28dp" />
+
+        <TextView
+            android:id="@+id/tvInstructions"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:fontFamily="@font/kitab_regular"
+            android:gravity="center"
+            android:text="المس أي مكان على الشاشة للإيقاف"
+            android:textColor="#CCFDF6E3"
+            android:textSize="15sp" />
+
+    </LinearLayout>
+
+</FrameLayout>

@@ -19,6 +19,8 @@ object PermissionHelper {
     const val KEY_DENIED_LOCATION = "denied_location"
     const val KEY_DENIED_EXACT_ALARM = "denied_exact_alarm"
     const val KEY_DENIED_AUDIO = "denied_audio"
+    const val KEY_DENIED_OVERLAY = "denied_overlay"
+    const val KEY_DENIED_FULL_SCREEN = "denied_full_screen"
 
     fun isAudioPermissionGranted(context: Context): Boolean {
         return ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
@@ -41,6 +43,23 @@ object PermissionHelper {
         return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             val alarmManager = context.getSystemService(Context.ALARM_SERVICE) as? AlarmManager
             alarmManager?.canScheduleExactAlarms() ?: true
+        } else {
+            true
+        }
+    }
+
+    fun canDrawOverlays(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            Settings.canDrawOverlays(context)
+        } else {
+            true
+        }
+    }
+
+    fun canUseFullScreenIntent(context: Context): Boolean {
+        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as? android.app.NotificationManager
+            nm?.canUseFullScreenIntent() ?: true
         } else {
             true
         }
@@ -192,6 +211,76 @@ object PermissionHelper {
             .setOnCancelListener {
                 setPermissionDenied(activity, KEY_DENIED_EXACT_ALARM, true)
                 onDismissed()
+            }
+            .show()
+    }
+
+    /**
+     * طلب إذن شاشة الأذان الكاملة فوق التطبيقات الأخرى وفوق شاشة القفل (Android 10-16)
+     */
+    fun requestFullScreenAndOverlayPermissions(
+        activity: Activity,
+        forceShow: Boolean = false
+    ) {
+        // 1. Android 14+: إذن إظهار شاشة الأذان الكاملة عند قفل الشاشة
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE && !canUseFullScreenIntent(activity)) {
+            if (forceShow || !isPermissionDenied(activity, KEY_DENIED_FULL_SCREEN)) {
+                MaterialAlertDialogBuilder(activity)
+                    .setTitle("إذن شاشة الأذان الكاملة عند القفل 🕌")
+                    .setMessage("لتغطية شاشة القفل تلقائياً بشاشة الأذان وإيقافها باللمس، يرجى تفعيل إذن الإشعارات بملء الشاشة لهذا التطبيق.")
+                    .setPositiveButton("فتح الإعدادات") { dialog, _ ->
+                        dialog.dismiss()
+                        setPermissionDenied(activity, KEY_DENIED_FULL_SCREEN, false)
+                        try {
+                            val intent = Intent(
+                                Settings.ACTION_MANAGE_APP_USE_FULL_SCREEN_INTENT,
+                                android.net.Uri.parse("package:${activity.packageName}")
+                            )
+                            activity.startActivity(intent)
+                        } catch (_: Exception) {}
+                    }
+                    .setNegativeButton("ليس الآن") { dialog, _ ->
+                        setPermissionDenied(activity, KEY_DENIED_FULL_SCREEN, true)
+                        dialog.dismiss()
+                        requestOverlayPermission(activity, forceShow)
+                    }
+                    .show()
+                return
+            }
+        }
+
+        // 2. إذن الظهور فوق التطبيقات الأخرى (عندما يكون الهاتف مفتوحاً)
+        requestOverlayPermission(activity, forceShow)
+    }
+
+    fun requestOverlayPermission(
+        activity: Activity,
+        forceShow: Boolean = false
+    ) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M || canDrawOverlays(activity)) {
+            return
+        }
+        if (!forceShow && isPermissionDenied(activity, KEY_DENIED_OVERLAY)) {
+            return
+        }
+
+        MaterialAlertDialogBuilder(activity)
+            .setTitle("إذن الظهور فوق التطبيقات 🕌")
+            .setMessage("لإظهار شاشة الأذان الكاملة تلقائياً فوق التطبيقات الأخرى وإيقافها باللمس عند دخول وقت الصلاة، يرجى تفعيل إذن «الظهور فوق التطبيقات الأخرى».")
+            .setPositiveButton("فتح الإعدادات") { dialog, _ ->
+                dialog.dismiss()
+                setPermissionDenied(activity, KEY_DENIED_OVERLAY, false)
+                try {
+                    val intent = Intent(
+                        Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+                        android.net.Uri.parse("package:${activity.packageName}")
+                    )
+                    activity.startActivity(intent)
+                } catch (_: Exception) {}
+            }
+            .setNegativeButton("ليس الآن") { dialog, _ ->
+                setPermissionDenied(activity, KEY_DENIED_OVERLAY, true)
+                dialog.dismiss()
             }
             .show()
     }

@@ -21,14 +21,21 @@ import android.content.BroadcastReceiver
 import android.content.IntentFilter
 import android.database.ContentObserver
 import android.media.AudioManager
+import android.media.RingtoneManager
+import android.media.audiofx.LoudnessEnhancer
 import java.io.File
 import kotlin.math.sqrt
 
 class AthanService : Service(), SensorEventListener {
 
     private var mediaPlayer: MediaPlayer? = null
+    private var loudnessEnhancer: LoudnessEnhancer? = null
     private val handler = Handler(Looper.getMainLooper())
     private var lastPrayerNameAr = "الصلاة"
+    private var lastPrayerRawName = "الصلاة"
+    private var isSuhoorAlarmMode = false
+    private var previousAlarmVolume: Int? = null
+    private var isAdjustingVolumeInternally = false
     
     private var sensorManager: SensorManager? = null
     private var accelerometer: Sensor? = null
@@ -57,6 +64,7 @@ class AthanService : Service(), SensorEventListener {
 
     companion object {
         const val ACTION_STOP_ATHAN = "com.sabah.bikhushue.ACTION_STOP_ATHAN"
+        const val ACTION_DISMISS_ALARM_UI = "com.sabah.bikhushue.ACTION_DISMISS_ALARM_UI"
         private const val NOTIFICATION_ID = 1002
         private const val SHAKE_THRESHOLD = 2.5f
     }
@@ -85,6 +93,7 @@ class AthanService : Service(), SensorEventListener {
 
             volumeObserver = object : ContentObserver(handler) {
                 override fun onChange(selfChange: Boolean) {
+                    if (isAdjustingVolumeInternally) return
                     val currentAlarmVol = audioManager?.getStreamVolume(AudioManager.STREAM_ALARM) ?: -1
                     val currentMusicVol = audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC) ?: -1
                     if ((initialAlarmVolume != -1 && currentAlarmVol != initialAlarmVolume) ||
@@ -112,6 +121,10 @@ class AthanService : Service(), SensorEventListener {
         }
 
         val prayerName = intent?.getStringExtra("prayer_name") ?: "الصلاة"
+        val isTest = prayerName == "TEST" || prayerName == "TEST_SUHOOR"
+        isSuhoorAlarmMode = prayerName.equals("SUHOOR", ignoreCase = true) ||
+            prayerName.equals("TEST_SUHOOR", ignoreCase = true)
+        lastPrayerRawName = prayerName
         
         // Use a persistent lock to prevent duplicate starts within 60 seconds
         val prefs = getSharedPreferences("AthanState", Context.MODE_PRIVATE)
@@ -119,18 +132,20 @@ class AthanService : Service(), SensorEventListener {
         val lastTriggerPrayer = prefs.getString("last_trigger_prayer", "")
         val now = System.currentTimeMillis()
         
-        if (now - lastTriggerTime < 60000 && lastTriggerPrayer == prayerName && prayerName != "TEST") {
+        if (now - lastTriggerTime < 60000 && lastTriggerPrayer == prayerName && !isTest) {
             Log.d("AthanService", "Duplicate prayer trigger blocked: $prayerName")
             return START_NOT_STICKY
         }
         
-        prefs.edit()
-            .putLong("last_trigger_time", now)
-            .putString("last_trigger_prayer", prayerName)
-            .apply()
+        if (!isTest) {
+            prefs.edit()
+                .putLong("last_trigger_time", now)
+                .putString("last_trigger_prayer", prayerName)
+                .apply()
+        }
 
         lastPrayerNameAr = when (prayerName) {
-            "SUHOOR" -> "السحور"
+            "SUHOOR", "TEST_SUHOOR" -> "السحور"
             "FAJR" -> "الفجر"
             "DHUHR" -> "الظهر"
             "ASR" -> "العصر"
@@ -150,7 +165,15 @@ class AthanService : Service(), SensorEventListener {
         } else {
             startForeground(NOTIFICATION_ID, createNotification(lastPrayerNameAr, true, prayerName))
         }
-        playAthanSound()
+
+        // إيقاظ الشاشة المقفلة وفتح شاشة الأذان الكاملة فوق التطبيقات وفوق شاشة القفل فوراً
+        launchFullScreenAlarmScreen(prayerName)
+
+        if (isSuhoorAlarmMode) {
+            playLoudSuhoorAlarm()
+        } else {
+            playAthanSound()
+        }
 
         // Register sensor listener to stop on explicit flip/shake
         hasInitialSensorReading = false
@@ -158,10 +181,154 @@ class AthanService : Service(), SensorEventListener {
             sensorManager?.registerListener(this, it, SensorManager.SENSOR_DELAY_NORMAL)
         }
 
-        // Auto stop after 10 minutes (as a safety fallback)
-        handler.postDelayed(stopRunnable, 600000)
+        // Auto stop after 3 minutes for looping Suhoor alarm, or 10 minutes for Athan
+        handler.removeCallbacks(stopRunnable)
+        handler.postDelayed(stopRunnable, if (isSuhoorAlarmMode) 180000L else 600000L)
 
         return START_STICKY
+    }
+
+    /**
+     * إيقاظ الشاشة المقفلة وفتح شاشة الأذان الكاملة فوق التطبيقات الأخرى أو فوق شاشة القفل.
+     */
+    private fun launchFullScreenAlarmScreen(prayerRawName: String) {
+        try {
+            val pm = getSystemService(Context.POWER_SERVICE) as? android.os.PowerManager
+            if (pm != null && !pm.isInteractive) {
+                @Suppress("DEPRECATION")
+                val screenWakeLock = pm.newWakeLock(
+                    android.os.PowerManager.SCREEN_BRIGHT_WAKE_LOCK or
+                        android.os.PowerManager.ACQUIRE_CAUSES_WAKEUP or
+                        android.os.PowerManager.ON_AFTER_RELEASE,
+                    "SabahBikhushue:AthanScreenWake"
+                )
+                screenWakeLock.acquire(10000L)
+            }
+        } catch (e: Exception) {
+            Log.w("AthanService", "Screen wake lock warning: ${e.message}")
+        }
+
+        try {
+            val fullScreenIntent = Intent(this, AthanAlarmActivity::class.java).apply {
+                putExtra("prayer_name", prayerRawName)
+                addFlags(
+                    Intent.FLAG_ACTIVITY_NEW_TASK or
+                        Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                        Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                        Intent.FLAG_ACTIVITY_NO_USER_ACTION
+                )
+            }
+            startActivity(fullScreenIntent)
+        } catch (e: Exception) {
+            Log.w("AthanService", "Direct full-screen Activity start fallback to notification intent: ${e.message}")
+        }
+    }
+
+    /**
+     * منبه السحور الخاص بصوت أعلى:
+     * يعمل على قناة المنبه (STREAM_ALARM) بأقصى مستوى صوت مع مضخم صوت (+8dB) وتكرار متواصل لإيقاظ النائم،
+     * ثم يُعيد مستوى صوت المنبه تلقائياً إلى حالته السابقة عند الإيقاف.
+     */
+    private fun playLoudSuhoorAlarm() {
+        try {
+            releasePlayerAndEnhancer()
+
+            // رفع مستوى قناة المنبه لأعلى درجة مؤقتاً مع حفظ المستوى الأصلي لإعادته عند الإيقاف
+            val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+            if (audioManager != null) {
+                try {
+                    if (previousAlarmVolume == null) {
+                        previousAlarmVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
+                    }
+                    val maxVol = audioManager.getStreamMaxVolume(AudioManager.STREAM_ALARM)
+                    isAdjustingVolumeInternally = true
+                    audioManager.setStreamVolume(AudioManager.STREAM_ALARM, maxVol, 0)
+                    initialAlarmVolume = audioManager.getStreamVolume(AudioManager.STREAM_ALARM)
+                    handler.postDelayed({ isAdjustingVolumeInternally = false }, 500L)
+                } catch (e: Exception) {
+                    isAdjustingVolumeInternally = false
+                    Log.w("AthanService", "Could not raise STREAM_ALARM volume: ${e.message}")
+                }
+            }
+
+            val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
+            val suhoorUriPref = prefs.getString("suhoor_alarm_uri", "system_alarm") ?: "system_alarm"
+
+            val alarmAttrs = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ALARM)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+
+            val player = MediaPlayer().apply {
+                setAudioAttributes(alarmAttrs)
+                setVolume(1.0f, 1.0f)
+                isLooping = true
+            }
+
+            var dataSourceReady = false
+            if (suhoorUriPref == "athan_boosted") {
+                val afd = resources.openRawResourceFd(R.raw.athan)
+                player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                afd.close()
+                dataSourceReady = true
+            } else {
+                val targetUri: Uri? = if (suhoorUriPref == "system_alarm") {
+                    RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM)
+                        ?: RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE)
+                } else {
+                    try { Uri.parse(suhoorUriPref) } catch (_: Exception) { null }
+                }
+
+                if (targetUri != null) {
+                    try {
+                        player.setDataSource(this, targetUri)
+                        dataSourceReady = true
+                    } catch (e: Exception) {
+                        Log.w("AthanService", "Custom/System Suhoor alarm URI failed ($targetUri): ${e.message}")
+                    }
+                }
+            }
+
+            if (!dataSourceReady) {
+                val afd = resources.openRawResourceFd(R.raw.athan)
+                player.setDataSource(afd.fileDescriptor, afd.startOffset, afd.length)
+                afd.close()
+            }
+
+            player.prepare()
+
+            // تضخيم الصوت (+800 mB = +8 dB) ليصبح منبه السحور أعلى وأوضح من التنبيهات العادية
+            try {
+                loudnessEnhancer = LoudnessEnhancer(player.audioSessionId).apply {
+                    setTargetGain(800)
+                    enabled = true
+                }
+            } catch (e: Exception) {
+                Log.w("AthanService", "LoudnessEnhancer unavailable: ${e.message}")
+            }
+
+            mediaPlayer = player
+            player.start()
+        } catch (e: Exception) {
+            Log.e("AthanService", "Failed to play loud Suhoor alarm", e)
+            playAthanSound()
+        }
+    }
+
+    private fun releasePlayerAndEnhancer() {
+        try {
+            loudnessEnhancer?.enabled = false
+            loudnessEnhancer?.release()
+            loudnessEnhancer = null
+        } catch (_: Exception) {}
+
+        try {
+            mediaPlayer?.let {
+                if (it.isPlaying) it.stop()
+                it.release()
+            }
+            mediaPlayer = null
+        } catch (_: Exception) {}
     }
 
     private fun playAthanSound() {
@@ -231,10 +398,15 @@ class AthanService : Service(), SensorEventListener {
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
         )
 
+        val isSuhoor = prayerRawName.equals("SUHOOR", ignoreCase = true) ||
+            prayerRawName.equals("TEST_SUHOOR", ignoreCase = true)
+        val notifTitle = if (isSuhoor) "منبه وقت السحور 🌙" else "تنبيه دخول وقت الصلاة"
+        val notifText = if (isSuhoor) "حان الآن وقت السحور — قم للسحور وقيام الليل" else "حان الآن موعد صلاة $prayerNameAr"
+
         val builder = NotificationCompat.Builder(this, "prayer_channel")
             .setSmallIcon(R.drawable.ic_notification_prayer)
-            .setContentTitle("تنبيه دخول وقت الصلاة")
-            .setContentText("حان الآن موعد صلاة $prayerNameAr")
+            .setContentTitle(notifTitle)
+            .setContentText(notifText)
             .setPriority(NotificationCompat.PRIORITY_HIGH)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
             .setAutoCancel(true)
@@ -243,13 +415,17 @@ class AthanService : Service(), SensorEventListener {
         if (isPlaying) {
             val fullScreenIntent = Intent(this, AthanAlarmActivity::class.java).apply {
                 putExtra("prayer_name", prayerRawName)
-                flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_NO_USER_ACTION
+                flags = Intent.FLAG_ACTIVITY_NEW_TASK or
+                    Intent.FLAG_ACTIVITY_CLEAR_TOP or
+                    Intent.FLAG_ACTIVITY_SINGLE_TOP or
+                    Intent.FLAG_ACTIVITY_NO_USER_ACTION
             }
             val fullScreenPendingIntent = PendingIntent.getActivity(
                 this, 100, fullScreenIntent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
             
+            builder.setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             builder.setFullScreenIntent(fullScreenPendingIntent, true)
             builder.setOngoing(true)
             
@@ -260,7 +436,7 @@ class AthanService : Service(), SensorEventListener {
                 this, 1, stopIntent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            builder.addAction(0, "إيقاف", stopPendingIntent)
+            builder.addAction(0, if (isSuhoor) "إيقاف منبه السحور" else "إيقاف", stopPendingIntent)
         } else {
             builder.setOngoing(false)
         }
@@ -318,17 +494,31 @@ class AthanService : Service(), SensorEventListener {
             volumeObserver = null
         }
         
-        try {
-            mediaPlayer?.stop()
-            mediaPlayer?.release()
-            mediaPlayer = null
-        } catch (e: Exception) {
-            Log.e("AthanService", "Error stopping Athan", e)
+        releasePlayerAndEnhancer()
+
+        // إعادة مستوى صوت قناة المنبه إلى ما كان عليه قبل تشغيل منبه السحور
+        previousAlarmVolume?.let { prevVol ->
+            try {
+                val audioManager = getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+                isAdjustingVolumeInternally = true
+                audioManager?.setStreamVolume(AudioManager.STREAM_ALARM, prevVol, 0)
+            } catch (_: Exception) {}
+            finally {
+                isAdjustingVolumeInternally = false
+                previousAlarmVolume = null
+            }
         }
         
+        // إغلاق شاشة الأذان الكاملة إن كانت مفتوحة
+        try {
+            sendBroadcast(Intent(ACTION_DISMISS_ALARM_UI).apply {
+                setPackage(packageName)
+            })
+        } catch (_: Exception) {}
+
         // Keep the notification but make it dismissable
         val manager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        manager.notify(NOTIFICATION_ID, createNotification(lastPrayerNameAr, false))
+        manager.notify(NOTIFICATION_ID, createNotification(lastPrayerNameAr, false, lastPrayerRawName))
         
         stopForeground(STOP_FOREGROUND_DETACH)
         stopSelf()

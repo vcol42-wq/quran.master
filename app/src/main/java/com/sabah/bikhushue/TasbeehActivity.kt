@@ -598,7 +598,12 @@ class TasbeehActivity : AppCompatActivity() {
     }
     
     private fun playVibrateGoalReached() {
-        com.sabah.bikhushue.utils.HapticUtils.vibrateGoal(this)
+        val currentGoal = zikrs.getOrNull(currentZikrIndex)?.goal ?: 33
+        if (currentGoal >= 99) {
+            com.sabah.bikhushue.utils.HapticUtils.vibrateHundred(this)
+        } else {
+            com.sabah.bikhushue.utils.HapticUtils.vibrateGoal(this)
+        }
     }
     
     private fun playSoundGoalReached() {

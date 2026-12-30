@@ -313,7 +313,7 @@ class SpiralTasbeehActivity : AppCompatActivity() {
     }
 
     private fun playGoalHaptic() {
-        com.sabah.bikhushue.utils.HapticUtils.vibrateGoal(this)
+        com.sabah.bikhushue.utils.HapticUtils.vibrateHundred(this)
     }
 
     private fun playClickSound() {

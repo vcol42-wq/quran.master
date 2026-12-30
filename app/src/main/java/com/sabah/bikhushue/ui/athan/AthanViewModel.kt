@@ -141,6 +141,15 @@ class AthanViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setPrayerOffset(prayer: String, exactOffset: Int) {
+        viewModelScope.launch {
+            settingsRepo.savePrayerOffset(prayer, exactOffset)
+            prayerRepo.rescheduleAlarms()
+            notifyWidgets()
+            loadData()
+        }
+    }
+
     private fun notifyWidgets() {
         try {
             val context = getApplication<Application>()

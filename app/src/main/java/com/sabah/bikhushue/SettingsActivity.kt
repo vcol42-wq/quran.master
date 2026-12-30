@@ -495,5 +495,7 @@ class SettingsActivity : AppCompatActivity() {
             .putString("txt_color", txt)
             .putString("bar_color", bar)
             .apply()
+        // تحديث الودجت الخارجي فوراً ليطابق الثيم الجديد
+        PrayerWidgetProvider.refreshAllWidgets(this)
     }
 }

@@ -22,8 +22,10 @@ object NotificationHelper {
                 "تنبيهات الصلاة",
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = "إشعارات دخول وقت الصلاة"
+                description = "إشعارات دخول وقت الصلاة وشاشة الأذان الكاملة"
                 enableVibration(true)
+                lockscreenVisibility = android.app.Notification.VISIBILITY_PUBLIC
+                setBypassDnd(true)
             }
             
             val azkarChannel = NotificationChannel(

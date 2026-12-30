@@ -37,8 +37,14 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
             val isPrayerSoundEnabled = prefs.getBoolean("athan_sound_enabled_${prayerName.uppercase()}", defaultPrayerEnabled)
             val isSoundEnabled = isGeneralSoundEnabled && isPrayerSoundEnabled
 
-            if (prayerName.equals("SUHOOR", ignoreCase = true) && !isPrayerSoundEnabled) {
-                // السحور مكتوم -> لا إزعاج ولا تنبيه صوتي
+            if (prayerName.equals("SUHOOR", ignoreCase = true)) {
+                if (isPrayerSoundEnabled) {
+                    // منبه السحور الخاص يعمل بصوت أعلى على قناة المنبه حتى لو كان صوت الأذان العام مكتوماً
+                    val serviceIntent = Intent(context, AthanService::class.java).apply {
+                        putExtra("prayer_name", "SUHOOR")
+                    }
+                    androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
+                }
             } else if (isSoundEnabled) {
                 val serviceIntent = Intent(context, AthanService::class.java).apply {
                     putExtra("prayer_name", prayerName)
@@ -46,8 +52,8 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
                 androidx.core.content.ContextCompat.startForegroundService(context, serviceIntent)
             } else {
                 NotificationHelper.createChannels(context)
-                val title = if (prayerName == "SUHOOR") "تنبيه السحور" else "تنبيه دخول وقت الصلاة"
-                val body = if (prayerName == "SUHOOR") "دخل الآن وقت السحور (قبل أذان الفجر بساعة)" else "حان الآن موعد صلاة $nameAr"
+                val title = "تنبيه دخول وقت الصلاة"
+                val body = "حان الآن موعد صلاة $nameAr"
                 NotificationHelper.showPrayerNotification(context, title, body)
             }
 

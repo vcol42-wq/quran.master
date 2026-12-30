@@ -13,6 +13,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
     <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
+    <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW" />
     <uses-permission android:name="android.permission.WAKE_LOCK" />
 
     <!-- Make hardware features optional so tablets, Chromebooks, and non-GPS devices remain compatible -->
@@ -112,12 +113,15 @@
 
         <activity
             android:name=".AthanAlarmActivity"
-            android:configChanges="keyboardHidden"
+            android:configChanges="keyboardHidden|orientation|screenSize"
             android:excludeFromRecents="true"
             android:exported="false"
             android:launchMode="singleInstance"
             android:showOnLockScreen="true"
-            android:theme="@style/Theme.QuranMaster" />
+            android:showWhenLocked="true"
+            android:taskAffinity=""
+            android:theme="@style/Theme.QuranMaster"
+            android:turnScreenOn="true" />
 
         <receiver android:name=".PrayerNotificationReceiver" android:exported="false" />
         <receiver android:name=".AzkarAlarmReceiver" android:exported="false" />

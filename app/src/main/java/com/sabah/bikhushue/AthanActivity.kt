@@ -46,9 +46,11 @@ class AthanActivity : AppCompatActivity() {
 
     private val viewModel: AthanViewModel by viewModels()
     private var isBottomBarVisible = true
+    private var isUpdatingSuhoorSwitch = false
 
     private val PERMISSION_REQUEST_LOCATION = 100
     private val REQUEST_CODE_RINGTONE = 999
+    private val REQUEST_CODE_SUHOOR_RINGTONE = 998
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -62,6 +64,11 @@ class AthanActivity : AppCompatActivity() {
         setupActionButtons()
         setupPrayerRowListeners()
         observeViewModel()
+
+        // طلب أذونات شاشة الأذان الكاملة فوق التطبيقات وعند القفل مرة واحدة إذا كان الأذان مفعلاً
+        if (getSharedPreferences("app", Context.MODE_PRIVATE).getBoolean("athan_sound_enabled", true)) {
+            PermissionHelper.requestFullScreenAndOverlayPermissions(this, forceShow = false)
+        }
     }
 
     private fun setupWindowInsets() {
@@ -155,12 +162,34 @@ class AthanActivity : AppCompatActivity() {
             if (isChecked) {
                 PermissionHelper.requestNotificationPermission(this, forceShow = true, onGranted = {
                     PermissionHelper.requestExactAlarmPermission(this)
+                    PermissionHelper.requestFullScreenAndOverlayPermissions(this)
                 })
             }
         }
 
         findViewById<MaterialButton>(R.id.btnChooseSound)?.setOnClickListener {
             showChooseSoundDialog()
+        }
+
+        // زر منبه السحور الخاص المنفصل (البطاقة تفتح الضبط والتجربة، والمفتاح يفعّل/يوقف مباشرة)
+        findViewById<View>(R.id.cardSuhoorAlarm)?.setOnClickListener {
+            val suhoorItem = viewModel.uiState.value.schedule?.items?.find { it.key.equals("SUHOOR", ignoreCase = true) }
+            val isEnabled = suhoorItem?.isSoundEnabled ?: false
+            showSuhoorAlarmDialog(isEnabled)
+        }
+
+        findViewById<SwitchMaterial>(R.id.switchSuhoorAlarm)?.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingSuhoorSwitch) return@setOnCheckedChangeListener
+            viewModel.togglePrayerSound("SUHOOR", isChecked)
+            if (isChecked) {
+                PermissionHelper.requestNotificationPermission(this, forceShow = true, onGranted = {
+                    PermissionHelper.requestExactAlarmPermission(this)
+                    PermissionHelper.requestFullScreenAndOverlayPermissions(this)
+                })
+                Toast.makeText(this, "تم تفعيل منبه السحور بصوت عالٍ (قبل الفجر بساعة) 🌙", Toast.LENGTH_SHORT).show()
+            } else {
+                Toast.makeText(this, "تم إيقاف منبه السحور", Toast.LENGTH_SHORT).show()
+            }
         }
     }
 
@@ -187,25 +216,10 @@ class AthanActivity : AppCompatActivity() {
                 val defaultEnabled = (prayerKey != "SUHOOR")
                 val isCurrentlyEnabled = item?.isSoundEnabled ?: defaultEnabled
 
-                if (prayerKey == "SUHOOR" && !isCurrentlyEnabled) {
-                    // رسالة تأكيد قبل تفعيل صوت التنبيه للسحور
-                    AlertDialog.Builder(this)
-                        .setTitle("تفعيل تنبيه السحور")
-                        .setMessage("هل تريد تفعيل صوت التنبيه للسحور (قبل أذان الفجر بساعة)؟")
-                        .setPositiveButton("نعم، تفعيل") { _, _ ->
-                            viewModel.togglePrayerSound("SUHOOR", true)
-                            PermissionHelper.requestNotificationPermission(this, forceShow = true, onGranted = {
-                                PermissionHelper.requestExactAlarmPermission(this)
-                            })
-                            Toast.makeText(this, "تم تفعيل تنبيه السحور", Toast.LENGTH_SHORT).show()
-                        }
-                        .setNegativeButton("إلغاء", null)
-                        .show()
+                if (prayerKey == "SUHOOR") {
+                    showSuhoorAlarmDialog(isCurrentlyEnabled)
                 } else {
                     viewModel.togglePrayerSound(prayerKey, !isCurrentlyEnabled)
-                    if (prayerKey == "SUHOOR") {
-                        Toast.makeText(this, "تم كتم تنبيه السحور", Toast.LENGTH_SHORT).show()
-                    }
                 }
             }
         }
@@ -250,6 +264,24 @@ class AthanActivity : AppCompatActivity() {
 
         // Render Prayer Table & Next Prayer
         val schedule = state.schedule ?: return
+
+        // تحديث حالة بطاقة منبه السحور المنفصلة
+        val suhoorItem = schedule.items.find { it.key.equals("SUHOOR", ignoreCase = true) }
+        if (suhoorItem != null) {
+            val minsBeforeFajr = (60 - suhoorItem.offsetMinutes).coerceAtLeast(5)
+            val durationLabel = if (minsBeforeFajr == 60) "ساعة" else "$minsBeforeFajr دقيقة"
+            val switchSuhoor = findViewById<SwitchMaterial>(R.id.switchSuhoorAlarm)
+            if (switchSuhoor != null && switchSuhoor.isChecked != suhoorItem.isSoundEnabled) {
+                isUpdatingSuhoorSwitch = true
+                switchSuhoor.isChecked = suhoorItem.isSoundEnabled
+                isUpdatingSuhoorSwitch = false
+            }
+            findViewById<TextView>(R.id.tvSuhoorAlarmSubtitle)?.text = if (suhoorItem.isSoundEnabled) {
+                "مُفعّل • قبل الفجر بـ $durationLabel (${suhoorItem.formattedTime}) • اضغط للضبط"
+            } else {
+                "متوقف • قبل الفجر بـ $durationLabel (${suhoorItem.formattedTime}) • اضغط للضبط"
+            }
+        }
 
         schedule.items.forEach { item ->
             val (tvTimeId, tvOffsetId, btnToggleSoundId) = when (item.key.uppercase()) {
@@ -364,6 +396,10 @@ class AthanActivity : AppCompatActivity() {
             setCardBackgroundColor(cardBgColor)
             strokeColor = theme.shadow
         }
+        findViewById<MaterialCardView>(R.id.cardSuhoorAlarm)?.apply {
+            setCardBackgroundColor(cardBgColor)
+            strokeColor = theme.shadow
+        }
         findViewById<MaterialCardView>(R.id.cardGeneralSettings)?.apply {
             setCardBackgroundColor(cardBgColor)
             strokeColor = theme.shadow
@@ -376,6 +412,7 @@ class AthanActivity : AppCompatActivity() {
 
         findViewById<MaterialCardView>(R.id.shadowNextPrayer)?.setCardBackgroundColor(theme.shadow)
         findViewById<MaterialCardView>(R.id.shadowAudioToggle)?.setCardBackgroundColor(theme.shadow)
+        findViewById<MaterialCardView>(R.id.shadowSuhoorAlarm)?.setCardBackgroundColor(theme.shadow)
         findViewById<MaterialCardView>(R.id.shadowGeneralSettings)?.setCardBackgroundColor(theme.shadow)
         findViewById<MaterialCardView>(R.id.shadowCalcMethod)?.setCardBackgroundColor(theme.shadow)
 
@@ -879,6 +916,116 @@ class AthanActivity : AppCompatActivity() {
             .show()
     }
 
+    private fun showSuhoorAlarmDialog(isCurrentlyEnabled: Boolean) {
+        val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
+        val currentTitle = prefs.getString("suhoor_alarm_title", "نغمة منبه الهاتف العالية (افتراضي)")
+            ?: "نغمة منبه الهاتف العالية (افتراضي)"
+        val suhoorOffset = viewModel.uiState.value.schedule?.items
+            ?.find { it.key.equals("SUHOOR", ignoreCase = true) }?.offsetMinutes ?: 0
+        val minsBeforeFajr = (60 - suhoorOffset).coerceAtLeast(5)
+        val durationText = if (minsBeforeFajr == 60) "ساعة واحدة (افتراضي)" else "$minsBeforeFajr دقيقة"
+        val statusText = if (isCurrentlyEnabled) "مُفعّل • صوت عالٍ" else "متوقف"
+
+        val toggleLabel = if (isCurrentlyEnabled) "🔇 إيقاف منبه السحور" else "⏰ تفعيل منبه السحور (بصوت عالٍ)"
+        val options = arrayOf(
+            toggleLabel,
+            "⏳ موعد المنبه قبل الفجر: $durationText",
+            "🔔 نغمة منبه السحور ($currentTitle)",
+            "🔊 تجربة صوت منبه السحور الآن"
+        )
+
+        AlertDialog.Builder(this)
+            .setTitle("منبه وقت السحور الخاص 🌙 ($statusText)")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        val nextState = !isCurrentlyEnabled
+                        viewModel.togglePrayerSound("SUHOOR", nextState)
+                        if (nextState) {
+                            PermissionHelper.requestNotificationPermission(this, forceShow = true, onGranted = {
+                                PermissionHelper.requestExactAlarmPermission(this)
+                                PermissionHelper.requestFullScreenAndOverlayPermissions(this)
+                            })
+                            Toast.makeText(this, "تم تفعيل منبه السحور بصوت عالٍ 🌙", Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(this, "تم إيقاف منبه السحور", Toast.LENGTH_SHORT).show()
+                        }
+                    }
+                    1 -> showSuhoorDurationChooserDialog()
+                    2 -> showSuhoorSoundChooserDialog()
+                    3 -> {
+                        val serviceIntent = Intent(this, AthanService::class.java).apply {
+                            putExtra("prayer_name", "TEST_SUHOOR")
+                        }
+                        ContextCompat.startForegroundService(this, serviceIntent)
+                    }
+                }
+            }
+            .setNegativeButton("إغلاق", null)
+            .show()
+    }
+
+    private fun showSuhoorDurationChooserDialog() {
+        val choices = arrayOf(
+            "قبل الفجر بـ 30 دقيقة",
+            "قبل الفجر بـ 45 دقيقة",
+            "قبل الفجر بساعة (60 دقيقة - افتراضي)",
+            "قبل الفجر بـ 75 دقيقة (ساعة وربع)",
+            "قبل الفجر بـ 90 دقيقة (ساعة ونصف)"
+        )
+        // المعادلة: suhoorTime = fajr - 60min + offset => offset = 60 - minsBeforeFajr
+        val offsets = intArrayOf(30, 15, 0, -15, -30)
+        AlertDialog.Builder(this)
+            .setTitle("متى يعمل منبه السحور؟ ⏳")
+            .setItems(choices) { _, which ->
+                viewModel.setPrayerOffset("SUHOOR", offsets[which])
+                Toast.makeText(this, "تم ضبط منبه السحور: ${choices[which]}", Toast.LENGTH_SHORT).show()
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
+    private fun showSuhoorSoundChooserDialog() {
+        val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
+        val options = arrayOf(
+            "⏰ نغمة منبه الهاتف العالية (افتراضي + تضخيم صوت)",
+            "🕌 صوت الأذان المدمج (مضخّم على قناة المنبه)",
+            "📱 اختيار نغمة منبه من الجهاز"
+        )
+        AlertDialog.Builder(this)
+            .setTitle("اختر نغمة منبه السحور")
+            .setItems(options) { _, which ->
+                when (which) {
+                    0 -> {
+                        prefs.edit()
+                            .putString("suhoor_alarm_uri", "system_alarm")
+                            .putString("suhoor_alarm_title", "نغمة منبه الهاتف العالية (افتراضي)")
+                            .apply()
+                        Toast.makeText(this, "تم تعيين نغمة منبه الهاتف العالية للسحور", Toast.LENGTH_SHORT).show()
+                    }
+                    1 -> {
+                        prefs.edit()
+                            .putString("suhoor_alarm_uri", "athan_boosted")
+                            .putString("suhoor_alarm_title", "صوت الأذان المضخّم")
+                            .apply()
+                        Toast.makeText(this, "تم تعيين صوت الأذان المضخّم لمنبه السحور", Toast.LENGTH_SHORT).show()
+                    }
+                    2 -> {
+                        val intent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
+                            putExtra(RingtoneManager.EXTRA_RINGTONE_TYPE, RingtoneManager.TYPE_ALARM)
+                            putExtra(RingtoneManager.EXTRA_RINGTONE_TITLE, "اختر نغمة منبه السحور")
+                            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
+                            putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
+                        }
+                        @Suppress("DEPRECATION")
+                        startActivityForResult(intent, REQUEST_CODE_SUHOOR_RINGTONE)
+                    }
+                }
+            }
+            .setNegativeButton("إلغاء", null)
+            .show()
+    }
+
     @Deprecated("Deprecated in Java")
     override fun onActivityResult(requestCode: Int, resultCode: Int, data: Intent?) {
         @Suppress("DEPRECATION")
@@ -900,6 +1047,27 @@ class AthanActivity : AppCompatActivity() {
                 viewModel.setRingtone(uri.toString(), title)
             } else {
                 viewModel.setRingtone("default", "صوت الأذان الافتراضي (المدمج)")
+            }
+        } else if (requestCode == REQUEST_CODE_SUHOOR_RINGTONE && resultCode == RESULT_OK) {
+            @Suppress("DEPRECATION")
+            val uri = data?.getParcelableExtra<Uri>(RingtoneManager.EXTRA_RINGTONE_PICKED_URI)
+            val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
+            if (uri != null) {
+                try {
+                    contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                } catch (_: Exception) {}
+                val ringtone = RingtoneManager.getRingtone(this, uri)
+                val title = try { ringtone.getTitle(this) } catch (_: Exception) { "نغمة منبه مخصصة" }
+                prefs.edit()
+                    .putString("suhoor_alarm_uri", uri.toString())
+                    .putString("suhoor_alarm_title", title)
+                    .apply()
+                Toast.makeText(this, "تم تعيين نغمة السحور: $title", Toast.LENGTH_SHORT).show()
+            } else {
+                prefs.edit()
+                    .putString("suhoor_alarm_uri", "system_alarm")
+                    .putString("suhoor_alarm_title", "نغمة منبه الهاتف العالية (افتراضي)")
+                    .apply()
             }
         }
     }

@@ -56,7 +56,7 @@ object HapticUtils {
         } catch (_: Exception) {}
     }
 
-    /** اهتزاز مزدوج ناعم وهادئ عند إتمام هدف التسبيح (33 / 99 / 100) */
+    /** اهتزاز مزدوج واضح وهادئ عند إتمام هدف التسبيح (مثل 33) */
     fun vibrateGoal(context: Context) {
         if (!isVibrationEnabled(context)) return
         try {
@@ -64,16 +64,38 @@ object HapticUtils {
             if (!vibrator.hasVibrator()) return
 
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val timings = longArrayOf(0L, 35L, 65L, 35L)
+                val timings = longArrayOf(0L, 45L, 70L, 65L)
                 if (vibrator.hasAmplitudeControl()) {
-                    val amplitudes = intArrayOf(0, 55, 0, 55)
+                    val amplitudes = intArrayOf(0, 90, 0, 110)
                     vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
                 } else {
                     vibrator.vibrate(VibrationEffect.createWaveform(timings, -1))
                 }
             } else {
                 @Suppress("DEPRECATION")
-                vibrator.vibrate(longArrayOf(0L, 30L, 65L, 30L), -1)
+                vibrator.vibrate(longArrayOf(0L, 45L, 70L, 65L), -1)
+            }
+        } catch (_: Exception) {}
+    }
+
+    /** اهتزاز ثلاثي الإيقاع واضح ومميز عند إتمام المئة (100) دون أن يكون صاخباً */
+    fun vibrateHundred(context: Context) {
+        if (!isVibrationEnabled(context)) return
+        try {
+            val vibrator = getVibrator(context) ?: return
+            if (!vibrator.hasVibrator()) return
+
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                val timings = longArrayOf(0L, 45L, 65L, 45L, 80L, 95L)
+                if (vibrator.hasAmplitudeControl()) {
+                    val amplitudes = intArrayOf(0, 95, 0, 110, 0, 130)
+                    vibrator.vibrate(VibrationEffect.createWaveform(timings, amplitudes, -1))
+                } else {
+                    vibrator.vibrate(VibrationEffect.createWaveform(timings, -1))
+                }
+            } else {
+                @Suppress("DEPRECATION")
+                vibrator.vibrate(longArrayOf(0L, 45L, 65L, 45L, 80L, 95L), -1)
             }
         } catch (_: Exception) {}
     }

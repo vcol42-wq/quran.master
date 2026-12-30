@@ -622,6 +622,88 @@
         </com.google.android.material.card.MaterialCardView>
         </FrameLayout>
 
+        <!-- Dedicated Suhoor Alarm Button Card (منبه السحور الخاص - افتراضياً ساعة قبل الفجر) -->
+        <FrameLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginBottom="16dp">
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/shadowSuhoorAlarm"
+                android:layout_width="match_parent"
+                android:layout_height="match_parent"
+                android:layout_marginStart="6dp"
+                android:layout_marginTop="6dp"
+                app:cardBackgroundColor="#D2B48C"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp" />
+
+            <com.google.android.material.card.MaterialCardView
+                android:id="@+id/cardSuhoorAlarm"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginEnd="6dp"
+                android:layout_marginBottom="6dp"
+                android:clickable="true"
+                android:focusable="true"
+                app:cardCornerRadius="16dp"
+                app:cardElevation="0dp"
+                app:cardBackgroundColor="#FFFFFF"
+                app:strokeColor="#C5A059"
+                app:strokeWidth="1.5dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:orientation="horizontal"
+                    android:gravity="center_vertical"
+                    android:padding="16dp"
+                    android:background="@drawable/bg_decorative_frame">
+
+                    <TextView
+                        android:id="@+id/tvSuhoorAlarmIcon"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:text="🌙"
+                        android:textSize="22sp"
+                        android:layout_marginEnd="12dp" />
+
+                    <LinearLayout
+                        android:layout_width="0dp"
+                        android:layout_height="wrap_content"
+                        android:layout_weight="1"
+                        android:orientation="vertical">
+
+                        <TextView
+                            android:id="@+id/tvSuhoorAlarmTitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="منبه السحور الخاص (بصوت أعلى)"
+                            android:textSize="16sp"
+                            android:textStyle="bold"
+                            android:textColor="#3D2B1F"
+                            android:fontFamily="@font/amiri_quran" />
+
+                        <TextView
+                            android:id="@+id/tvSuhoorAlarmSubtitle"
+                            android:layout_width="wrap_content"
+                            android:layout_height="wrap_content"
+                            android:text="افتراضياً قبل الفجر بساعة • اضغط للضبط والتجربة"
+                            android:textSize="12sp"
+                            android:alpha="0.8"
+                            android:textColor="#3D2B1F" />
+                    </LinearLayout>
+
+                    <com.google.android.material.switchmaterial.SwitchMaterial
+                        android:id="@+id/switchSuhoorAlarm"
+                        android:layout_width="wrap_content"
+                        android:layout_height="wrap_content"
+                        android:checked="false" />
+                </LinearLayout>
+            </com.google.android.material.card.MaterialCardView>
+        </FrameLayout>
+
         <!-- Expandable General Settings Card (Dropdown) -->
         <FrameLayout
             android:layout_width="match_parent"
