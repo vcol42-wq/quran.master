@@ -210,8 +210,13 @@ class SettingsActivity : AppCompatActivity() {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val v = super.getView(position, convertView, parent) as TextView
                 v.setTextColor(spinnerTextColor)
+                v.setBackgroundColor(Color.TRANSPARENT)
                 v.gravity = Gravity.CENTER
                 v.textSize = 14f
+                v.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_dropdown_chevron, 0)
+                androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(
+                    v, android.content.res.ColorStateList.valueOf(spinnerTextColor)
+                )
                 return v
             }
             override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
@@ -248,8 +253,13 @@ class SettingsActivity : AppCompatActivity() {
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val v = super.getView(position, convertView, parent) as TextView
                 v.setTextColor(spinnerTextColor)
+                v.setBackgroundColor(Color.TRANSPARENT)
                 v.gravity = Gravity.CENTER
                 v.textSize = 14f
+                v.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_dropdown_chevron, 0)
+                androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(
+                    v, android.content.res.ColorStateList.valueOf(spinnerTextColor)
+                )
                 return v
             }
             override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {

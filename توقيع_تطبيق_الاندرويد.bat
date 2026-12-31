@@ -1,7 +1,7 @@
 @echo off
 chcp 65001 > nul
 setlocal
-title توقيع وتثبيت حزمة تطبيق سبح بخشوع (الإصدار 4.8 - كود 32)
+title توقيع وتثبيت حزمة تطبيق سبح بخشوع (الإصدار 4.9 - كود 33)
 
 set "KEYSTORE_PATH=C:\sabh\last_key.jks"
 set "AAB_SOURCE=E:\quran.master\app\build\outputs\bundle\release\app-release.aab"
@@ -9,13 +9,13 @@ set "APK_SOURCE=E:\quran.master\app\build\outputs\apk\release\app-release-unsign
 set "AAB_SIGNED_OUT=E:\quran.master\app\release\app-release.aab"
 set "APK_ALIGNED_TMP=E:\quran.master\app\release\app-release-aligned.apk"
 set "APK_SIGNED_OUT=E:\quran.master\app\release\app-release.apk"
-set "AAB_DESKTOP_OUT=%USERPROFILE%\OneDrive\Desktop\Sabbeh_Android_v4.8_code32_Signed.aab"
-set "APK_DESKTOP_OUT=%USERPROFILE%\OneDrive\Desktop\Sabbeh_Android_v4.8_code32_Signed.apk"
+set "AAB_DESKTOP_OUT=%USERPROFILE%\OneDrive\Desktop\Sabbeh_Android_v4.9_code33_Signed.aab"
+set "APK_DESKTOP_OUT=%USERPROFILE%\OneDrive\Desktop\Sabbeh_Android_v4.9_code33_Signed.apk"
 set "ANDROID_SDK=C:\Users\vcol4\AppData\Local\Android\Sdk"
 set "BUILD_TOOLS=%ANDROID_SDK%\build-tools\36.0.0"
 
 echo ============================================================================
-echo   توقيع حزمة الأندرويد الرسمية (v4.8 - versionCode 32) وتحديث الهاتف
+echo   توقيع حزمة الأندرويد الرسمية (v4.9 - versionCode 33) وتحديث الهاتف
 echo   المفتاح المستخدم: %KEYSTORE_PATH%
 echo ============================================================================
 echo.
@@ -27,7 +27,7 @@ if not exist "%KEYSTORE_PATH%" (
 )
 
 if not exist "%AAB_SOURCE%" (
-    echo [تنبيه] جارٍ بناء حزمة الإصدار 32 أولاً...
+    echo [تنبيه] جارٍ بناء حزمة الإصدار 33 أولاً...
     cd /d "E:\quran.master"
     call gradlew.bat bundleRelease assembleRelease -x lintVitalRelease
 )
@@ -98,7 +98,7 @@ if exist "%APK_SOURCE%" (
 
 echo.
 echo ============================================================================
-echo   [تم بنجاح!] تم تجهيز وتوقيع الإصدار (v4.8 - versionCode 32)!
+echo   [تم بنجاح!] تم تجهيز وتوقيع الإصدار (v4.9 - versionCode 33)!
 echo   1. حزمة Google Play (AAB): %AAB_DESKTOP_OUT%
 echo   2. ملف التثبيت للهاتف و Android TV (APK): %APK_DESKTOP_OUT%
 echo ============================================================================

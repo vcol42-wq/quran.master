@@ -114,7 +114,8 @@
                                 android:id="@+id/spinnerTheme"
                                 android:layout_width="match_parent"
                                 android:layout_height="44dp"
-                                android:background="@android:drawable/btn_dropdown"/>
+                                android:paddingHorizontal="12dp"
+                                android:background="@android:color/transparent"/>
                         </com.google.android.material.card.MaterialCardView>
                     </FrameLayout>
 
@@ -162,7 +163,8 @@
                                 android:id="@+id/spinnerTranslation"
                                 android:layout_width="match_parent"
                                 android:layout_height="44dp"
-                                android:background="@android:drawable/btn_dropdown"/>
+                                android:paddingHorizontal="12dp"
+                                android:background="@android:color/transparent"/>
                         </com.google.android.material.card.MaterialCardView>
                     </FrameLayout>
                 </LinearLayout>

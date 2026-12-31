@@ -120,14 +120,22 @@ class AthanActivity : AppCompatActivity() {
 
             override fun getView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view = super.getView(position, convertView, parent) as TextView
-                view.setTextColor(themeColors.txt)
+                val liveTheme = ThemeHelper.getThemeColors(this@AthanActivity)
+                view.setTextColor(liveTheme.txt)
+                view.setBackgroundColor(Color.TRANSPARENT)
+                view.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, R.drawable.ic_dropdown_chevron, 0)
+                androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(
+                    view, android.content.res.ColorStateList.valueOf(liveTheme.txt)
+                )
                 return view
             }
 
             override fun getDropDownView(position: Int, convertView: View?, parent: ViewGroup): View {
                 val view = super.getDropDownView(position, convertView, parent) as TextView
-                view.setBackgroundColor(themeColors.dropdownBg)
-                view.setTextColor(themeColors.txt)
+                val liveTheme = ThemeHelper.getThemeColors(this@AthanActivity)
+                view.setBackgroundColor(liveTheme.dropdownBg)
+                view.setTextColor(liveTheme.txt)
+                view.setPadding(24, 24, 24, 24)
                 return view
             }
         }
@@ -569,6 +577,21 @@ class AthanActivity : AppCompatActivity() {
         } else {
             theme.stroke
         }
+        // تلوين بطاقة اختيار طريقة حساب الصلاة وقائمتها المنسدلة لتطابق الثيم (خصوصاً الليلي والقمري والعنابي)
+        findViewById<MaterialCardView>(R.id.cardCalcMethod)?.apply {
+            setCardBackgroundColor(panelTint)
+            strokeColor = accentTint
+        }
+        findViewById<Spinner>(R.id.spinnerCalcMethod)?.apply {
+            setPopupBackgroundDrawable(ColorDrawable(theme.dropdownBg))
+            (selectedView as? TextView)?.let { tv ->
+                tv.setTextColor(txtColor)
+                androidx.core.widget.TextViewCompat.setCompoundDrawableTintList(
+                    tv, android.content.res.ColorStateList.valueOf(txtColor)
+                )
+            }
+        }
+
         findViewById<MaterialCardView>(R.id.cardSuhoorSettingsPanel)?.apply {
             setCardBackgroundColor(panelTint)
             strokeColor = accentTint
