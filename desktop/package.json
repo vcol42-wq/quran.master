@@ -1,6 +1,6 @@
 {
   "name": "sabbeh-bikhushue",
-  "version": "1.7.0",
+  "version": "1.8.0",
   "description": "تطبيق سبح بخشوع - المصحف الشريف والأذكار والسبحة ومواقيت الصلاة ومكتبة الأحاديث النبوية",
   "main": "main.js",
   "author": "waleed al-hasson",
@@ -54,7 +54,7 @@
       ],
       "minVersion": "10.0.17763.0",
       "maxVersionTested": "10.0.22621.0",
-      "artifactName": "Sabbeh_BiKhushue_v1.7_MicrosoftStore.msix"
+      "artifactName": "Sabbeh_BiKhushue_v1.8_MicrosoftStore.msix"
     }
   }
 }

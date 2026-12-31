@@ -8,7 +8,7 @@ set "PATH=E:\boss\nodejs;C:\boss\nodejs;%PATH%"
 
 cd /d "%~dp0"
 echo ========================================================
-echo   Building Sabbeh BiKhushue Microsoft Store MSIX Package (v1.7.0)
+echo   Building Sabbeh BiKhushue Microsoft Store MSIX Package (v1.8.0)
 echo ========================================================
 echo.
 "%NODE_EXE%" "%~dp0pack_msix_v1.3.js"
@@ -17,7 +17,7 @@ if %ERRORLEVEL% equ 0 (
     echo.
     echo ========================================================
     echo   [SUCCESS] Package built successfully!
-    echo   Path: %~dp0dist_store\Sabbeh_BiKhushue_v1.7_MicrosoftStore.msix
+    echo   Path: %~dp0dist_store\Sabbeh_BiKhushue_v1.8_MicrosoftStore.msix
     echo ========================================================
 ) else (
     echo.

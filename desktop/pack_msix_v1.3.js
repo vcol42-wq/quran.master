@@ -8,9 +8,9 @@ const stagingDir = 'C:\\Users\\vcol4\\AppData\\Local\\Temp\\sabbeh_msix_staging'
 const asarOutPath = path.join(stagingDir, 'app', 'resources', 'app.asar');
 const manifestPath = path.join(stagingDir, 'AppxManifest.xml');
 const distStoreDir = path.join(desktopDir, 'dist_store');
-const outMsixPath = path.join(distStoreDir, 'Sabbeh_BiKhushue_v1.7_MicrosoftStore.msix');
-const templateMsixPath = path.join(distStoreDir, 'Sabbeh_BiKhushue_v1.6_MicrosoftStore.msix');
-const desktopCopyPath = 'C:\\Users\\vcol4\\OneDrive\\Desktop\\Sabbeh_BiKhushue_v1.7_MicrosoftStore.msix';
+const outMsixPath = path.join(distStoreDir, 'Sabbeh_BiKhushue_v1.8_MicrosoftStore.msix');
+const templateMsixPath = path.join(distStoreDir, 'Sabbeh_BiKhushue_v1.7_MicrosoftStore.msix');
+const desktopCopyPath = 'C:\\Users\\vcol4\\OneDrive\\Desktop\\Sabbeh_BiKhushue_v1.8_MicrosoftStore.msix';
 const electronZipPath = 'C:\\Users\\vcol4\\AppData\\Local\\electron\\Cache\\22d56d299f4f77de1115861f5b3e62ea6619e519a26019920dab91957adb6b86\\electron-v34.2.0-win32-x64.zip';
 const makeAppxExe = 'C:\\Users\\vcol4\\AppData\\Local\\electron-builder\\Cache\\winCodeSign-2.6.0\\winCodeSign-2.6.0-5puky\\windows-10\\x64\\makeappx.exe';
 
@@ -178,9 +178,9 @@ fs.closeSync(fd);
 
 console.log('   app.asar written successfully:', fs.statSync(asarOutPath).size, 'bytes');
 
-console.log('2. Updating AppxManifest.xml to Version 1.7.0.0...');
+console.log('2. Updating AppxManifest.xml to Version 1.8.0.0...');
 let manifestXml = fs.readFileSync(manifestPath, 'utf8');
-manifestXml = manifestXml.replace(/Version="[0-9.]+"/, 'Version="1.7.0.0"');
+manifestXml = manifestXml.replace(/Version="[0-9.]+"/, 'Version="1.8.0.0"');
 fs.writeFileSync(manifestPath, manifestXml, 'utf8');
 
 // Remove old AppxBlockMap.xml or [Content_Types].xml if present so makeappx regenerates them cleanly
@@ -198,7 +198,7 @@ if (fs.existsSync(outMsixPath)) {
   fs.unlinkSync(outMsixPath);
 }
 
-console.log('3. Running Microsoft MakeAppx Tool to build Sabbeh_BiKhushue_v1.7_MicrosoftStore.msix...');
+console.log('3. Running Microsoft MakeAppx Tool to build Sabbeh_BiKhushue_v1.8_MicrosoftStore.msix...');
 execFileSync(makeAppxExe, ['pack', '/d', stagingDir, '/p', outMsixPath, '/o'], { stdio: 'inherit' });
 
 console.log('4. Copying MSIX package to Desktop...');
