@@ -24,6 +24,7 @@
     <uses-feature android:name="android.hardware.touchscreen" android:required="false" />
     <uses-feature android:name="android.hardware.sensor.accelerometer" android:required="false" />
     <uses-feature android:name="android.hardware.screen.portrait" android:required="false" />
+    <uses-feature android:name="android.hardware.type.watch" android:required="false" />
     <uses-feature android:name="android.software.leanback" android:required="false" />
 
     <application
@@ -119,6 +120,11 @@
 
         <activity
             android:name=".CarModeActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+
+        <activity
+            android:name=".WatchModeActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:exported="false" />
 

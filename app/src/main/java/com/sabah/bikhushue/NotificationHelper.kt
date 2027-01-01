@@ -54,9 +54,13 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification_prayer)
             .setContentTitle(title)
             .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_HIGH)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setLocalOnly(false)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
+            .extend(NotificationCompat.WearableExtender())
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(1001, builder.build())
@@ -79,9 +83,13 @@ object NotificationHelper {
             .setSmallIcon(R.drawable.ic_notification_azkar)
             .setContentTitle(title)
             .setContentText(message)
+            .setStyle(NotificationCompat.BigTextStyle().bigText(message))
             .setPriority(NotificationCompat.PRIORITY_DEFAULT)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setLocalOnly(false)
             .setAutoCancel(true)
             .setContentIntent(pendingIntent)
+            .extend(NotificationCompat.WearableExtender())
 
         val manager = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         manager.notify(if (isMorning) 2001 else 2002, builder.build())

@@ -469,9 +469,24 @@ class AthanService : Service(), SensorEventListener {
                 this, 1, stopIntent,
                 PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT
             )
-            builder.addAction(0, if (isSuhoor) "إيقاف منبه السحور" else "إيقاف", stopPendingIntent)
+            val stopLabel = if (isSuhoor) "إيقاف منبه السحور" else "إيقاف الأذان"
+            val stopAction = NotificationCompat.Action.Builder(
+                R.drawable.ic_notification_prayer,
+                stopLabel,
+                stopPendingIntent
+            ).build()
+            builder.addAction(stopAction)
+            // دعم إشعارات الساعات الذكية (Wear OS / Huawei / Amazfit / Samsung) بزر إيقاف مباشر من المعصم
+            builder.setLocalOnly(false)
+            builder.setStyle(NotificationCompat.BigTextStyle().bigText(notifText))
+            builder.extend(
+                NotificationCompat.WearableExtender()
+                    .addAction(stopAction)
+                    .setHintContentIntentLaunchesActivity(false)
+            )
         } else {
             builder.setOngoing(false)
+            builder.setLocalOnly(false)
         }
 
         return builder.build()

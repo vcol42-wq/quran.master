@@ -60,12 +60,19 @@ class HomeActivity : AppCompatActivity() {
         // استعادة تلقائية ذكية لتقدم الأوراد في حال فُقدت البيانات بعد تحديث، دون المساس بالبيانات القائمة
         com.sabah.bikhushue.utils.UserProgressBackupManager.restoreSnapshotIfEmpty(this)
 
-        // على شاشات السيارات فقط (أو عند تفعيل وضع السيارة يدوياً): فتح واجهة القيادة الخفيفة
-        // مع إبقاء تجربة وبنية الهواتف كاملة 100% دون أي تغيير
-        if (com.sabah.bikhushue.utils.DeviceProfileHelper.resolveProfile(this) == com.sabah.bikhushue.utils.DeviceProfile.CAR_LITE) {
-            startActivity(Intent(this, CarModeActivity::class.java))
-            finish()
-            return
+        // على شاشات السيارات أو الساعات فقط: فتح الواجهة المصممة لها مع إبقاء تجربة وبنية الهواتف كاملة 100%
+        when (com.sabah.bikhushue.utils.DeviceProfileHelper.resolveProfile(this)) {
+            com.sabah.bikhushue.utils.DeviceProfile.CAR_LITE -> {
+                startActivity(Intent(this, CarModeActivity::class.java))
+                finish()
+                return
+            }
+            com.sabah.bikhushue.utils.DeviceProfile.WATCH_LITE -> {
+                startActivity(Intent(this, WatchModeActivity::class.java))
+                finish()
+                return
+            }
+            else -> {}
         }
 
         val isCardsMode = settingsRepo.getHomeStyle() == "cards"
