@@ -45,6 +45,15 @@
     public <init>(android.content.Context, android.util.AttributeSet, int);
 }
 
+# Keep Offline Quran Audio, Car/Watch modes, Android Auto MediaBrowserService & Backup models
+-keep class com.sabah.bikhushue.QuranCarMediaService { *; }
+-keep class com.sabah.bikhushue.CarModeActivity { *; }
+-keep class com.sabah.bikhushue.WatchModeActivity { *; }
+-keep class com.sabah.bikhushue.utils.QuranReciter { *; }
+-keep class com.sabah.bikhushue.utils.ReciterOfflineStats { *; }
+-keep class com.sabah.bikhushue.utils.AudioDownloadProgress { *; }
+-keep class com.sabah.bikhushue.utils.UserProgressBackupManager { *; }
+
 # Ignore warnings from optional transitive modules
 -dontwarn androidx.room.paging.**
 -dontwarn com.google.errorprone.annotations.**

@@ -227,12 +227,12 @@ class CarModeActivity : AppCompatActivity() {
                 title = "تنزيل وتغيير القارئ",
                 subtitle = "باقة السيارة • USB/SD • كاش ذكي",
                 onClick = {
-                    val defaultNames = Array(114) { i -> "سورة ${i + 1}" }
+                    val suraNames = QuranAudioManager.getAllSurahNamesArray(this)
                     QuranAudioSheetHelper.show(
                         context = this,
                         currentSura = 18,
-                        currentSuraName = "سورة الكهف",
-                        suraNames = defaultNames,
+                        currentSuraName = QuranAudioManager.getSurahNameAr(this, 18),
+                        suraNames = suraNames,
                         promptChooseToPlay = false
                     ) { reciter ->
                         tvQuranAudioSub.text = getReciterSummaryText()

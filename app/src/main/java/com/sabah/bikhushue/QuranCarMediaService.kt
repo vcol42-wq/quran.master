@@ -37,7 +37,8 @@ class QuranCarMediaService : MediaBrowserService() {
             context = this,
             onTrackPrepared = { sura, aya ->
                 val reciterName = QuranAudioManager.getSelectedReciter(this)?.nameAr ?: "سبح بخشوع"
-                updateMetadata("سورة $sura • آية $aya", reciterName)
+                val suraTitle = QuranAudioManager.getSurahNameAr(this, sura)
+                updateMetadata("$suraTitle • آية $aya", reciterName)
                 updatePlaybackState(PlaybackState.STATE_PLAYING)
             },
             onTrackCompleted = { sura, aya ->
@@ -184,7 +185,8 @@ class QuranCarMediaService : MediaBrowserService() {
             }
             NODE_JUZ_AMMA -> {
                 for (sura in 78..114) {
-                    items.add(playableItem("$PREFIX_SURAH$sura", "سورة رقم $sura", "جزء عمّ"))
+                    val sName = QuranAudioManager.getSurahNameAr(this, sura)
+                    items.add(playableItem("$PREFIX_SURAH$sura", sName, "جزء عمّ • تلاوة متواصلة"))
                 }
             }
             NODE_RECITERS -> {

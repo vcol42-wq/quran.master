@@ -15,6 +15,8 @@ import android.widget.Toast
 import androidx.activity.enableEdgeToEdge
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -137,6 +139,18 @@ class WatchModeActivity : AppCompatActivity() {
             isClickable = true
             isFocusable = true
             setOnClickListener { incrementCount() }
+        }
+
+        // امتثال تام لمعيار Edge-to-Edge على أندرويد 15/16 وشاشات الساعات الدائرية والمربعة
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+            val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
+            v.setPadding(
+                pad + bars.left,
+                pad + bars.top,
+                pad + bars.right,
+                pad + bars.bottom
+            )
+            insets
         }
 
         // الصلاة القادمة في الأعلى

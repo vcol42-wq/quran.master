@@ -104,6 +104,32 @@ object QuranAudioManager {
     private val statsCache = ConcurrentHashMap<String, Pair<Int, Long>>()
 
     @Volatile
+    private var cachedSurahNamesMap: Map<Int, String>? = null
+
+    fun getSurahNameAr(context: Context, sura: Int): String {
+        if (sura !in 1..114) return "سورة $sura"
+        val map = cachedSurahNamesMap ?: try {
+            val dbHelper = com.sabah.bikhushue.DatabaseHelper(context.applicationContext)
+            dbHelper.checkAndCopyDatabase()
+            dbHelper.getSuraNames().also { if (it.isNotEmpty()) cachedSurahNamesMap = it }
+        } catch (_: Exception) {
+            emptyMap()
+        }
+        val raw = map[sura]?.trim()
+        return if (!raw.isNullOrBlank()) {
+            if (raw.startsWith("سورة")) raw else "سورة $raw"
+        } else {
+            "سورة $sura"
+        }
+    }
+
+    fun getAllSurahNamesArray(context: Context): Array<String> {
+        return Array(114) { i ->
+            getSurahNameAr(context, i + 1).removePrefix("سورة ").trim()
+        }
+    }
+
+    @Volatile
     private var activeJob: Job? = null
 
     @Volatile
