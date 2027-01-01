@@ -41,16 +41,47 @@ class AzkarActivity : AppCompatActivity() {
         return "${date}_$period"
     }
 
+    /**
+     * مفتاح ثابت يعتمد على محتوى الذكر لا على رقم الصف في قاعدة البيانات،
+     * حتى لا يضيع تقدم المستخدم في الأوراد أبداً عند تحديث التطبيق أو ترقية قاعدة البيانات.
+     */
+    private fun getStableZikrKey(item: AzkarItem): String {
+        val fingerprint = "${item.category}|${item.title}|${item.text.take(40)}".hashCode()
+        return "count_k_$fingerprint"
+    }
+
+    private fun readSavedZikrCount(prefs: android.content.SharedPreferences, item: AzkarItem): Int {
+        val stableKey = getStableZikrKey(item)
+        if (prefs.contains(stableKey)) return prefs.getInt(stableKey, item.targetCount)
+        val legacyKey = "count_${item.id}"
+        if (prefs.contains(legacyKey)) return prefs.getInt(legacyKey, item.targetCount)
+        return item.targetCount
+    }
+
+    private fun saveZikrCount(prefs: android.content.SharedPreferences, item: AzkarItem, category: String? = null, position: Int? = null) {
+        val editor = prefs.edit()
+            .putInt(getStableZikrKey(item), item.currentCount)
+            .putInt("count_${item.id}", item.currentCount)
+        if (category != null && position != null) {
+            editor.putInt("last_pos_$category", position)
+        }
+        editor.apply()
+    }
+
     private fun checkAndResetSessionIfNeeded() {
         val prefs = AppPreferences.azkarProgress(this)
         val currentSession = getCurrentSessionKey()
         val lastSession = prefs.getString("last_session_key", "")
         if (lastSession != currentSession) {
-            // Time period changed between morning and evening, or day changed
-            prefs.edit()
-                .clear()
-                .putString("last_session_key", currentSession)
-                .apply()
+            // لا نمسح جميع تفضيلات الأوراد عند تغيّر الفترة (صباح/مساء)، بل نصفر فقط عدادات أذكار الصباح والمساء
+            // ونُبقي تقدم الأوراد الأخرى (دعاء المحزون، أذكاري الخاصة، ومواضع التوقف) محفوظاً بالكامل!
+            val editor = prefs.edit()
+            val morningItems = try { dbHelper.getAzkarByCategory("أذكار الصباح والمساء") } catch (_: Exception) { emptyList() }
+            for (item in morningItems) {
+                editor.remove(getStableZikrKey(item))
+                editor.remove("count_${item.id}")
+            }
+            editor.putString("last_session_key", currentSession).apply()
         }
     }
 
@@ -280,15 +311,12 @@ class AzkarActivity : AppCompatActivity() {
             } else {
                 item.text
             }
-            val savedCount = prefs.getInt("count_${item.id}", -1)
-            val finalCount = if (savedCount >= 0) savedCount else item.targetCount
+            val finalCount = readSavedZikrCount(prefs, item)
             item.copy(text = adjustedText, currentCount = finalCount)
         }.toMutableList()
         
         adapter = AzkarAdapter(this, azkarList, txtColorInt, cardBgColorInt, barColorInt) { changedItem, _ ->
-            prefs.edit()
-                .putInt("count_${changedItem.id}", changedItem.currentCount)
-                .apply()
+            saveZikrCount(prefs, changedItem)
         }
         rvAzkar.adapter = adapter
     }
@@ -432,16 +460,12 @@ class AzkarActivity : AppCompatActivity() {
             } else {
                 item.text
             }
-            val savedCount = prefs.getInt("count_${item.id}", -1)
-            val finalCount = if (savedCount >= 0) savedCount else item.targetCount
+            val finalCount = readSavedZikrCount(prefs, item)
             item.copy(text = adjustedText, currentCount = finalCount)
         }.toMutableList()
         
         adapter = AzkarAdapter(this, azkarList, txtColorInt, cardBgColorInt, barColorInt) { changedItem, position ->
-            prefs.edit()
-                .putInt("count_${changedItem.id}", changedItem.currentCount)
-                .putInt("last_pos_$category", position)
-                .apply()
+            saveZikrCount(prefs, changedItem, category, position)
         }
         rvAzkar.adapter = adapter
 

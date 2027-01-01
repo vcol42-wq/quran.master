@@ -29,8 +29,9 @@
     <application
         android:name=".SabahApplication"
         android:usesCleartextTraffic="false"
-        android:allowBackup="false"
-        android:fullBackupContent="false"
+        android:allowBackup="true"
+        android:fullBackupContent="@xml/backup_rules"
+        android:dataExtractionRules="@xml/data_extraction_rules"
         android:enableOnBackInvokedCallback="true"
         android:resizeableActivity="true"
         android:icon="@mipmap/ic_launcher"
@@ -39,6 +40,11 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@style/Theme.QuranMaster">
+
+        <!-- دعم Android Auto الصوتي (0 MB على شاشة السيارة) -->
+        <meta-data
+            android:name="com.google.android.gms.car.application"
+            android:resource="@xml/automotive_app_desc" />
 
         <activity
             android:name=".SplashActivity"
@@ -112,6 +118,11 @@
             android:exported="false" />
 
         <activity
+            android:name=".CarModeActivity"
+            android:configChanges="keyboardHidden|orientation|screenSize"
+            android:exported="false" />
+
+        <activity
             android:name=".AthanAlarmActivity"
             android:configChanges="keyboardHidden|orientation|screenSize"
             android:excludeFromRecents="true"
@@ -154,6 +165,14 @@
             android:name=".AthanService"
             android:exported="false"
             android:foregroundServiceType="mediaPlayback" />
+
+        <service
+            android:name=".QuranCarMediaService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="android.media.browse.MediaBrowserService" />
+            </intent-filter>
+        </service>
 
     </application>
 </manifest>

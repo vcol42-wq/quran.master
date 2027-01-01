@@ -32,12 +32,22 @@ class PrayerNotificationReceiver : BroadcastReceiver() {
             }
 
             val prefs = context.getSharedPreferences("app", Context.MODE_PRIVATE)
+            val calcMethod = prefs.getInt("athan_calc_method", 0)
+            val isJafari = com.sabah.bikhushue.data.repository.PrayerTimesRepository.isJafariMethod(calcMethod)
+            val jafariShowAsrIsha = prefs.getBoolean("jafari_show_asr_isha", false)
             val isGeneralSoundEnabled = prefs.getBoolean("athan_sound_enabled", true)
-            val defaultPrayerEnabled = !prayerName.equals("SUHOOR", ignoreCase = true)
+            val isAsrOrIsha = prayerName.equals("ASR", ignoreCase = true) || prayerName.equals("ISHA", ignoreCase = true)
+            val defaultPrayerEnabled = when {
+                prayerName.equals("SUHOOR", ignoreCase = true) -> false
+                isJafari && isAsrOrIsha -> false
+                else -> true
+            }
             val isPrayerSoundEnabled = prefs.getBoolean("athan_sound_enabled_${prayerName.uppercase()}", defaultPrayerEnabled)
             val isSoundEnabled = isGeneralSoundEnabled && isPrayerSoundEnabled
 
-            if (prayerName.equals("SUHOOR", ignoreCase = true)) {
+            if (isJafari && isAsrOrIsha && !jafariShowAsrIsha) {
+                // العصر والعشاء مخفيتان وصامتتان افتراضياً في القياس الجعفري
+            } else if (prayerName.equals("SUHOOR", ignoreCase = true)) {
                 if (isPrayerSoundEnabled) {
                     // منبه السحور الخاص يعمل بصوت أعلى على قناة المنبه حتى لو كان صوت الأذان العام مكتوماً
                     val serviceIntent = Intent(context, AthanService::class.java).apply {

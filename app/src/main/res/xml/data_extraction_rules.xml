@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<data-extraction-rules>
+    <cloud-backup>
+        <include domain="sharedpref" path="app.xml" />
+        <include domain="sharedpref" path="TasbihCore.xml" />
+        <include domain="sharedpref" path="SalawatProgress.xml" />
+        <include domain="sharedpref" path="AzkarProgress.xml" />
+        <include domain="sharedpref" path="forties_hadith_prefs.xml" />
+        <include domain="database" path="azkar_db.sqlite" />
+
+        <exclude domain="database" path="quran_factory.db" />
+        <exclude domain="database" path="hadiths.db" />
+        <exclude domain="database" path="azkar.db" />
+        <exclude domain="file" path="audio" />
+        <exclude domain="file" path="athan_sounds" />
+    </cloud-backup>
+    <device-transfer>
+        <include domain="sharedpref" path="app.xml" />
+        <include domain="sharedpref" path="TasbihCore.xml" />
+        <include domain="sharedpref" path="SalawatProgress.xml" />
+        <include domain="sharedpref" path="AzkarProgress.xml" />
+        <include domain="sharedpref" path="forties_hadith_prefs.xml" />
+        <include domain="database" path="azkar_db.sqlite" />
+
+        <exclude domain="database" path="quran_factory.db" />
+        <exclude domain="database" path="hadiths.db" />
+        <exclude domain="database" path="azkar.db" />
+        <exclude domain="file" path="audio" />
+    </device-transfer>
+</data-extraction-rules>

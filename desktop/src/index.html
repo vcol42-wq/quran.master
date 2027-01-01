@@ -1491,7 +1491,24 @@
                     <option value="7">وزارة الأوقاف الكويتية</option>
                     <option value="8">سنغافورة (MUIS)</option>
                     <option value="9">رئاسة الشؤون الدينية التركية (Diyanet)</option>
+                    <option value="10">القياس حسب المذهب الجعفري</option>
                   </select>
+                </div>
+
+                <!-- خيار إظهار صلاة العصر والعشاء (يظهر حصراً عند اختيار القياس حسب المذهب الجعفري ومُطفأ افتراضياً) -->
+                <div class="prayer-setting-section jafari-asr-isha-card" id="jafariShowAsrIshaSection" style="display: none;">
+                  <div class="prayer-audio-row">
+                    <div class="prayer-audio-info">
+                      <div class="prayer-audio-titles">
+                        <span class="prayer-audio-main-title" style="font-size: 14.5px;">إظهار صلاة العصر والعشاء</span>
+                        <span class="prayer-audio-sub-title" style="font-size: 12px;">عند الإيقاف يُخفى ويُكتم أذان العصر والعشاء تلقائياً (الفجر ← الظهر ← المغرب ← الفجر)</span>
+                      </div>
+                    </div>
+                    <label class="prayer-switch-label">
+                      <input type="checkbox" id="switchJafariShowAsrIsha">
+                      <span class="prayer-switch-slider"></span>
+                    </label>
+                  </div>
                 </div>
 
                 <div class="prayer-setting-section">
@@ -1843,13 +1860,13 @@
         </div>
 
         <div style="margin-bottom: 20px;">
-          <label style="font-weight: bold; display: block; margin-bottom: 8px;">القارئ الصوتي المعتمد للتلاوة:</label>
+          <label style="font-weight: bold; display: block; margin-bottom: 8px;">القارئ الصوتي المعتمد للتلاوة (أوفلاين / بث مباشر):</label>
           <div style="display: flex; align-items: center; justify-content: space-between; background: var(--bg-parchment); border: 1.5px solid var(--border-gold); padding: 10px 14px; border-radius: 12px;">
             <div>
-              <div id="settingsCurrentReciterName" style="font-weight: bold; font-size: 14px; color: var(--text-dark);">مشاري راشد العفاسي</div>
-              <div id="settingsCurrentReciterSub" style="font-size: 12px; color: #64748B;">حفص عن عاصم (128 kbps)</div>
+              <div id="settingsCurrentReciterName" style="font-weight: bold; font-size: 14px; color: var(--text-dark);">لم يتم اختيار قارئ بعد</div>
+              <div id="settingsCurrentReciterSub" style="font-size: 12px; color: #64748B;">اختر قارئك بحرية أو نزّل التلاوة أوفلاين</div>
             </div>
-            <button class="d-tab-btn" id="btnChangeReciterFromSettings" style="padding: 6px 14px; font-size: 13px;">تغيير القارئ</button>
+            <button class="d-tab-btn" id="btnChangeReciterFromSettings" style="padding: 6px 14px; font-size: 13px;">مكتبة القراء 🎧</button>
           </div>
         </div>
 
@@ -1905,24 +1922,54 @@
     </div>
   </div>
 
-  <!-- Modal: Choose Reciter (اختيار القارئ الصوتي لتلاوة الآيات الكريمة) -->
+  <!-- Modal: Choose Reciter & Offline Quran Audio Manager (مكتبة القراء والتنزيل أوفلاين) -->
   <div class="modal-backdrop" id="modalChooseReciter">
-    <div class="quran-dialog" style="max-width: 620px;">
+    <div class="quran-dialog" style="max-width: 680px;">
       <div class="dialog-header">
         <div style="display: flex; align-items: center; gap: 8px;">
-          <span style="font-size: 20px;">🎙️</span>
-          <h3 id="tvReciterModalTitle">اختيار القارئ الصوتي لتلاوة الآيات</h3>
+          <span style="font-size: 20px;">🎧</span>
+          <h3 id="tvReciterModalTitle">مكتبة القرآن الصوتي (أوفلاين) واختيار القارئ</h3>
         </div>
         <button class="btn-info-icon" id="btnCloseReciterModal" title="إغلاق">✕</button>
       </div>
       <div class="dialog-body">
-        <div style="background: rgba(46,91,66,0.08); border: 1.5px solid var(--border-gold); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; color: var(--text-dark);">
-          اختر قارئك المفضل من كبار أئمة التلاوة. التلاوات مجانية ومباشرة مع التظليل الآلي والتكرار وحفظ التقدم.
+        <div id="reciterModalSubtitle" style="background: rgba(46,91,66,0.08); border: 1.5px solid var(--border-gold); border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; font-size: 13px; line-height: 1.6; color: var(--text-dark);">
+          لا يوجد قارئ مفروض افتراضياً — اختر قارئك بحرية، ويمكنك تنزيل السورة الحالية أو المصحف كاملاً لعدة قراء للعمل بدون إنترنت (أوفلاين).
         </div>
+
+        <!-- Active Offline Download Progress Bar -->
+        <div id="offlineDownloadProgressBox" class="offline-download-progress-box" style="display: none;">
+          <div class="offline-download-header">
+            <span id="offlineDownloadTitle">جاري التنزيل...</span>
+            <button type="button" id="btnCancelOfflineDownload" class="btn-offline-cancel">إيقاف ⏹</button>
+          </div>
+          <div class="offline-progress-track">
+            <div id="offlineDownloadBarFill" class="offline-progress-fill" style="width: 0%;"></div>
+          </div>
+          <div id="offlineDownloadMeta" class="offline-download-meta"></div>
+        </div>
+
+        <!-- 1-Tap Quick Offline Packs (تظهر تلقائياً عند اختيار قارئ) -->
+        <div id="offlineQuickPacksBox" class="offline-download-progress-box" style="display: none;">
+          <div id="offlineQuickPacksTitle" class="offline-download-header" style="margin-bottom: 8px;">🚗 تنزيل سريع أوفلاين بضغطة واحدة:</div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button type="button" id="btnQuickPackCurrentSura" class="btn-reciter-dl-sura" style="flex: 1;">⬇️ السورة الحالية</button>
+            <button type="button" id="btnQuickPackCarDaily" class="btn-reciter-dl-sura" style="flex: 1;">🚗 باقة الورد والسيارة (6 سور)</button>
+            <button type="button" id="btnQuickPackJuzAmma" class="btn-reciter-dl-sura" style="flex: 1;">📖 جزء عمّ (37 سورة)</button>
+            <button type="button" id="btnQuickPackFullMushaf" class="btn-reciter-dl-full" style="flex: 1;">📚 المصحف كاملاً (114)</button>
+          </div>
+        </div>
+
+        <!-- Filter Tabs: All / Offline Downloaded -->
+        <div class="offline-filter-tabs">
+          <button type="button" id="btnReciterFilterAll" class="d-tab-btn active" style="flex: 1;">جميع القراء</button>
+          <button type="button" id="btnReciterFilterOffline" class="d-tab-btn" style="flex: 1;">المنزّلة أوفلاين (0)</button>
+        </div>
+
         <div style="margin-bottom: 12px;">
-          <input type="text" id="inputSearchReciter" placeholder="ابحث عن اسم القارئ أو الرواية (مثال: عبد الباسط، المنشاوي، الحصري)..." style="width: 100%; background: var(--bg-parchment); border: 1.5px solid var(--border-gold); padding: 10px 14px; border-radius: 12px; font-family: inherit; font-size: 14px; outline: none;">
+          <input type="text" id="inputSearchReciter" placeholder="ابحث عن اسم القارئ أو الرواية (مثال: عبد الباسط، المنشاوي، الحصري)..." style="width: 100%; background: var(--bg-parchment); border: 1.5px solid var(--border-gold); padding: 10px 14px; border-radius: 12px; font-family: inherit; font-size: 14px; outline: none; box-sizing: border-box;">
         </div>
-        <div class="reciters-list-grid" id="recitersListGrid" style="max-height: 380px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px;">
+        <div class="reciters-list-grid" id="recitersListGrid" style="max-height: 390px; overflow-y: auto; display: flex; flex-direction: column; gap: 10px; padding: 2px;">
           <!-- Dynamically populated via JS -->
         </div>
       </div>

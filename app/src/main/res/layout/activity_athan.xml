@@ -887,6 +887,59 @@
                         </com.google.android.material.card.MaterialCardView>
                     </FrameLayout>
 
+                    <!-- خيار إظهار صلاة العصر والعشاء (يظهر حصراً عند اختيار القياس حسب المذهب الجعفري، ومُطفأ افتراضياً) -->
+                    <com.google.android.material.card.MaterialCardView
+                        android:id="@+id/cardJafariShowAsrIsha"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginBottom="16dp"
+                        android:visibility="gone"
+                        app:cardCornerRadius="12dp"
+                        app:cardElevation="0dp"
+                        app:strokeWidth="1.2dp"
+                        app:strokeColor="#C5A059">
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:gravity="center_vertical"
+                            android:paddingHorizontal="14dp"
+                            android:paddingVertical="10dp">
+
+                            <LinearLayout
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:orientation="vertical"
+                                android:layout_marginEnd="10dp">
+
+                                <TextView
+                                    android:id="@+id/tvJafariShowAsrIshaTitle"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="إظهار صلاة العصر والعشاء"
+                                    android:textSize="15sp"
+                                    android:textStyle="bold"
+                                    android:fontFamily="@font/amiri_quran" />
+
+                                <TextView
+                                    android:id="@+id/tvJafariShowAsrIshaSub"
+                                    android:layout_width="wrap_content"
+                                    android:layout_height="wrap_content"
+                                    android:text="عند الإيقاف يُخفى ويُكتم أذان العصر والعشاء تلقائياً (الفجر ← الظهر ← المغرب ← الفجر)"
+                                    android:textSize="11.5sp"
+                                    android:alpha="0.8" />
+                            </LinearLayout>
+
+                            <com.google.android.material.switchmaterial.SwitchMaterial
+                                android:id="@+id/switchJafariShowAsrIsha"
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:checked="false" />
+                        </LinearLayout>
+                    </com.google.android.material.card.MaterialCardView>
+
                     <!-- Sound/Ringtone Chooser Button -->
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/btnChooseSound"

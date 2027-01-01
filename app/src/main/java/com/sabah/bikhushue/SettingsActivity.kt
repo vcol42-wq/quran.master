@@ -113,6 +113,8 @@ class SettingsActivity : AppCompatActivity() {
             R.id.cvTranslationCard,
             R.id.btnLocationSettings,
             R.id.cvApiKeyCard,
+            R.id.cvCarModeCard,
+            R.id.cvProgressBackupCard,
             R.id.cvUserGuideCard,
             R.id.cvPrivacyCard,
             R.id.cvAboutCard
@@ -520,6 +522,51 @@ class SettingsActivity : AppCompatActivity() {
                     startActivity(intent)
                 }
                 .setNegativeButton("تراجع", null)
+                .show()
+        }
+
+        findViewById<View>(R.id.btnOpenCarMode)?.setOnClickListener {
+            com.sabah.bikhushue.utils.DeviceProfileHelper.setSavedMode(this, "car_lite")
+            startActivity(Intent(this, CarModeActivity::class.java))
+            finish()
+        }
+
+        findViewById<View>(R.id.btnProgressBackup)?.setOnClickListener {
+            val options = arrayOf(
+                "💾 حفظ نسخة احتياطية الآن على الجهاز",
+                "📋 نسخ بيانات تقدم الأوراد للحافظة (لنقلها أو حفظها)",
+                "♻️ استعادة تقدم الأوراد من الحافظة"
+            )
+            AlertDialog.Builder(this)
+                .setTitle("حماية تقدم الأوراد 🛡️")
+                .setItems(options) { _, which ->
+                    when (which) {
+                        0 -> {
+                            val file = com.sabah.bikhushue.utils.UserProgressBackupManager.saveLocalSnapshot(this)
+                            if (file != null) {
+                                Toast.makeText(this, "تم حفظ نسخة تقدم الأوراد بنجاح ✓", Toast.LENGTH_LONG).show()
+                            } else {
+                                Toast.makeText(this, "تعذر حفظ النسخة الاحتياطية", Toast.LENGTH_SHORT).show()
+                            }
+                        }
+                        1 -> {
+                            val json = com.sabah.bikhushue.utils.UserProgressBackupManager.exportProgressJson(this)
+                            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            cm.setPrimaryClip(android.content.ClipData.newPlainText("SabbehBackup", json))
+                            Toast.makeText(this, "تم نسخ نسخة الأوراد للحافظة ✓ احفظها في ملاحظاتك", Toast.LENGTH_LONG).show()
+                        }
+                        2 -> {
+                            val cm = getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            val clip = cm.primaryClip?.getItemAt(0)?.text?.toString() ?: ""
+                            if (clip.isNotBlank() && com.sabah.bikhushue.utils.UserProgressBackupManager.importProgressJson(this, clip)) {
+                                Toast.makeText(this, "تمت استعادة تقدم أورادك بنجاح ✓✨", Toast.LENGTH_LONG).show()
+                            } else {
+                                Toast.makeText(this, "لم يُعثر على نسخة احتياطية صالحة في الحافظة", Toast.LENGTH_LONG).show()
+                            }
+                        }
+                    }
+                }
+                .setNegativeButton("إغلاق", null)
                 .show()
         }
 

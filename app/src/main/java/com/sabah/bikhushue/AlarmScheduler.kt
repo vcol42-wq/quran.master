@@ -28,13 +28,15 @@ object AlarmScheduler {
         val globalOffsetMin = settings.globalOffset
         val now = System.currentTimeMillis()
 
-        // Today's prayer times
-        val todayComponents = DateComponents.from(Date())
+        val todayDate = Date()
+        val todayComponents = DateComponents.from(todayDate)
         val todayPrayerTimes = PrayerTimes(coordinates, todayComponents, params)
 
         // Tomorrow's prayer times
         val tomorrowCal = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, 1) }
         val tomorrowPrayerTimes = PrayerTimes(coordinates, DateComponents.from(tomorrowCal.time), params)
+
+        val isJafariHiddenAsrIsha = PrayerTimesRepository.isJafariMethod(settings.calcMethodIndex) && !settings.jafariShowAsrIsha
 
         val prayersList = listOf(
             Prayer.FAJR,
@@ -45,15 +47,32 @@ object AlarmScheduler {
         )
 
         for (prayer in prayersList) {
+            val reqCodeToday = 1000 + prayer.ordinal
+            val reqCodeTomorrow = 1100 + prayer.ordinal
+
+            // عند القياس الجعفري مع إخفاء العصر والعشاء: إلغاء منبهي العصر والعشاء بصمت
+            if (isJafariHiddenAsrIsha && (prayer == Prayer.ASR || prayer == Prayer.ISHA)) {
+                cancelAlarm(context, reqCodeToday)
+                cancelAlarm(context, reqCodeTomorrow)
+                continue
+            }
+
             val offsetSpecific = settings.prayerOffsets[prayer.name] ?: 0
             val totalOffsetMs = (offsetSpecific + globalOffsetMin) * 60 * 1000L
 
-            val rawToday = todayPrayerTimes.timeForPrayer(prayer)
-            val rawTomorrow = tomorrowPrayerTimes.timeForPrayer(prayer)
+            val rawToday = if (prayer == Prayer.MAGHRIB) {
+                prayerRepo.getAdjustedMaghribBaseTime(todayPrayerTimes, todayDate, settings.latitude, settings.calcMethodIndex)
+            } else {
+                todayPrayerTimes.timeForPrayer(prayer)
+            }
+            val rawTomorrow = if (prayer == Prayer.MAGHRIB) {
+                prayerRepo.getAdjustedMaghribBaseTime(tomorrowPrayerTimes, tomorrowCal.time, settings.latitude, settings.calcMethodIndex)
+            } else {
+                tomorrowPrayerTimes.timeForPrayer(prayer)
+            }
 
             if (rawToday != null) {
                 val timeToday = rawToday.time + totalOffsetMs
-                val reqCodeToday = 1000 + prayer.ordinal
 
                 if (timeToday > now + 1000L) {
                     scheduleExactAlarm(context, timeToday, reqCodeToday, Intent(context, PrayerNotificationReceiver::class.java).apply {
@@ -61,7 +80,6 @@ object AlarmScheduler {
                     })
                 } else if (rawTomorrow != null) {
                     val timeTomorrow = rawTomorrow.time + totalOffsetMs
-                    val reqCodeTomorrow = 1100 + prayer.ordinal
                     scheduleExactAlarm(context, timeTomorrow, reqCodeTomorrow, Intent(context, PrayerNotificationReceiver::class.java).apply {
                         putExtra("prayer_name", prayer.name)
                     })

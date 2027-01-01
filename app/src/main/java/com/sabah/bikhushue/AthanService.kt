@@ -334,7 +334,14 @@ class AthanService : Service(), SensorEventListener {
     private fun playAthanSound() {
         try {
             val prefs = getSharedPreferences("app", Context.MODE_PRIVATE)
-            val uriString = prefs.getString("athan_sound_uri", "default")
+            val calcMethod = prefs.getInt("athan_calc_method", 0)
+            val isJafariMode = com.sabah.bikhushue.data.repository.PrayerTimesRepository.isJafariMethod(calcMethod)
+            var uriString = prefs.getString("athan_sound_uri", "default")
+
+            // عزل صارم: لا يُشغّل الأذان الجعفري إطلاقاً في باقي طرق الحساب السنية
+            if (!isJafariMode && com.sabah.bikhushue.utils.AthanCloudManager.isJafariAthanUri(uriString)) {
+                uriString = "default"
+            }
 
             // Stop and release existing player if any
             mediaPlayer?.let {
@@ -343,7 +350,33 @@ class AthanService : Service(), SensorEventListener {
             }
             mediaPlayer = null
 
-            if (uriString.isNullOrBlank() || uriString == "default") {
+            // في القياس الجعفري: الأذان الافتراضي هو الأذان الجعفري (من الذاكرة المحلية إن نُزّل، وإلا بث مباشر + تنزيل خلفي)
+            if (isJafariMode && (uriString.isNullOrBlank() || uriString == "default" || uriString == com.sabah.bikhushue.utils.AthanCloudManager.JAFARI_DEFAULT_URI)) {
+                val defaultJafari = com.sabah.bikhushue.utils.AthanCloudManager.getDefaultJafariAthan()
+                val localFile = com.sabah.bikhushue.utils.AthanCloudManager.getLocalFile(this, defaultJafari)
+                try {
+                    mediaPlayer = MediaPlayer().apply {
+                        setAudioAttributes(
+                            AudioAttributes.Builder()
+                                .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC)
+                                .setUsage(AudioAttributes.USAGE_ALARM)
+                                .build()
+                        )
+                        if (localFile.exists() && localFile.length() > 100_000L) {
+                            setDataSource(localFile.absolutePath)
+                        } else {
+                            // تنزيل صامت للمرات القادمة أوفلاين + تشغيل مباشر الآن
+                            com.sabah.bikhushue.utils.AthanCloudManager.downloadSound(this@AthanService, defaultJafari, {}, { _, _ -> })
+                            setDataSource(defaultJafari.downloadUrl)
+                        }
+                        prepare()
+                    }
+                } catch (e: Exception) {
+                    Log.w("AthanService", "Failed to play default Jafari Athan, falling back to bundled", e)
+                    mediaPlayer?.release()
+                    mediaPlayer = MediaPlayer.create(this, R.raw.athan)
+                }
+            } else if (uriString.isNullOrBlank() || uriString == "default") {
                 mediaPlayer = MediaPlayer.create(this, R.raw.athan)
             } else {
                 try {

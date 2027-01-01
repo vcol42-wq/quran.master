@@ -137,22 +137,34 @@ class QuranViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun onScrolled(position: Int, offset: Int, visibleVerse: VerseModel? = null) {
+    fun onScrolled(position: Int, offset: Int, visibleVerse: VerseModel? = null, saveToDisk: Boolean = false) {
         val blocks = _uiState.value.blocks
         if (position in blocks.indices) {
             val block = blocks[position]
-            _uiState.update {
-                it.copy(
-                    currentPosition = position,
-                    currentOffset = offset,
-                    currentBlock = block
-                )
+            val cur = _uiState.value
+            if (cur.currentPosition != position || cur.currentOffset != offset || cur.currentBlock !== block) {
+                _uiState.update {
+                    it.copy(
+                        currentPosition = position,
+                        currentOffset = offset,
+                        currentBlock = block
+                    )
+                }
             }
-            quranRepo.saveLastPosition(position, offset)
+            if (saveToDisk) {
+                quranRepo.saveLastPosition(position, offset)
+            }
             val targetVerse = visibleVerse ?: block.verses.firstOrNull()
-            if (targetVerse != null) {
+            if (targetVerse != null && targetVerse.id != currentActiveVerse?.id) {
                 updateRukooForVerse(targetVerse, resetSessionBase = false)
             }
+        }
+    }
+
+    fun saveCurrentPositionNow() {
+        val cur = _uiState.value
+        if (cur.blocks.isNotEmpty() && cur.currentPosition in cur.blocks.indices) {
+            quranRepo.saveLastPosition(cur.currentPosition, cur.currentOffset)
         }
     }
 

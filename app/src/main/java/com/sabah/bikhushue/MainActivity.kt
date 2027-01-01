@@ -35,7 +35,9 @@ import com.sabah.bikhushue.data.repository.QuranRepository
 import com.sabah.bikhushue.data.repository.SettingsRepository
 import com.sabah.bikhushue.ui.quran.QuranUiState
 import com.sabah.bikhushue.ui.quran.QuranViewModel
+import com.sabah.bikhushue.utils.QuranAudioManager
 import com.sabah.bikhushue.utils.QuranAudioPlayer
+import com.sabah.bikhushue.utils.QuranAudioSheetHelper
 import com.sabah.bikhushue.utils.QuranSpeechEngine
 import com.sabah.bikhushue.utils.QuranTextMatcher
 import kotlinx.coroutines.Dispatchers
@@ -74,6 +76,7 @@ class MainActivity : AppCompatActivity() {
     private lateinit var tvRukooClock: TextView
     private lateinit var btnMainSearch: ImageView
     private lateinit var btnTopSettings: ImageView
+    private var btnTopAudioLibrary: ImageView? = null
     private var btnReviewMode: ImageView? = null
     private var btnTopReviewMode: ImageView? = null
 
@@ -83,13 +86,26 @@ class MainActivity : AppCompatActivity() {
     private var isRukooSettingsActive = false
     private lateinit var scaleGestureDetector: ScaleGestureDetector
 
-    // Audio Playback
+    // Audio Playback (بدون قارئ افتراضي مفروض - يختار المستخدم بحرية من مكتبة القراء أوفلاين)
     private var audioPlayer: QuranAudioPlayer? = null
     private var currentAudioSura = -1
     private var currentAudioAya = -1
-    private var currentReciterId = "EveryAyah_DB"
-    private var currentReciterUrlTemplate = ""
-    private var isDownloadingAudio = false
+    private var currentAudioIsOffline = false
+    private var lastAppliedThemeKey = ""
+    private var lastAppliedRukooState: Boolean? = null
+    private var lastScrollSyncMs = 0L
+    private var bgDownloadPill: TextView? = null
+    private var bgDownloadListener: ((com.sabah.bikhushue.utils.AudioDownloadProgress?) -> Unit)? = null
+
+    private val quranSuraNames by lazy {
+        val fromBlocks = Array(114) { i -> "سورة ${i + 1}" }
+        viewModel.uiState.value.blocks.forEach { b ->
+            if (b.suraNumber in 1..114 && b.suraName.isNotBlank()) {
+                fromBlocks[b.suraNumber - 1] = b.suraName.removePrefix("سورة ").trim()
+            }
+        }
+        fromBlocks
+    }
 
     // Recitation & Speech Recognition Controls
     private var speechEngine: QuranSpeechEngine? = null
@@ -159,6 +175,7 @@ class MainActivity : AppCompatActivity() {
         tvRukooClock = findViewById(R.id.tvRukooClock)
         btnMainSearch = findViewById(R.id.btnMainSearch)
         btnTopSettings = findViewById(R.id.btnTopSettings)
+        btnTopAudioLibrary = findViewById(R.id.btnTopAudioLibrary)
         btnReviewMode = findViewById(R.id.btnReviewMode)
         btnTopReviewMode = findViewById(R.id.btnTopReviewMode)
 
@@ -190,8 +207,54 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        // تكييف هوامش العرض وأحجام الأشرطة لأجهزة Android TV والشاشات العريضة جداً
+        // تكييف هوامش العرض وأحجام الأشرطة لأجهزة Android TV والشاشات العريضة وشاشات السيارات
         applyTvOrLargeScreenAdjustments()
+        setupBackgroundDownloadPill()
+    }
+
+    /**
+     * كبسولة خفيفة عائمة تعرض تقدم تنزيل القرآن أوفلاين في الخلفية بعد إغلاق نافذة القراء
+     * بحيث يمكن للمستخدم متابعة القراءة أو القيادة بينما يكتمل التنزيل بسلاسة.
+     */
+    private fun setupBackgroundDownloadPill() {
+        val density = resources.displayMetrics.density
+        val pill = TextView(this).apply {
+            visibility = View.GONE
+            textSize = 12.5f
+            setTypeface(null, android.graphics.Typeface.BOLD)
+            setTextColor(Color.WHITE)
+            setPadding((14 * density).toInt(), (7 * density).toInt(), (14 * density).toInt(), (7 * density).toInt())
+            elevation = 18f * density
+            background = android.graphics.drawable.GradientDrawable().apply {
+                cornerRadius = 20f * density
+                setColor(Color.parseColor("#E61B4332"))
+                setStroke((1.2f * density).toInt(), Color.parseColor("#D4AF37"))
+            }
+            setOnClickListener { openAudioLibrarySheet() }
+        }
+        val lp = RelativeLayout.LayoutParams(
+            RelativeLayout.LayoutParams.WRAP_CONTENT,
+            RelativeLayout.LayoutParams.WRAP_CONTENT
+        ).apply {
+            addRule(RelativeLayout.ALIGN_PARENT_TOP)
+            addRule(RelativeLayout.CENTER_HORIZONTAL)
+            topMargin = (76 * density).toInt()
+        }
+        mainRootLayout.addView(pill, lp)
+        bgDownloadPill = pill
+
+        val listener: (com.sabah.bikhushue.utils.AudioDownloadProgress?) -> Unit = { prog ->
+            if (prog == null) {
+                pill.visibility = View.GONE
+            } else {
+                val rName = QuranAudioManager.getReciterById(prog.reciterId)?.nameAr ?: "التلاوة"
+                pill.text = "⬇️ جاري تنزيل $rName (${prog.percent}%) • اضغط للتفاصيل"
+                pill.visibility = View.VISIBLE
+            }
+        }
+        bgDownloadListener = listener
+        QuranAudioManager.addProgressListener(listener)
+        listener(QuranAudioManager.latestProgress)
     }
 
     /**
@@ -282,17 +345,23 @@ class MainActivity : AppCompatActivity() {
 
     private fun setupAudioPlayer() {
         audioPlayer = QuranAudioPlayer(
+            context = this,
             onTrackPrepared = { sura, aya ->
+                val sName = getSuraDisplayName(sura)
+                val reciterName = QuranAudioManager.getSelectedReciter(this)?.nameAr ?: "القارئ"
+                audioPlayer?.updateNowPlayingMetadata("$sName • آية $aya", reciterName)
+
                 if (viewModel.uiState.value.reviewMode != ReviewMode.MEMORIZATION_TUTOR) {
                     setupMiniPlayerControls()
                     findViewById<View>(R.id.mini_player)?.visibility = View.VISIBLE
-                    findViewById<TextView>(R.id.tvMiniPlayerTitle)?.text = "سورة $sura - آية $aya"
+                    findViewById<TextView>(R.id.tvMiniPlayerTitle)?.text = "$sName • آية $aya"
+                    val modeTag = if (currentAudioIsOffline) "أوفلاين ✓" else "بث مباشر ☁️"
+                    findViewById<TextView>(R.id.tvMiniReciterStatus)?.text = "$reciterName • $modeTag"
                     findViewById<ImageView>(R.id.btnMiniPlayPause)?.setImageResource(android.R.drawable.ic_media_pause)
+                    applyMiniPlayerTheme(ThemeHelper.getThemeColors(this))
                 }
                 if (::quranAdapter.isInitialized) {
-                    quranAdapter.highlightedSura = sura
-                    quranAdapter.highlightedAya = aya
-                    quranAdapter.notifyDataSetChanged()
+                    quranAdapter.updateAudioHighlight(sura, aya)
                 }
             },
             onTrackCompleted = { sura, aya ->
@@ -305,13 +374,66 @@ class MainActivity : AppCompatActivity() {
             },
             onPlaybackStateChanged = { isPlaying ->
                 viewModel.setAudioHighlight(currentAudioSura, currentAudioAya, isPlaying)
+                findViewById<ImageView>(R.id.btnMiniPlayPause)?.setImageResource(
+                    if (isPlaying) android.R.drawable.ic_media_pause else android.R.drawable.ic_media_play
+                )
             },
-            onError = { _, _, _ ->
+            onError = { sura, _, _ ->
                 if (viewModel.uiState.value.reviewMode == ReviewMode.MEMORIZATION_TUTOR) {
                     onTutorAudioFinished(currentAudioSura, currentAudioAya)
                 } else {
+                    stopAudio()
+                    Toast.makeText(
+                        this,
+                        "تعذر تشغيل التلاوة — تأكد من الإنترنت أو نزّل ${getSuraDisplayName(sura)} للعمل أوفلاين 🎧",
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+            },
+            onMediaNext = {
+                if (currentAudioSura > 0) {
                     currentAudioAya++
                     playNextVerse()
+                }
+            },
+            onMediaPrev = {
+                if (currentAudioSura > 0 && currentAudioAya > 1) {
+                    currentAudioAya--
+                    playAyahAudio(currentAudioSura, currentAudioAya)
+                }
+            },
+            onMediaStop = {
+                stopAudio()
+            }
+        )
+    }
+
+    private fun getSuraDisplayName(sura: Int): String {
+        val blockName = viewModel.uiState.value.blocks.firstOrNull { it.suraNumber == sura }?.suraName
+        if (!blockName.isNullOrBlank()) {
+            return if (blockName.startsWith("سورة")) blockName else "سورة $blockName"
+        }
+        return "سورة $sura"
+    }
+
+    private fun openAudioLibrarySheet(
+        targetSura: Int? = null,
+        promptChooseToPlay: Boolean = false,
+        onChosen: ((com.sabah.bikhushue.utils.QuranReciter) -> Unit)? = null
+    ) {
+        val activeSura = targetSura ?: viewModel.uiState.value.currentBlock?.suraNumber ?: 1
+        val suraLabel = getSuraDisplayName(activeSura)
+        QuranAudioSheetHelper.show(
+            context = this,
+            currentSura = activeSura,
+            currentSuraName = suraLabel,
+            suraNames = quranSuraNames,
+            promptChooseToPlay = promptChooseToPlay,
+            onReciterSelected = { reciter ->
+                if (onChosen != null) {
+                    onChosen(reciter)
+                } else if (audioPlayer?.isPlaying == true && currentAudioSura > 0 && currentAudioAya > 0) {
+                    playAyahAudio(currentAudioSura, currentAudioAya)
                 }
             }
         )
@@ -345,7 +467,8 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
-        if (::scaleGestureDetector.isInitialized) {
+        // تمرير لمسات التكبير فقط عند وجود إصبعين لتجنب إبطاء اللمس الفردي على شاشات السيارة
+        if (::scaleGestureDetector.isInitialized && (ev.pointerCount >= 2 || scaleGestureDetector.isInProgress)) {
             scaleGestureDetector.onTouchEvent(ev)
         }
         return super.dispatchTouchEvent(ev)
@@ -360,6 +483,10 @@ class MainActivity : AppCompatActivity() {
 
         btnTopSettings.setOnClickListener {
             SettingsHelper.showSettingsDialog(this)
+        }
+
+        btnTopAudioLibrary?.setOnClickListener {
+            openAudioLibrarySheet()
         }
 
         val openIndexAction = View.OnClickListener { showModernIndexDialog() }
@@ -433,9 +560,25 @@ class MainActivity : AppCompatActivity() {
             }
 
             quranRecyclerView.layoutManager = LinearLayoutManager(this)
+            quranRecyclerView.setHasFixedSize(true)
+            quranRecyclerView.setItemViewCacheSize(4)
+            (quranRecyclerView.itemAnimator as? androidx.recyclerview.widget.SimpleItemAnimator)?.supportsChangeAnimations = false
             quranRecyclerView.adapter = quranAdapter
 
             quranRecyclerView.addOnScrollListener(object : RecyclerView.OnScrollListener() {
+                override fun onScrollStateChanged(rv: RecyclerView, newState: Int) {
+                    if (newState == RecyclerView.SCROLL_STATE_IDLE) {
+                        val layoutManager = rv.layoutManager as LinearLayoutManager
+                        val (visiblePos, visibleVerse) = findCurrentVisibleVerse(rv, viewModel.uiState.value.blocks)
+                        val pos = if (visiblePos != RecyclerView.NO_POSITION) visiblePos else layoutManager.findFirstVisibleItemPosition()
+                        if (pos != RecyclerView.NO_POSITION && pos < viewModel.uiState.value.blocks.size) {
+                            val firstView = layoutManager.findViewByPosition(pos)
+                            val offset = firstView?.top ?: 0
+                            viewModel.onScrolled(pos, offset, visibleVerse, saveToDisk = true)
+                        }
+                    }
+                }
+
                 override fun onScrolled(rv: RecyclerView, dx: Int, dy: Int) {
                     val isPortrait = resources.configuration.orientation == android.content.res.Configuration.ORIENTATION_PORTRAIT
                     if (isPortrait && Math.abs(dy) > 10) {
@@ -448,13 +591,22 @@ class MainActivity : AppCompatActivity() {
                         }
                     }
 
+                    // تقنين التحديث أثناء السحب (كل 180ms فقط بدون كتابة للقرص) لمنع ثقل اللمس على شاشات السيارة
+                    val nowMs = android.os.SystemClock.uptimeMillis()
+                    if (nowMs - lastScrollSyncMs < 180L) return
+                    lastScrollSyncMs = nowMs
+
                     val layoutManager = rv.layoutManager as LinearLayoutManager
-                    val (visiblePos, visibleVerse) = findCurrentVisibleVerse(rv, viewModel.uiState.value.blocks)
-                    val pos = if (visiblePos != RecyclerView.NO_POSITION) visiblePos else layoutManager.findFirstVisibleItemPosition()
+                    val pos = layoutManager.findFirstVisibleItemPosition()
                     if (pos != RecyclerView.NO_POSITION && pos < viewModel.uiState.value.blocks.size) {
                         val firstView = layoutManager.findViewByPosition(pos)
                         val offset = firstView?.top ?: 0
-                        viewModel.onScrolled(pos, offset, visibleVerse)
+                        val visibleVerse = if (isRukooSettingsActive) {
+                            findCurrentVisibleVerse(rv, viewModel.uiState.value.blocks).second
+                        } else {
+                            viewModel.uiState.value.blocks[pos].verses.firstOrNull()
+                        }
+                        viewModel.onScrolled(pos, offset, visibleVerse, saveToDisk = false)
                     }
                 }
             })
@@ -494,33 +646,53 @@ class MainActivity : AppCompatActivity() {
             }
         }
 
-        // Top info bar - مؤقت الجلسة دائم الظهور حتى عند عدم تفعيل الركوعات
+        // Top info bar - تحديث شريط الركوع فقط عند تغير حالته (لا يعاد تطبيقه كل ثانية!)
         val isRukooActive = state.separatorType == SeparatorType.RUKOO_KHATMA_29 || state.separatorType == SeparatorType.RUKOO_KHATMA_30
         isRukooSettingsActive = isRukooActive
-        applyPersistentTimerAndRukooBar(isRukooActive)
+        if (lastAppliedRukooState != isRukooActive) {
+            lastAppliedRukooState = isRukooActive
+            applyPersistentTimerAndRukooBar(isRukooActive)
+        }
 
         val block = state.currentBlock
         if (block != null) {
-            topBarPageText.text = "ص ${block.pageNumber}"
-            topBarSuraText.text = "${block.suraNumber} ${block.suraName}"
-            topBarJuzText.text = "الجزء ${block.juzNumber}"
-            tvSuraRukoo.text = "ع سورة ${state.currentSuraRukoo}"
-            tvTotalRukoo.text = "ع كلي ${state.currentTotalRukoo}"
-            val maxRukoo = if (state.separatorType == SeparatorType.RUKOO_KHATMA_30) 558 else 540
-            rukooProgressBar.max = maxRukoo
-            rukooProgressBar.progress = state.currentTotalRukoo.coerceIn(0, maxRukoo)
+            val pageTxt = "ص ${block.pageNumber}"
+            if (topBarPageText.text != pageTxt) topBarPageText.text = pageTxt
+            val suraTxt = "${block.suraNumber} ${block.suraName}"
+            if (topBarSuraText.text != suraTxt) topBarSuraText.text = suraTxt
+            val juzTxt = "الجزء ${block.juzNumber}"
+            if (topBarJuzText.text != juzTxt) topBarJuzText.text = juzTxt
+            if (isRukooActive) {
+                tvSuraRukoo.text = "ع سورة ${state.currentSuraRukoo}"
+                tvTotalRukoo.text = "ع كلي ${state.currentTotalRukoo}"
+                val maxRukoo = if (state.separatorType == SeparatorType.RUKOO_KHATMA_30) 558 else 540
+                rukooProgressBar.max = maxRukoo
+                rukooProgressBar.progress = state.currentTotalRukoo.coerceIn(0, maxRukoo)
+            }
         }
 
-        tvSessionTimer.text = state.sessionTimerText
-        tvSessionRukoo.text = "ع جلسة ${state.sessionRukooCount}"
+        if (tvSessionTimer.text != state.sessionTimerText) {
+            tvSessionTimer.text = state.sessionTimerText
+        }
+        if (isRukooActive) {
+            tvSessionRukoo.text = "ع جلسة ${state.sessionRukooCount}"
+        }
 
-        // Update Bottom Clock
+        // Update Bottom Clock (تحديث النص فقط عند تغير الدقيقة)
         val cal = Calendar.getInstance()
-        tvRukooClock.text = String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
+        val clockStr = String.format(Locale.US, "%02d:%02d", cal.get(Calendar.HOUR_OF_DAY), cal.get(Calendar.MINUTE))
+        if (tvRukooClock.text != clockStr) {
+            tvRukooClock.text = clockStr
+        }
 
-        // Theme
-        val theme = ThemeHelper.getThemeColors(this)
-        applyThemeColors(theme)
+        // تطبيق ألوان الثيم فقط عند تغير الثيم أو حجم الخط (بدلاً من إعادة التلوين كل ثانية!)
+        val prefs = AppPreferences.app(this)
+        val bgHex = prefs.getString("bg_color", "#121212") ?: "#121212"
+        val themeKey = "$bgHex|${state.fontSize}"
+        if (lastAppliedThemeKey != themeKey) {
+            lastAppliedThemeKey = themeKey
+            applyThemeColors(ThemeHelper.getThemeColors(this))
+        }
     }
 
     private fun applyThemeColors(theme: ThemeColors) {
@@ -553,11 +725,13 @@ class MainActivity : AppCompatActivity() {
         tvRukooClock.setTextColor(clockColor)
         tvSessionTimer.setTextColor(clockColor)
 
-        // تلوين أيقونات أزرار التحكم (الهوم، الضبط، الحفظ، البحث، + و -)
+        // تلوين أيقونات أزرار التحكم (الهوم، الضبط، الصوتيات، الحفظ، البحث، + و -)
         btnExitApp.setColorFilter(iconLightColor)
         btnTopSettings.setColorFilter(iconLightColor)
+        btnTopAudioLibrary?.setColorFilter(iconLightColor)
         btnTopReviewMode?.setColorFilter(iconLightColor)
         btnMainSearch.setColorFilter(iconLightColor)
+        applyMiniPlayerTheme(theme)
 
         val btnSpeedDown = findViewById<ImageView>(R.id.btnSpeedDown)
         val btnSpeedUp = findViewById<ImageView>(R.id.btnSpeedUp)
@@ -689,34 +863,69 @@ class MainActivity : AppCompatActivity() {
         autoScrollRunnable = null
     }
 
+    private fun applyMiniPlayerTheme(theme: ThemeColors) {
+        val accent = if (theme.isDark && androidx.core.graphics.ColorUtils.calculateLuminance(theme.stroke) < 0.22) {
+            Color.parseColor("#E6D5A7")
+        } else {
+            theme.stroke
+        }
+        val iconColor = if (theme.isDark) Color.parseColor("#FEF3C7") else theme.txt
+        val onAccent = if (androidx.core.graphics.ColorUtils.calculateLuminance(accent) > 0.45) {
+            Color.parseColor("#1A1A1A")
+        } else {
+            Color.WHITE
+        }
+        findViewById<MaterialCardView>(R.id.mini_player)?.apply {
+            setCardBackgroundColor(theme.cardBg)
+            strokeColor = accent
+        }
+        findViewById<TextView>(R.id.tvMiniPlayerTitle)?.setTextColor(theme.txt)
+        findViewById<TextView>(R.id.tvMiniReciterStatus)?.setTextColor(
+            if (currentAudioIsOffline) {
+                if (theme.isDark) Color.parseColor("#4ADE80") else Color.parseColor("#15803D")
+            } else {
+                androidx.core.graphics.ColorUtils.setAlphaComponent(theme.txt, 185)
+            }
+        )
+        findViewById<ImageView>(R.id.btnMiniAudioLibrary)?.setColorFilter(accent)
+        findViewById<ImageView>(R.id.btnMiniRewind)?.setColorFilter(iconColor)
+        findViewById<ImageView>(R.id.btnMiniForward)?.setColorFilter(iconColor)
+        findViewById<MaterialCardView>(R.id.cardMiniPlayPause)?.setCardBackgroundColor(accent)
+        findViewById<ImageView>(R.id.btnMiniPlayPause)?.setColorFilter(onAccent)
+    }
+
     // Audio Playback Helpers
     private fun playAyahAudio(sura: Int, aya: Int) {
-        currentAudioSura = sura
-        currentAudioAya = aya
-        val audioDir = getAudioDir(currentReciterId, sura)
-        val file = File(audioDir, String.format(Locale.US, "%03d%03d.mp3", sura, aya))
-
-        val block = viewModel.uiState.value.blocks.find { b -> b.verses.any { it.sura == sura && it.aya == aya } }
-        val verse = block?.verses?.find { it.sura == sura && it.aya == aya }
-
-        val dataSource = if (file.exists() && file.length() > 0) {
-            file.absolutePath
-        } else if (currentReciterId == "EveryAyah_DB" && verse != null && verse.audioUrl.isNotEmpty()) {
-            verse.audioUrl
-        } else {
-            try {
-                String.format(Locale.ENGLISH, currentReciterUrlTemplate, sura, aya)
-            } catch (_: Exception) {
-                currentReciterUrlTemplate
+        val selectedReciter = QuranAudioManager.getSelectedReciter(this)
+        if (selectedReciter == null) {
+            // لا يُفرض أي قارئ افتراضي — يُفتح منتقي القراء للمستخدم لاختيار صوته المفضل بحرية
+            openAudioLibrarySheet(
+                targetSura = sura,
+                promptChooseToPlay = true
+            ) {
+                playAyahAudio(sura, aya)
             }
+            return
         }
 
-        audioPlayer?.play(sura, aya, dataSource)
+        currentAudioSura = sura
+        currentAudioAya = aya
+
+        val resolved = QuranAudioManager.resolveAudioSource(this, selectedReciter.id, sura, aya)
+        if (resolved == null) {
+            openAudioLibrarySheet(targetSura = sura, promptChooseToPlay = true) {
+                playAyahAudio(sura, aya)
+            }
+            return
+        }
+
+        currentAudioIsOffline = resolved.second
+        audioPlayer?.play(sura, aya, resolved.first)
     }
 
     private fun playNextVerse() {
         if (currentAudioSura == -1 || currentAudioAya == -1) return
-        val suraCount = getSuraAyahCount(currentAudioSura)
+        val suraCount = QuranAudioManager.getAyahCount(currentAudioSura)
         if (currentAudioAya <= suraCount) {
             playAyahAudio(currentAudioSura, currentAudioAya)
         } else if (currentAudioSura < 114) {
@@ -732,13 +941,14 @@ class MainActivity : AppCompatActivity() {
         audioPlayer?.stop()
         findViewById<View>(R.id.mini_player)?.visibility = View.GONE
         if (::quranAdapter.isInitialized) {
-            quranAdapter.highlightedSura = -1
-            quranAdapter.highlightedAya = -1
-            quranAdapter.notifyDataSetChanged()
+            quranAdapter.updateAudioHighlight(-1, -1)
         }
     }
 
     private fun setupMiniPlayerControls() {
+        findViewById<ImageView>(R.id.btnMiniAudioLibrary)?.setOnClickListener {
+            openAudioLibrarySheet(targetSura = currentAudioSura.takeIf { it in 1..114 })
+        }
         findViewById<ImageView>(R.id.btnMiniPlayPause)?.setOnClickListener {
             if (audioPlayer?.isPlaying == true) {
                 audioPlayer?.pause()
@@ -759,17 +969,6 @@ class MainActivity : AppCompatActivity() {
             currentAudioAya++
             playNextVerse()
         }
-    }
-
-    private fun getAudioDir(reciterId: String, sura: Int): File {
-        val dir = File(filesDir, "audio/$reciterId/$sura")
-        if (!dir.exists()) dir.mkdirs()
-        return dir
-    }
-
-    private fun getSuraAyahCount(sura: Int): Int {
-        val ayahs = intArrayOf(7, 286, 200, 176, 120, 165, 206, 75, 129, 109, 123, 111, 43, 52, 99, 128, 111, 110, 98, 135, 112, 78, 118, 64, 77, 227, 93, 88, 69, 60, 34, 30, 73, 54, 45, 83, 182, 88, 75, 85, 54, 53, 89, 59, 37, 35, 38, 29, 18, 45, 60, 49, 62, 55, 78, 96, 29, 22, 24, 13, 14, 11, 11, 18, 12, 12, 30, 52, 52, 44, 28, 28, 20, 56, 40, 31, 50, 40, 46, 42, 29, 19, 36, 25, 22, 17, 19, 26, 30, 20, 15, 21, 11, 8, 8, 19, 5, 8, 8, 11, 11, 8, 3, 9, 5, 4, 7, 3, 6, 3, 5, 4, 5, 6)
-        return if (sura in 1..114) ayahs[sura - 1] else 7
     }
 
     private fun showVerseOptions(verse: VerseModel) {
@@ -797,6 +996,11 @@ class MainActivity : AppCompatActivity() {
         view.findViewById<View>(R.id.btnOptionAudioSurah)?.setOnClickListener {
             playAyahAudio(verse.sura, 1)
             dialog.dismiss()
+        }
+
+        view.findViewById<View>(R.id.btnOptionOfflineAudio)?.setOnClickListener {
+            dialog.dismiss()
+            openAudioLibrarySheet(targetSura = verse.sura)
         }
 
         view.findViewById<View>(R.id.btnOptionAssistant)?.setOnClickListener {
@@ -1371,6 +1575,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         applyKeepScreenOnPreference()
+        lastAppliedThemeKey = ""
         val theme = ThemeHelper.getThemeColors(this)
         applyThemeColors(theme)
         viewModel.refreshSettings()
@@ -1384,11 +1589,14 @@ class MainActivity : AppCompatActivity() {
 
     override fun onPause() {
         super.onPause()
+        viewModel.saveCurrentPositionNow()
         mainHandler.removeCallbacksAndMessages("HIDE_BARS_TAG")
     }
 
     override fun onDestroy() {
         super.onDestroy()
+        bgDownloadListener?.let { QuranAudioManager.removeProgressListener(it) }
+        bgDownloadListener = null
         mainHandler.removeCallbacksAndMessages("HIDE_BARS_TAG")
         stopAutoScrollLoop()
         speechEngine?.destroy()

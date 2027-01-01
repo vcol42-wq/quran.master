@@ -127,6 +127,19 @@
             android:fontFamily="@font/uthman_taha_naskh_bold"
             android:gravity="end|center_vertical" />
 
+        <!-- زر مكتبة القرآن الصوتي أوفلاين واختيار القراء -->
+        <ImageView
+            android:id="@+id/btnTopAudioLibrary"
+            android:layout_width="30dp"
+            android:layout_height="30dp"
+            android:padding="5dp"
+            android:src="@drawable/ic_quran_audio"
+            app:tint="#3D2B1F"
+            android:layout_marginStart="6dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="القرآن الصوتي أوفلاين واختيار القارئ"
+            android:tooltipText="القرآن الصوتي أوفلاين" />
+
         <!-- زر وضع الحفظ والمراجعة في الشريط العلوي -->
         <ImageView
             android:id="@+id/btnTopReviewMode"

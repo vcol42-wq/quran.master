@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.sabah.bikhushue.data.repository.PrayerTimesRepository
 import com.sabah.bikhushue.data.repository.SettingsRepository
+import com.sabah.bikhushue.utils.AthanCloudManager
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,6 +22,7 @@ data class AthanUiState(
     val latitude: Double = 24.7136,
     val longitude: Double = 46.6753,
     val selectedCalcMethodIndex: Int = 0,
+    val jafariShowAsrIsha: Boolean = false,
     val isGlobalSoundEnabled: Boolean = true,
     val selectedRingtoneUri: String = "default",
     val selectedRingtoneTitle: String = "صوت الأذان الافتراضي (المدمج)",
@@ -51,10 +53,14 @@ class AthanViewModel(application: Application) : AndroidViewModel(application) {
             val schedule = prayerRepo.getTodayPrayersSchedule()
             val qibla = prayerRepo.getQiblaDirection(settings.latitude, settings.longitude)
 
-            val ringtoneTitle = if (settings.soundUri == "default") {
-                "صوت الأذان الافتراضي (المدمج)"
-            } else {
-                settings.soundTitle.ifBlank { "نغمة مخصصة 🎵" }
+            val isJafari = PrayerTimesRepository.isJafariMethod(settings.calcMethodIndex)
+            val ringtoneTitle = when {
+                isJafari && (settings.soundUri == AthanCloudManager.JAFARI_DEFAULT_URI || settings.soundUri == "default") ->
+                    "أذان أباذر الحلواجي (الجعفري الافتراضي)"
+                settings.soundUri == "default" ->
+                    "صوت الأذان الافتراضي (المدمج)"
+                else ->
+                    settings.soundTitle.ifBlank { "نغمة مخصصة 🎵" }
             }
 
             _uiState.update { current ->
@@ -65,6 +71,7 @@ class AthanViewModel(application: Application) : AndroidViewModel(application) {
                     latitude = settings.latitude,
                     longitude = settings.longitude,
                     selectedCalcMethodIndex = settings.calcMethodIndex,
+                    jafariShowAsrIsha = settings.jafariShowAsrIsha,
                     isGlobalSoundEnabled = settings.isSoundEnabled,
                     selectedRingtoneUri = settings.soundUri,
                     selectedRingtoneTitle = ringtoneTitle,
@@ -107,6 +114,22 @@ class AthanViewModel(application: Application) : AndroidViewModel(application) {
     fun setCalculationMethod(index: Int) {
         viewModelScope.launch {
             settingsRepo.saveCalculationMethod(index)
+            if (PrayerTimesRepository.isJafariMethod(index)) {
+                val defaultJafari = AthanCloudManager.getDefaultJafariAthan()
+                val ctx = getApplication<Application>()
+                if (!AthanCloudManager.isDownloaded(ctx, defaultJafari)) {
+                    AthanCloudManager.downloadSound(ctx, defaultJafari, onProgress = {}, onComplete = { _, _ -> })
+                }
+            }
+            prayerRepo.rescheduleAlarms()
+            notifyWidgets()
+            loadData()
+        }
+    }
+
+    fun setJafariShowAsrIsha(show: Boolean) {
+        viewModelScope.launch {
+            settingsRepo.saveJafariShowAsrIsha(show)
             prayerRepo.rescheduleAlarms()
             notifyWidgets()
             loadData()

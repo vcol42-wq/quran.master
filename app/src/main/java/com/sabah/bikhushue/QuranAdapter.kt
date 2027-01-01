@@ -55,7 +55,49 @@ class QuranAdapter(
     var onSelectRecitationVerse: ((VerseModel) -> Unit)? = null
 
     private var cachedAyahDigitTypeface: Typeface? = null
+    private var cachedQuranTypeface: Typeface? = null
     private var cachedNeedsFallbackOrnament: Boolean? = null
+    private var cachedIsCarOrLowRam: Boolean? = null
+
+    private fun getQuranTypeface(context: Context): Typeface? {
+        if (cachedQuranTypeface == null) {
+            cachedQuranTypeface = try {
+                ResourcesCompat.getFont(context, R.font.amiri_quran)
+            } catch (_: Exception) {
+                null
+            }
+        }
+        return cachedQuranTypeface
+    }
+
+    private fun isCarOrLowRamDevice(context: Context): Boolean {
+        cachedIsCarOrLowRam?.let { return it }
+        val am = context.getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        val result = isCarHeadUnit(context) || (am?.isLowRamDevice == true)
+        cachedIsCarOrLowRam = result
+        return result
+    }
+
+    /**
+     * تحديث تظليل الآية المستهدفة فقط بدون إعادة رسم كامل صفحات المصحف (يمنع التقطيع وثقل اللمس)
+     */
+    fun updateAudioHighlight(newSura: Int, newAya: Int) {
+        val oldSura = highlightedSura
+        val oldAya = highlightedAya
+        if (oldSura == newSura && oldAya == newAya) return
+        highlightedSura = newSura
+        highlightedAya = newAya
+
+        val oldIdx = if (oldSura > 0 && oldAya > 0) {
+            blocks.indexOfFirst { b -> b.verses.any { it.sura == oldSura && it.aya == oldAya } }
+        } else -1
+        val newIdx = if (newSura > 0 && newAya > 0) {
+            blocks.indexOfFirst { b -> b.verses.any { it.sura == newSura && it.aya == newAya } }
+        } else -1
+
+        if (oldIdx != -1) notifyItemChanged(oldIdx)
+        if (newIdx != -1 && newIdx != oldIdx) notifyItemChanged(newIdx)
+    }
 
     private fun getAyahDigitTypeface(context: Context): Typeface? {
         if (cachedAyahDigitTypeface == null) {
@@ -186,7 +228,6 @@ class QuranAdapter(
         } else holder.khatmQuranCard?.visibility = View.GONE
 
         val container = holder.versesContainer ?: return
-        container.removeAllViews()
 
         val firstVerse = block.verses.firstOrNull()
         if (firstVerse != null && isHizbActive && firstVerse.hizbQuarterDisplay.isNotBlank() && block.showHeader) {
@@ -195,6 +236,7 @@ class QuranAdapter(
         }
 
         if (reviewMode != ReviewMode.NONE) {
+            container.removeAllViews()
             for (v in block.verses) renderSingleVerseWithReview(v, container, isRukooActive, isKhatma30)
         } else {
             val ssb = SpannableStringBuilder()
@@ -216,32 +258,56 @@ class QuranAdapter(
                 }
                 verseRanges.add(Triple(start, ssb.length, v))
             }
-            val tv = createVerseTextView(context, textColorInt)
+            // إعادة استخدام TextView الموجود داخل الحاوية لتفادي الإنشاء المتكرر وتقليل ثقل التمرير واللمس على شاشات السيارة
+            val reusedTv = if (container.childCount == 1 && container.getChildAt(0) is TextView) {
+                container.getChildAt(0) as TextView
+            } else {
+                container.removeAllViews()
+                createVerseTextView(context, textColorInt).also { container.addView(it) }
+            }
+            if (reusedTv.textSize != quranFontSize * context.resources.displayMetrics.scaledDensity) {
+                reusedTv.textSize = quranFontSize
+            }
+            reusedTv.setTextColor(textColorInt)
             applyVerseHighlighting(ssb, verseRanges, getHighlightColor(), isDarkMode)
-            tv.text = ssb
-            tv.tag = verseRanges
+            reusedTv.text = ssb
+            reusedTv.tag = verseRanges
+
+            val directInstantTap = isDirectVerseClickContext(context, null)
             val gd = androidx.core.view.GestureDetectorCompat(context, object : android.view.GestureDetector.SimpleOnGestureListener() {
                 override fun onDown(e: MotionEvent): Boolean = true
+                override fun onSingleTapUp(e: MotionEvent): Boolean {
+                    // استجابة فورية بدون تأخير 300ms على شاشات السيارة والشاشات الأفقية والماوس
+                    if (directInstantTap || isDirectVerseClickContext(context, e)) {
+                        openVerseOptionsAt(e, reusedTv, verseRanges)
+                        return true
+                    }
+                    return false
+                }
                 override fun onSingleTapConfirmed(e: MotionEvent): Boolean {
-                    if (isDirectVerseClickContext(context, e)) {
-                        openVerseOptionsAt(e, tv, verseRanges)
-                    } else {
-                        tv.performClick()
+                    if (!directInstantTap && !isDirectVerseClickContext(context, e)) {
+                        reusedTv.performClick()
                         onBlockClickListener()
                     }
                     return true
                 }
                 override fun onDoubleTap(e: MotionEvent): Boolean {
-                    openVerseOptionsAt(e, tv, verseRanges)
+                    if (!directInstantTap) {
+                        openVerseOptionsAt(e, reusedTv, verseRanges)
+                    }
                     return true
                 }
                 override fun onLongPress(e: MotionEvent) {
-                    openVerseOptionsAt(e, tv, verseRanges)
+                    openVerseOptionsAt(e, reusedTv, verseRanges)
                 }
             })
-            tv.setOnTouchListener { _, ev ->
+            if (directInstantTap) {
+                // تعطيل انتظار النقر المزدوج يزيل تأخير 300ms بالكامل ويجعل اللمس لحظياً على شاشة السيارة
+                gd.setOnDoubleTapListener(null)
+            }
+            reusedTv.setOnTouchListener { _, ev ->
                 if (ev.actionMasked == MotionEvent.ACTION_DOWN && (ev.buttonState and MotionEvent.BUTTON_SECONDARY) != 0) {
-                    openVerseOptionsAt(ev, tv, verseRanges)
+                    openVerseOptionsAt(ev, reusedTv, verseRanges)
                     return@setOnTouchListener true
                 }
                 gd.onTouchEvent(ev)
@@ -250,9 +316,9 @@ class QuranAdapter(
 
             // دعم كامل لريموت Android TV (التنقل بالأسهم والضغط على زر OK/Enter لفتح خيارات الآية)
             if (isTelevisionDevice(context)) {
-                tv.isFocusable = true
-                tv.isFocusableInTouchMode = false
-                tv.setOnFocusChangeListener { v, hasFocus ->
+                reusedTv.isFocusable = true
+                reusedTv.isFocusableInTouchMode = false
+                reusedTv.setOnFocusChangeListener { v, hasFocus ->
                     if (hasFocus) {
                         v.background = GradientDrawable().apply {
                             cornerRadius = 12f * context.resources.displayMetrics.density
@@ -263,7 +329,7 @@ class QuranAdapter(
                         v.background = null
                     }
                 }
-                tv.setOnKeyListener { _, keyCode, event ->
+                reusedTv.setOnKeyListener { _, keyCode, event ->
                     if (event.action == KeyEvent.ACTION_UP &&
                         (keyCode == KeyEvent.KEYCODE_DPAD_CENTER || keyCode == KeyEvent.KEYCODE_ENTER || keyCode == KeyEvent.KEYCODE_NUMPAD_ENTER)
                     ) {
@@ -274,7 +340,6 @@ class QuranAdapter(
                     }
                 }
             }
-            container.addView(tv)
         }
     }
 
@@ -386,20 +451,22 @@ class QuranAdapter(
             includeFontPadding = false
             fontFeatureSettings = "'cv01' 1, 'calt' 1"
             setShadowLayer(0f, 0f, 0f, 0)
-            breakStrategy = android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY
+            breakStrategy = if (isCarOrLowRamDevice(context)) {
+                android.text.Layout.BREAK_STRATEGY_SIMPLE
+            } else {
+                android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY
+            }
             hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
             }
-            try { typeface = androidx.core.content.res.ResourcesCompat.getFont(context, R.font.amiri_quran) } catch (e: Exception) {}
+            getQuranTypeface(context)?.let { typeface = it }
         }
     }
 
     private fun openVerseOptionsAt(e: MotionEvent, tv: TextView, ranges: List<Triple<Int, Int, VerseModel>>) {
         val targetVerse = findVerseAtMotionEvent(e, tv, ranges) ?: return
-        highlightedSura = targetVerse.sura
-        highlightedAya = targetVerse.aya
-        notifyDataSetChanged()
+        updateAudioHighlight(targetVerse.sura, targetVerse.aya)
         onVerseClickListener(targetVerse)
     }
 
@@ -782,8 +849,16 @@ class QuranAdapter(
             return isTvUiMode || hasLeanback || noTouchscreen
         }
 
+        fun isCarHeadUnit(context: Context): Boolean {
+            val uiModeManager = context.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
+            val isCarUiMode = uiModeManager?.currentModeType == Configuration.UI_MODE_TYPE_CAR
+            val pm = context.packageManager
+            val isAutomotive = pm.hasSystemFeature(PackageManager.FEATURE_AUTOMOTIVE)
+            return isCarUiMode || isAutomotive
+        }
+
         fun isDirectVerseClickContext(context: Context, ev: MotionEvent?): Boolean {
-            if (isTelevisionDevice(context)) return true
+            if (isTelevisionDevice(context) || isCarHeadUnit(context)) return true
             if (ev != null) {
                 val toolType = try { ev.getToolType(0) } catch (_: Exception) { MotionEvent.TOOL_TYPE_UNKNOWN }
                 if (toolType == MotionEvent.TOOL_TYPE_MOUSE ||
@@ -795,7 +870,8 @@ class QuranAdapter(
                 }
             }
             val cfg = context.resources.configuration
-            val isWideLandscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE && cfg.screenWidthDp >= 800
+            // شاشات السيارات اللمسية (مثل 1024x600 و 1280x720) تكون أفقية بعرض 600dp فأكثر
+            val isWideLandscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE && cfg.screenWidthDp >= 600
             return isWideLandscape
         }
 

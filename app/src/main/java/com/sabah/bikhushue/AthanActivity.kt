@@ -48,6 +48,7 @@ class AthanActivity : AppCompatActivity() {
     private var isBottomBarVisible = true
     private var isUpdatingSuhoorSwitch = false
     private var isUpdatingSuhoorSlider = false
+    private var isUpdatingJafariAsrIshaSwitch = false
 
     private val PERMISSION_REQUEST_LOCATION = 100
     private val REQUEST_CODE_RINGTONE = 999
@@ -179,6 +180,11 @@ class AthanActivity : AppCompatActivity() {
                     PermissionHelper.requestFullScreenAndOverlayPermissions(this)
                 })
             }
+        }
+
+        findViewById<SwitchMaterial>(R.id.switchJafariShowAsrIsha)?.setOnCheckedChangeListener { _, isChecked ->
+            if (isUpdatingJafariAsrIshaSwitch) return@setOnCheckedChangeListener
+            viewModel.setJafariShowAsrIsha(isChecked)
         }
 
         findViewById<MaterialButton>(R.id.btnChooseSound)?.setOnClickListener {
@@ -392,6 +398,19 @@ class AthanActivity : AppCompatActivity() {
             spinnerCalcMethod.setSelection(safeMethodIdx)
         }
 
+        // خيار القياس حسب المذهب الجعفري: إظهار مفتاح العصر والعشاء حصراً في المذهب الجعفري، وإخفاء صفي العصر والعشاء عند إيقافه
+        val isJafari = PrayerTimesRepository.isJafariMethod(state.selectedCalcMethodIndex)
+        findViewById<View>(R.id.cardJafariShowAsrIsha)?.visibility = if (isJafari) View.VISIBLE else View.GONE
+        val switchJafari = findViewById<SwitchMaterial>(R.id.switchJafariShowAsrIsha)
+        if (switchJafari != null && switchJafari.isChecked != state.jafariShowAsrIsha) {
+            isUpdatingJafariAsrIshaSwitch = true
+            switchJafari.isChecked = state.jafariShowAsrIsha
+            isUpdatingJafariAsrIshaSwitch = false
+        }
+        val hideAsrIsha = isJafari && !state.jafariShowAsrIsha
+        findViewById<View>(R.id.layoutAsr)?.visibility = if (hideAsrIsha) View.GONE else View.VISIBLE
+        findViewById<View>(R.id.layoutIsha)?.visibility = if (hideAsrIsha) View.GONE else View.VISIBLE
+
         // Render Prayer Table & Next Prayer
         val schedule = state.schedule ?: return
 
@@ -582,6 +601,10 @@ class AthanActivity : AppCompatActivity() {
             setCardBackgroundColor(panelTint)
             strokeColor = accentTint
         }
+        findViewById<MaterialCardView>(R.id.cardJafariShowAsrIsha)?.apply {
+            setCardBackgroundColor(panelTint)
+            strokeColor = accentTint
+        }
         findViewById<Spinner>(R.id.spinnerCalcMethod)?.apply {
             setPopupBackgroundDrawable(ColorDrawable(theme.dropdownBg))
             (selectedView as? TextView)?.let { tv ->
@@ -636,21 +659,42 @@ class AthanActivity : AppCompatActivity() {
     }
 
     private fun showChooseSoundDialog() {
-        val options = arrayOf(
-            "🕌 صوت الأذان الافتراضي (المدمج)",
-            "☁️ تنزيل أصوات الأذان من السحابة",
-            "📁 اختر نغمة أو ملفاً صوتياً من الهاتف 🎵"
-        )
+        val isJafariMode = PrayerTimesRepository.isJafariMethod(viewModel.uiState.value.selectedCalcMethodIndex)
+        val options = if (isJafariMode) {
+            arrayOf(
+                "🕌 الأذان الجعفري الافتراضي (أباذر الحلواجي)",
+                "☁️ أصوات الأذان الجعفري من السحابة",
+                "📁 اختر نغمة أو ملفاً صوتياً من الهاتف 🎵"
+            )
+        } else {
+            arrayOf(
+                "🕌 صوت الأذان الافتراضي (المدمج)",
+                "☁️ تنزيل أصوات الأذان من السحابة",
+                "📁 اختر نغمة أو ملفاً صوتياً من الهاتف 🎵"
+            )
+        }
         AlertDialog.Builder(this)
-            .setTitle("صوت الأذان")
+            .setTitle(if (isJafariMode) "صوت الأذان الجعفري" else "صوت الأذان")
             .setItems(options) { _, which ->
                 when (which) {
                     0 -> {
-                        viewModel.setRingtone("default", "صوت الأذان الافتراضي (المدمج)")
-                        Toast.makeText(this, "تم تعيين صوت الأذان الافتراضي المدمج", Toast.LENGTH_SHORT).show()
+                        if (isJafariMode) {
+                            val defaultJafari = com.sabah.bikhushue.utils.AthanCloudManager.getDefaultJafariAthan()
+                            viewModel.setRingtone(
+                                com.sabah.bikhushue.utils.AthanCloudManager.JAFARI_DEFAULT_URI,
+                                "أذان أباذر الحلواجي (الجعفري الافتراضي)"
+                            )
+                            if (!com.sabah.bikhushue.utils.AthanCloudManager.isDownloaded(this, defaultJafari)) {
+                                com.sabah.bikhushue.utils.AthanCloudManager.downloadSound(this, defaultJafari, {}, { _, _ -> })
+                            }
+                            Toast.makeText(this, "تم تعيين الأذان الجعفري الافتراضي (أباذر الحلواجي)", Toast.LENGTH_SHORT).show()
+                        } else {
+                            viewModel.setRingtone("default", "صوت الأذان الافتراضي (المدمج)")
+                            Toast.makeText(this, "تم تعيين صوت الأذان الافتراضي المدمج", Toast.LENGTH_SHORT).show()
+                        }
                     }
                     1 -> {
-                        showCloudAthanDialog()
+                        showCloudAthanDialog(isJafariMode = isJafariMode)
                     }
                     2 -> {
                         val pickerIntent = Intent(RingtoneManager.ACTION_RINGTONE_PICKER).apply {
@@ -659,7 +703,7 @@ class AthanActivity : AppCompatActivity() {
                             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_DEFAULT, true)
                             putExtra(RingtoneManager.EXTRA_RINGTONE_SHOW_SILENT, false)
                             val currentUri = viewModel.uiState.value.selectedRingtoneUri
-                            if (currentUri != "default") {
+                            if (currentUri != "default" && currentUri != com.sabah.bikhushue.utils.AthanCloudManager.JAFARI_DEFAULT_URI) {
                                 putExtra(RingtoneManager.EXTRA_RINGTONE_EXISTING_URI, Uri.parse(currentUri))
                             }
                         }
@@ -672,9 +716,10 @@ class AthanActivity : AppCompatActivity() {
             .show()
     }
 
-    private fun showCloudAthanDialog() {
-        val cloudAthans = com.sabah.bikhushue.utils.AthanCloudManager.getCloudAthans()
+    private fun showCloudAthanDialog(isJafariMode: Boolean = false) {
+        val cloudAthans = com.sabah.bikhushue.utils.AthanCloudManager.getCloudAthans(isJafariMode = isJafariMode)
         val currentUri = viewModel.uiState.value.selectedRingtoneUri
+        val defaultJafariId = com.sabah.bikhushue.utils.AthanCloudManager.getDefaultJafariAthan().id
         val density = resources.displayMetrics.density
 
         val scrollView = ScrollView(this).apply {
@@ -694,7 +739,11 @@ class AthanActivity : AppCompatActivity() {
             container.removeAllViews()
 
             val tvSub = TextView(this).apply {
-                text = "استمع وعاين أصوات الأذان المرفوعة على السحابة ثم نزّلها واعتمدها كصوت رسمي للأذان:"
+                text = if (isJafariMode) {
+                    "استمع وعاين أصوات الأذان الجعفري ثم نزّلها واعتمدها للعمل بدون إنترنت:"
+                } else {
+                    "استمع وعاين أصوات الأذان المرفوعة على السحابة ثم نزّلها واعتمدها كصوت رسمي للأذان:"
+                }
                 textSize = 13f
                 setTextColor(Color.parseColor("#8B7355"))
                 setPadding(0, 0, 0, (12 * density).toInt())
@@ -704,7 +753,11 @@ class AthanActivity : AppCompatActivity() {
             for (item in cloudAthans) {
                 val isDownloaded = com.sabah.bikhushue.utils.AthanCloudManager.isDownloaded(this, item)
                 val localFile = com.sabah.bikhushue.utils.AthanCloudManager.getLocalFile(this, item)
-                val isCurrentActive = (currentUri == localFile.toURI().toString() || currentUri == localFile.absolutePath)
+                val isCurrentActive = (
+                    currentUri == localFile.toURI().toString() ||
+                    currentUri == localFile.absolutePath ||
+                    (isJafariMode && currentUri == com.sabah.bikhushue.utils.AthanCloudManager.JAFARI_DEFAULT_URI && item.id == defaultJafariId)
+                )
                 val isPlaying = com.sabah.bikhushue.utils.AthanCloudManager.isPlaying(item)
 
                 val card = MaterialCardView(this).apply {
@@ -883,7 +936,7 @@ class AthanActivity : AppCompatActivity() {
         refreshItems()
 
         dialog = AlertDialog.Builder(this)
-            .setTitle("أصوات الأذان من السحابة ☁️")
+            .setTitle(if (isJafariMode) "أصوات الأذان الجعفري ☁️" else "أصوات الأذان من السحابة ☁️")
             .setView(scrollView)
             .setPositiveButton("إغلاق", null)
             .setOnDismissListener {

@@ -104,7 +104,8 @@ const state = {
     hifzRepeatCount: parseInt(localStorage.getItem('sb_hifz_repeat') || '1', 10),
     hifzCurrentIteration: 1,
     translationLang: localStorage.getItem('sb_quran_trans_lang') || 'none',
-    reciterId: localStorage.getItem('sb_quran_reciter_id') || 'Alafasy_128kbps',
+    reciterId: localStorage.getItem('sb_quran_reciter_id') || '',
+    currentAudioIsOffline: false,
     isRestoringProgress: false,
     wordHidingActive: false,
     speechTrackerActive: false,
@@ -3377,33 +3378,206 @@ function openVerseOptions(ayahData, pageNum, cleanText) {
 }
 
 // =========================================================================
-// Quran Reciters Library (مكتبة كبار القراء المجانية المعتمدة)
+// Quran Reciters Library & Offline Cache Engine (مكتبة القراء والتنزيل أوفلاين)
+// لا يفرض قارئاً افتراضياً؛ يتيح اختيار وتنزيل عدة قراء للعمل بدون إنترنت
 // =========================================================================
+const QURAN_AUDIO_CACHE_NAME = 'sabbeh-quran-audio-v1';
+const QURAN_OFFLINE_INDEX_KEY = 'sb_quran_offline_surahs_v1';
+
 const QURAN_RECITERS = [
-  { id: 'Alafasy_128kbps', name: 'مشاري راشد العفاسي', riwaya: 'حفص عن عاصم', bit: '128 kbps' },
-  { id: 'Abdul_Basit_Murattal_192kbps', name: 'عبد الباسط عبد الصمد (مرتل)', riwaya: 'حفص عن عاصم (مرتل)', bit: '192 kbps' },
-  { id: 'Abdul_Basit_Mujawwad_128kbps', name: 'عبد الباسط عبد الصمد (مجود)', riwaya: 'حفص عن عاصم (مجود)', bit: '128 kbps' },
-  { id: 'Minshawy_Murattal_128kbps', name: 'محمد صديق المنشاوي (مرتل)', riwaya: 'حفص عن عاصم (مرتل)', bit: '128 kbps' },
-  { id: 'Minshawy_Mujawwad_192kbps', name: 'محمد صديق المنشاوي (مجود)', riwaya: 'حفص عن عاصم (مجود)', bit: '192 kbps' },
-  { id: 'Husary_128kbps', name: 'محمود خليل الحصري (مرتل)', riwaya: 'حفص عن عاصم (مرتل)', bit: '128 kbps' },
-  { id: 'Husary_Muallim_128kbps', name: 'محمود خليل الحصري (المعلم)', riwaya: 'المصحف المعلم', bit: '128 kbps' },
-  { id: 'MaherAlMuaiqly128kbps', name: 'ماهر المعيقلي', riwaya: 'حفص عن عاصم', bit: '128 kbps' },
-  { id: 'Abdurrahmaan_As-Sudais_192kbps', name: 'عبد الرحمن السديس', riwaya: 'حفص عن عاصم', bit: '192 kbps' },
-  { id: 'Saood_ash-Shuraym_128kbps', name: 'سعود الشريم', riwaya: 'حفص عن عاصم', bit: '128 kbps' },
-  { id: 'Ghamadi_40kbps', name: 'سعد الغامدي', riwaya: 'حفص عن عاصم', bit: '40 kbps' },
-  { id: 'Yasser_Ad-Dussary_128kbps', name: 'ياسر الدوسري', riwaya: 'حفص عن عاصم', bit: '128 kbps' },
-  { id: 'Abu_Bakr_Ash-Shaatree_128kbps', name: 'أبو بكر الشاطري', riwaya: 'حفص عن عاصم', bit: '128 kbps' },
-  { id: 'Nasser_Alqatami_128kbps', name: 'ناصر القطامي', riwaya: 'حفص عن عاصم', bit: '128 kbps' },
-  { id: 'Ali_Jaber_64kbps', name: 'علي جابر', riwaya: 'حفص عن عاصم', bit: '64 kbps' }
+  { id: 'Ghamadi_40kbps', name: 'سعد الغامدي', riwaya: 'مرتل • حجم خفيف', bit: '40 kbps', sizeMb: 330 },
+  { id: 'Husary_64kbps', name: 'محمود خليل الحصري (مرتل)', riwaya: 'مرتل • تعليمي واضح', bit: '64 kbps', sizeMb: 560 },
+  { id: 'Abdul_Basit_Murattal_64kbps', name: 'عبد الباسط عبد الصمد (مرتل)', riwaya: 'حفص عن عاصم (مرتل)', bit: '64 kbps', sizeMb: 540 },
+  { id: 'Abdurrahmaan_As-Sudais_64kbps', name: 'عبد الرحمن السديس', riwaya: 'حفص عن عاصم', bit: '64 kbps', sizeMb: 520 },
+  { id: 'Fares_Abbad_64kbps', name: 'فارس عباد', riwaya: 'حفص عن عاصم', bit: '64 kbps', sizeMb: 550 },
+  { id: 'Alafasy_128kbps', name: 'مشاري راشد العفاسي', riwaya: 'مرتل • جودة عالية', bit: '128 kbps', sizeMb: 1100 },
+  { id: 'Minshawy_Murattal_128kbps', name: 'محمد صديق المنشاوي (مرتل)', riwaya: 'مرتل • جودة عالية', bit: '128 kbps', sizeMb: 1150 },
+  { id: 'MaherAlMuaiqly128kbps', name: 'ماهر المعيقلي', riwaya: 'مرتل • جودة عالية', bit: '128 kbps', sizeMb: 1050 },
+  { id: 'Saood_ash-Shuraym_128kbps', name: 'سعود الشريم', riwaya: 'مرتل • جودة عالية', bit: '128 kbps', sizeMb: 980 },
+  { id: 'Yasser_Ad-Dussary_128kbps', name: 'ياسر الدوسري', riwaya: 'مرتل • جودة عالية', bit: '128 kbps', sizeMb: 1080 },
+  { id: 'Nasser_Alqatami_128kbps', name: 'ناصر القطامي', riwaya: 'مرتل • جودة عالية', bit: '128 kbps', sizeMb: 1060 },
+  { id: 'Abdul_Basit_Mujawwad_128kbps', name: 'عبد الباسط عبد الصمد (مجود)', riwaya: 'مجود • جودة عالية', bit: '128 kbps', sizeMb: 1550 }
 ];
 
+let offlineDownloadController = null;
+let offlineDownloadState = null; // { reciterId, completed, total, currentSura, isFull, completedSurahs }
+let pendingPlayAfterReciterPick = null;
+let activeOfflineBlobUrl = null;
+
+function loadOfflineSurahsIndex() {
+  try {
+    return JSON.parse(localStorage.getItem(QURAN_OFFLINE_INDEX_KEY) || '{}') || {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function saveOfflineSurahsIndex(idx) {
+  try {
+    localStorage.setItem(QURAN_OFFLINE_INDEX_KEY, JSON.stringify(idx));
+  } catch (_) {}
+}
+
+function getOfflineSurahsForReciter(reciterId) {
+  const idx = loadOfflineSurahsIndex();
+  return Array.isArray(idx[reciterId]) ? idx[reciterId] : [];
+}
+
+function markSurahOffline(reciterId, suraId) {
+  const idx = loadOfflineSurahsIndex();
+  const list = Array.isArray(idx[reciterId]) ? idx[reciterId] : [];
+  if (!list.includes(suraId)) {
+    list.push(suraId);
+    list.sort((a, b) => a - b);
+    idx[reciterId] = list;
+    saveOfflineSurahsIndex(idx);
+  }
+}
+
+async function deleteReciterOfflineCache(reciterId) {
+  if (offlineDownloadState && offlineDownloadState.reciterId === reciterId) {
+    cancelOfflineQuranDownload();
+  }
+  const idx = loadOfflineSurahsIndex();
+  delete idx[reciterId];
+  saveOfflineSurahsIndex(idx);
+
+  try {
+    if ('caches' in window) {
+      const cache = await caches.open(QURAN_AUDIO_CACHE_NAME);
+      const keys = await cache.keys();
+      const needle = `/data/${reciterId}/`;
+      await Promise.all(keys.filter(req => req.url.includes(needle)).map(req => cache.delete(req)));
+    }
+  } catch (e) {
+    console.warn('Cache delete error:', e);
+  }
+}
+
+function cancelOfflineQuranDownload() {
+  if (offlineDownloadController) {
+    offlineDownloadController.cancelled = true;
+    offlineDownloadController = null;
+  }
+  offlineDownloadState = null;
+  updateOfflineDownloadProgressUI();
+}
+
+function updateOfflineDownloadProgressUI() {
+  const box = document.getElementById('offlineDownloadProgressBox');
+  const titleEl = document.getElementById('offlineDownloadTitle');
+  const fillEl = document.getElementById('offlineDownloadBarFill');
+  const metaEl = document.getElementById('offlineDownloadMeta');
+  if (!box) return;
+
+  if (!offlineDownloadState) {
+    box.style.display = 'none';
+    return;
+  }
+  box.style.display = 'block';
+  const r = getReciterObject(offlineDownloadState.reciterId);
+  const pct = offlineDownloadState.total > 0
+    ? Math.min(100, Math.round((offlineDownloadState.completed * 100) / offlineDownloadState.total))
+    : 0;
+  const sMeta = (window.QURAN_SURAHS || []).find(s => s.id === offlineDownloadState.currentSura);
+  const sLabel = sMeta ? `سورة ${sMeta.name}` : `سورة ${offlineDownloadState.currentSura}`;
+  if (titleEl) titleEl.textContent = `جاري التنزيل أوفلاين: ${r ? r.name : ''} (${pct}%)`;
+  if (fillEl) fillEl.style.width = `${pct}%`;
+  if (metaEl) {
+    metaEl.textContent = offlineDownloadState.isFull
+      ? `${sLabel} • السور المكتملة: ${offlineDownloadState.completedSurahs}/114 • الآيات: ${offlineDownloadState.completed}/${offlineDownloadState.total}`
+      : `${sLabel} • الآيات: ${offlineDownloadState.completed}/${offlineDownloadState.total}`;
+  }
+}
+
+async function downloadSurahsOffline(reciterId, surahIds, isFull = false, onRefreshUI = null) {
+  if (!('caches' in window)) {
+    alert('المتصفح الحالي لا يدعم التخزين المؤقت أوفلاين.');
+    return;
+  }
+  cancelOfflineQuranDownload();
+  const controller = { cancelled: false };
+  offlineDownloadController = controller;
+
+  const validSurahs = surahIds.filter(s => s >= 1 && s <= 114);
+  const getCount = (sId) => (window.QURAN_SURAHS || []).find(s => s.id === sId)?.ayah_count || 7;
+  const totalAyahs = validSurahs.reduce((sum, s) => sum + getCount(s), 0);
+
+  offlineDownloadState = {
+    reciterId,
+    completed: 0,
+    total: totalAyahs,
+    currentSura: validSurahs[0] || 1,
+    isFull,
+    completedSurahs: getOfflineSurahsForReciter(reciterId).length
+  };
+  updateOfflineDownloadProgressUI();
+
+  try {
+    const cache = await caches.open(QURAN_AUDIO_CACHE_NAME);
+    const CONCURRENCY = 4;
+
+    for (const suraId of validSurahs) {
+      if (controller.cancelled) break;
+      offlineDownloadState.currentSura = suraId;
+      const ayahCount = getCount(suraId);
+      const queue = [];
+      for (let aya = 1; aya <= ayahCount; aya++) queue.push(aya);
+      let suraFailed = 0;
+
+      const workers = Array.from({ length: Math.min(CONCURRENCY, queue.length) }, async () => {
+        while (queue.length > 0 && !controller.cancelled) {
+          const aya = queue.shift();
+          const url = getAyahAudioUrl(suraId, aya, reciterId);
+          try {
+            const existing = await cache.match(url);
+            if (existing) {
+              offlineDownloadState.completed++;
+              continue;
+            }
+            const resp = await fetch(url);
+            if (resp && resp.ok) {
+              await cache.put(url, resp.clone());
+              offlineDownloadState.completed++;
+            } else {
+              suraFailed++;
+            }
+          } catch (_) {
+            suraFailed++;
+          }
+          updateOfflineDownloadProgressUI();
+        }
+      });
+
+      await Promise.all(workers);
+      if (!controller.cancelled && suraFailed === 0) {
+        markSurahOffline(reciterId, suraId);
+        offlineDownloadState.completedSurahs = getOfflineSurahsForReciter(reciterId).length;
+      }
+      updateOfflineDownloadProgressUI();
+      if (typeof onRefreshUI === 'function') onRefreshUI();
+    }
+  } catch (e) {
+    console.warn('Offline download error:', e);
+  } finally {
+    if (offlineDownloadController === controller) {
+      offlineDownloadController = null;
+      offlineDownloadState = null;
+      updateOfflineDownloadProgressUI();
+      if (typeof onRefreshUI === 'function') onRefreshUI();
+    }
+  }
+}
+
 function getReciterObject(reciterId) {
-  const id = reciterId || state.quran.reciterId || 'Alafasy_128kbps';
-  return QURAN_RECITERS.find(r => r.id === id) || QURAN_RECITERS[0];
+  const id = (reciterId !== undefined && reciterId !== null) ? reciterId : state.quran.reciterId;
+  if (!id) return null;
+  return QURAN_RECITERS.find(r => r.id === id) || null;
 }
 
 function getAyahAudioUrl(suraId, ayaNum, reciterId = null) {
   const r = getReciterObject(reciterId);
+  if (!r) return '';
   const padSurah = String(suraId).padStart(3, '0');
   const padAyah = String(ayaNum).padStart(3, '0');
   return `https://everyayah.com/data/${r.id}/${padSurah}${padAyah}.mp3`;
@@ -3413,22 +3587,42 @@ function updateReciterLabels() {
   const r = getReciterObject(state.quran.reciterId);
   const audioBarReciter = document.getElementById('audioBarReciterText');
   if (audioBarReciter) {
-    audioBarReciter.textContent = `القارئ: ${r.name} ▾`;
+    if (r) {
+      const modeBadge = state.quran.currentAudioIsOffline ? ' • أوفلاين ✓' : ' • بث مباشر ☁️';
+      audioBarReciter.textContent = `القارئ: ${r.name}${modeBadge} ▾`;
+    } else {
+      audioBarReciter.textContent = 'اختر القارئ الصوتي ▾';
+    }
   }
   const settingsName = document.getElementById('settingsCurrentReciterName');
   const settingsSub = document.getElementById('settingsCurrentReciterSub');
-  if (settingsName) settingsName.textContent = r.name;
-  if (settingsSub) settingsSub.textContent = `${r.riwaya} (${r.bit})`;
+  if (r) {
+    const offCount = getOfflineSurahsForReciter(r.id).length;
+    if (settingsName) settingsName.textContent = r.name;
+    if (settingsSub) {
+      settingsSub.textContent = offCount > 0
+        ? `${r.riwaya} (${r.bit}) • مُنزّل أوفلاين: ${offCount}/114 سورة`
+        : `${r.riwaya} (${r.bit})`;
+    }
+  } else {
+    if (settingsName) settingsName.textContent = 'لم يتم اختيار قارئ بعد';
+    if (settingsSub) settingsSub.textContent = 'لا يوجد قارئ افتراضي — اختر بحرية من مكتبة القراء 🎧';
+  }
 
   const verseReciterInfo = document.getElementById('verseModalReciterInfo');
-  if (verseReciterInfo) verseReciterInfo.textContent = `القارئ: ${r.name}`;
+  if (verseReciterInfo) {
+    verseReciterInfo.textContent = r ? `القارئ: ${r.name}` : 'لم يتم اختيار قارئ بعد (اضغط للاختيار)';
+  }
 
   const labelPlay = document.getElementById('labelOptPlayAudio');
-  if (labelPlay) labelPlay.textContent = `الاستماع لتلاوة الآية (بصوت ${r.name})`;
+  if (labelPlay) {
+    labelPlay.textContent = r ? `الاستماع لتلاوة الآية (بصوت ${r.name})` : 'الاستماع لتلاوة الآية (اختر القارئ أولاً 🎧)';
+  }
 }
 
-function setQuranReciter(reciterId) {
+function setQuranReciter(reciterId, skipAutoReplay = false) {
   const r = getReciterObject(reciterId);
+  if (!r) return;
   state.quran.reciterId = r.id;
   try {
     localStorage.setItem('sb_quran_reciter_id', r.id);
@@ -3436,8 +3630,7 @@ function setQuranReciter(reciterId) {
 
   updateReciterLabels();
 
-  // If currently playing, seamlessly continue with new reciter
-  if (state.quran.playingAudio && state.quran.currentPlaying) {
+  if (!skipAutoReplay && state.quran.playingAudio && state.quran.currentPlaying) {
     const { sura, aya } = state.quran.currentPlaying;
     playAyahRecitation(sura, aya);
   }
@@ -3450,6 +3643,10 @@ function setupReciterSelectionDialog() {
   const closeBtn = document.getElementById('btnCloseReciterModal');
   const searchInput = document.getElementById('inputSearchReciter');
   const listContainer = document.getElementById('recitersListGrid');
+  const btnFilterAll = document.getElementById('btnReciterFilterAll');
+  const btnFilterOffline = document.getElementById('btnReciterFilterOffline');
+  const btnCancelDownload = document.getElementById('btnCancelOfflineDownload');
+  const titleEl = document.getElementById('tvReciterModalTitle');
 
   const btnOpenTop = document.getElementById('btn-open-reciters');
   const btnOpenAudioBar = document.getElementById('audioBarReciterText');
@@ -3459,15 +3656,25 @@ function setupReciterSelectionDialog() {
 
   if (!modal || !listContainer) return;
 
+  let filterOfflineOnly = false;
+
   function closeModal() {
     modal.classList.remove('open');
+    pendingPlayAfterReciterPick = null;
     if (previewAudioReciter) {
       try { previewAudioReciter.pause(); } catch (_) {}
       previewAudioReciter = null;
     }
   }
 
-  function openModal() {
+  function openModal(opts = {}) {
+    pendingPlayAfterReciterPick = opts.pendingPlay || null;
+    if (titleEl) {
+      titleEl.textContent = pendingPlayAfterReciterPick
+        ? 'اختر القارئ لبدء التلاوة'
+        : 'مكتبة القرآن الصوتي (أوفلاين) واختيار القارئ';
+    }
+    updateOfflineDownloadProgressUI();
     renderRecitersList(searchInput ? searchInput.value : '');
     modal.classList.add('open');
     if (searchInput) {
@@ -3482,10 +3689,35 @@ function setupReciterSelectionDialog() {
     if (e.target === modal) closeModal();
   });
 
-  if (btnOpenTop) btnOpenTop.addEventListener('click', openModal);
-  if (btnOpenAudioBar) btnOpenAudioBar.addEventListener('click', openModal);
-  if (btnChangeAudioBar) btnChangeAudioBar.addEventListener('click', openModal);
-  if (btnOpenSettings) btnOpenSettings.addEventListener('click', openModal);
+  if (btnCancelDownload) {
+    btnCancelDownload.addEventListener('click', () => {
+      cancelOfflineQuranDownload();
+      renderRecitersList(searchInput ? searchInput.value : '');
+    });
+  }
+
+  if (btnFilterAll) {
+    btnFilterAll.addEventListener('click', () => {
+      filterOfflineOnly = false;
+      btnFilterAll.classList.add('active');
+      if (btnFilterOffline) btnFilterOffline.classList.remove('active');
+      renderRecitersList(searchInput ? searchInput.value : '');
+    });
+  }
+
+  if (btnFilterOffline) {
+    btnFilterOffline.addEventListener('click', () => {
+      filterOfflineOnly = true;
+      btnFilterOffline.classList.add('active');
+      if (btnFilterAll) btnFilterAll.classList.remove('active');
+      renderRecitersList(searchInput ? searchInput.value : '');
+    });
+  }
+
+  if (btnOpenTop) btnOpenTop.addEventListener('click', () => openModal());
+  if (btnOpenAudioBar) btnOpenAudioBar.addEventListener('click', () => openModal());
+  if (btnChangeAudioBar) btnChangeAudioBar.addEventListener('click', () => openModal());
+  if (btnOpenSettings) btnOpenSettings.addEventListener('click', () => openModal());
   if (btnOpenVerse) {
     btnOpenVerse.addEventListener('click', () => {
       const vModal = document.getElementById('modalVerseOptions');
@@ -3503,37 +3735,104 @@ function setupReciterSelectionDialog() {
   function renderRecitersList(filterQuery = '') {
     listContainer.innerHTML = '';
     const q = (filterQuery || '').trim().toLowerCase();
+    const curSuraId = state.quran.currentSurahId || 1;
+    const curSuraMeta = (window.QURAN_SURAHS || []).find(s => s.id === curSuraId);
+    const curSuraLabel = curSuraMeta ? `سورة ${curSuraMeta.name}` : `سورة ${curSuraId}`;
+
+    // باقات التنزيل السريع بضغطة واحدة للقارئ المختار
+    const quickBox = document.getElementById('offlineQuickPacksBox');
+    const quickTitle = document.getElementById('offlineQuickPacksTitle');
+    const activeReciter = getReciterObject(state.quran.reciterId);
+    if (quickBox) {
+      if (activeReciter) {
+        quickBox.style.display = 'block';
+        if (quickTitle) quickTitle.textContent = `🚗 تنزيل سريع أوفلاين بضغطة واحدة (${activeReciter.name}):`;
+        const btnCur = document.getElementById('btnQuickPackCurrentSura');
+        const btnCar = document.getElementById('btnQuickPackCarDaily');
+        const btnJuz = document.getElementById('btnQuickPackJuzAmma');
+        const btnFull = document.getElementById('btnQuickPackFullMushaf');
+        const refreshCb = () => { renderRecitersList(searchInput ? searchInput.value : ''); updateReciterLabels(); };
+        if (btnCur) {
+          btnCur.textContent = `⬇️ ${curSuraLabel}`;
+          btnCur.onclick = () => downloadSurahsOffline(activeReciter.id, [curSuraId], false, refreshCb);
+        }
+        if (btnCar) {
+          btnCar.onclick = () => downloadSurahsOffline(activeReciter.id, [18, 32, 36, 55, 56, 67], false, refreshCb);
+        }
+        if (btnJuz) {
+          const juzAmma = Array.from({ length: 37 }, (_, i) => 78 + i);
+          btnJuz.onclick = () => downloadSurahsOffline(activeReciter.id, juzAmma, false, refreshCb);
+        }
+        if (btnFull) {
+          btnFull.onclick = () => {
+            if (!confirm(`تنزيل المصحف كاملاً (114 سورة) بصوت ${activeReciter.name} (≈ ${activeReciter.sizeMb} MB) أوفلاين؟`)) return;
+            const all114 = Array.from({ length: 114 }, (_, i) => i + 1);
+            downloadSurahsOffline(activeReciter.id, all114, true, refreshCb);
+          };
+        }
+      } else {
+        quickBox.style.display = 'none';
+      }
+    }
+
+    const offlineReciterCount = QURAN_RECITERS.filter(r => getOfflineSurahsForReciter(r.id).length > 0).length;
+    if (btnFilterAll) btnFilterAll.textContent = `جميع القراء (${QURAN_RECITERS.length})`;
+    if (btnFilterOffline) btnFilterOffline.textContent = `المنزّلة أوفلاين (${offlineReciterCount})`;
 
     const filtered = QURAN_RECITERS.filter(r => {
+      const offCount = getOfflineSurahsForReciter(r.id).length;
+      if (filterOfflineOnly && offCount === 0) return false;
       if (!q) return true;
       return r.name.toLowerCase().includes(q) || r.riwaya.toLowerCase().includes(q);
+    }).sort((a, b) => {
+      if (a.id === state.quran.reciterId) return -1;
+      if (b.id === state.quran.reciterId) return 1;
+      return getOfflineSurahsForReciter(b.id).length - getOfflineSurahsForReciter(a.id).length;
     });
 
     if (filtered.length === 0) {
-      listContainer.innerHTML = '<div style="text-align: center; color: #64748B; padding: 24px;">لا يوجد قارئ مطابق للبحث</div>';
+      listContainer.innerHTML = filterOfflineOnly
+        ? '<div style="text-align: center; color: #64748B; padding: 28px;">لا توجد تلاوات منزّلة أوفلاين بعد.<br>اختر «جميع القراء» لتنزيل سورة أو المصحف كاملاً للعمل بدون إنترنت.</div>'
+        : '<div style="text-align: center; color: #64748B; padding: 24px;">لا يوجد قارئ مطابق للبحث</div>';
       return;
     }
 
     filtered.forEach(r => {
       const isSelected = r.id === state.quran.reciterId;
+      const offSurahs = getOfflineSurahsForReciter(r.id);
+      const offCount = offSurahs.length;
+      const isFullOffline = offCount >= 114;
+      const isCurSuraOffline = offSurahs.includes(curSuraId);
+
+      const statusText = isFullOffline
+        ? 'المصحف كاملاً أوفلاين ✓'
+        : (offCount > 0 ? `مُنزّل أوفلاين: ${offCount} / 114 سورة` : `${r.riwaya} • ${r.bit} • الكامل ≈ ${r.sizeMb} MB`);
+
       const item = document.createElement('div');
-      item.className = `reciter-card-item ${isSelected ? 'active' : ''}`;
+      item.className = `reciter-card-item reciter-card-offline ${isSelected ? 'active' : ''}`;
       item.innerHTML = `
-        <div class="reciter-card-info">
-          <div class="reciter-name-row">
-            <span class="reciter-name">${r.name}</span>
-            <span class="reciter-badge-active">المحدد حالياً</span>
+        <div class="reciter-card-top-row">
+          <div class="reciter-card-info">
+            <div class="reciter-name-row">
+              <span class="reciter-name">${r.name}</span>
+              ${isSelected ? '<span class="reciter-badge-active" style="display:inline-flex;">المحدد حالياً</span>' : ''}
+              ${offCount > 0 ? `<span class="reciter-offline-pill">${isFullOffline ? 'أوفلاين 100%' : `${offCount} سورة أوفلاين`}</span>` : ''}
+            </div>
+            <span class="reciter-sub">${statusText}</span>
           </div>
-          <span class="reciter-sub">${r.riwaya} • ${r.bit}</span>
+          <div class="reciter-actions">
+            <button type="button" class="btn-reciter-preview" title="استماع تجريبي">▶ استماع</button>
+            <button type="button" class="btn-reciter-select">${pendingPlayAfterReciterPick ? 'اختيار وتشغيل' : (isSelected ? 'محدد ✓' : 'اختيار')}</button>
+          </div>
         </div>
-        <div class="reciter-actions">
-          <button class="btn-reciter-preview" title="استماع تجريبي للبسملة">
-            <span>▶</span>
-            <span>استماع</span>
+        <div class="reciter-offline-actions-row">
+          <button type="button" class="btn-reciter-dl-sura ${isCurSuraOffline ? 'done' : ''}">
+            ${isCurSuraOffline ? `✓ ${curSuraLabel} أوفلاين` : `⬇️ تنزيل ${curSuraLabel}`}
           </button>
-          <button class="btn-reciter-select">
-            ${isSelected ? 'محدد ✓' : 'اختيار'}
+          <button type="button" class="btn-reciter-dl-full ${isFullOffline ? 'done' : ''}">
+            ${isFullOffline ? '✓ المصحف كاملاً أوفلاين' : (offCount > 0 ? '⬇️ استكمال المصحف (114)' : '⬇️ المصحف كاملاً (114)')}
           </button>
+          ${offCount > 0 ? '<button type="button" class="btn-reciter-del-cache" title="حذف التلاوات المنزّلة لهذا القارئ">🗑 حذف</button>' : ''}
         </div>
       `;
 
@@ -3548,19 +3847,73 @@ function setupReciterSelectionDialog() {
         const url = getAyahAudioUrl(1, 1, r.id);
         previewAudioReciter = new Audio(url);
         previewAudioReciter.play().catch(() => {
-          btnPreview.innerHTML = '<span>▶</span><span>استماع</span>';
+          btnPreview.textContent = '▶ استماع';
         });
         previewAudioReciter.onended = () => {
-          btnPreview.innerHTML = '<span>▶</span><span>استماع</span>';
+          btnPreview.textContent = '▶ استماع';
         };
       });
 
-      // Selection click
-      item.addEventListener('click', () => {
-        setQuranReciter(r.id);
+      // Select reciter button
+      const btnSelect = item.querySelector('.btn-reciter-select');
+      btnSelect.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const pending = pendingPlayAfterReciterPick;
+        setQuranReciter(r.id, !!pending);
         renderRecitersList(searchInput ? searchInput.value : '');
-        setTimeout(closeModal, 180);
+        if (pending) {
+          closeModal();
+          playAyahRecitation(pending.sura, pending.aya);
+        } else {
+          setTimeout(closeModal, 180);
+        }
       });
+
+      // Download current surah offline
+      const btnDlSura = item.querySelector('.btn-reciter-dl-sura');
+      btnDlSura.addEventListener('click', (e) => {
+        e.stopPropagation();
+        setQuranReciter(r.id, true);
+        if (isCurSuraOffline) {
+          const pending = pendingPlayAfterReciterPick;
+          if (pending) {
+            closeModal();
+            playAyahRecitation(pending.sura, pending.aya);
+          }
+          return;
+        }
+        downloadSurahsOffline(r.id, [curSuraId], false, () => {
+          renderRecitersList(searchInput ? searchInput.value : '');
+          updateReciterLabels();
+        });
+      });
+
+      // Download full Quran (114 surahs) offline
+      const btnDlFull = item.querySelector('.btn-reciter-dl-full');
+      btnDlFull.addEventListener('click', (e) => {
+        e.stopPropagation();
+        if (isFullOffline) return;
+        const ok = confirm(`سيتم تنزيل المصحف كاملاً (114 سورة) بصوت ${r.name} (الحجم التقريبي ~${r.sizeMb} MB) لمرة واحدة ليعمل بعدها بدون إنترنت.\nيمكنك إيقاف التنزيل واستكماله في أي وقت.\n\nهل تريد البدء؟`);
+        if (!ok) return;
+        setQuranReciter(r.id, true);
+        const all114 = Array.from({ length: 114 }, (_, i) => i + 1);
+        downloadSurahsOffline(r.id, all114, true, () => {
+          renderRecitersList(searchInput ? searchInput.value : '');
+          updateReciterLabels();
+        });
+      });
+
+      // Delete cached audio for reciter
+      const btnDel = item.querySelector('.btn-reciter-del-cache');
+      if (btnDel) {
+        btnDel.addEventListener('click', async (e) => {
+          e.stopPropagation();
+          if (!confirm(`هل تريد حذف الملفات الصوتية المنزّلة للقارئ ${r.name}؟`)) return;
+          await deleteReciterOfflineCache(r.id);
+          renderRecitersList(searchInput ? searchInput.value : '');
+          updateReciterLabels();
+        });
+      }
 
       listContainer.appendChild(item);
     });
@@ -3571,14 +3924,26 @@ function setupReciterSelectionDialog() {
 }
 
 // =========================================================================
-// Audio Recitation Player with Continuous Auto-Advance & Floating Bar
+// Audio Recitation Player with Offline Cache Priority & Continuous Auto-Advance
 // =========================================================================
-function playAyahRecitation(suraId, ayaNum) {
+async function playAyahRecitation(suraId, ayaNum) {
+  // لا يُفرض أي قارئ افتراضي — عند أول تشغيل يختار المستخدم قارئه المفضل بحرية
+  if (!getReciterObject(state.quran.reciterId)) {
+    if (typeof window.openReciterSelectionDialog === 'function') {
+      window.openReciterSelectionDialog({ pendingPlay: { sura: suraId, aya: ayaNum } });
+    }
+    return;
+  }
+
   if (state.quran.playingAudio) {
     try {
       state.quran.playingAudio.pause();
     } catch (_) {}
     state.quran.playingAudio = null;
+  }
+  if (activeOfflineBlobUrl) {
+    try { URL.revokeObjectURL(activeOfflineBlobUrl); } catch (_) {}
+    activeOfflineBlobUrl = null;
   }
 
   // Find ayah in QURAN_PAGES to determine target page and surah name
@@ -3615,12 +3980,27 @@ function playAyahRecitation(suraId, ayaNum) {
     }
   }
 
+  const audioUrl = getAyahAudioUrl(suraId, ayaNum);
+  let playSourceUrl = audioUrl;
+  state.quran.currentAudioIsOffline = false;
+
+  try {
+    if ('caches' in window) {
+      const cache = await caches.open(QURAN_AUDIO_CACHE_NAME);
+      const cachedResp = await cache.match(audioUrl);
+      if (cachedResp) {
+        const blob = await cachedResp.blob();
+        activeOfflineBlobUrl = URL.createObjectURL(blob);
+        playSourceUrl = activeOfflineBlobUrl;
+        state.quran.currentAudioIsOffline = true;
+      }
+    }
+  } catch (_) {}
+
   // Update Floating Audio Player Bar
   updateFloatingAudioBarUI(suraId, ayaNum, ayahData?.sura_name, true);
 
-  const audioUrl = getAyahAudioUrl(suraId, ayaNum);
-
-  const audio = new Audio(audioUrl);
+  const audio = new Audio(playSourceUrl);
   state.quran.playingAudio = audio;
 
   audio.play().catch(e => {
@@ -3648,6 +4028,7 @@ function playAyahRecitation(suraId, ayaNum) {
       advanceToNextAyah(suraId, ayaNum);
     } else {
       if (verseEl) verseEl.classList.remove('highlighted');
+      const audioBottomBtn = document.getElementById('bb-btn-audio');
       if (audioBottomBtn) audioBottomBtn.classList.remove('active');
       state.quran.playingAudio = null;
       updateFloatingAudioBarUI(suraId, ayaNum, ayahData?.sura_name, false);
@@ -3730,7 +4111,12 @@ function updateFloatingAudioBarUI(suraId, ayaNum, suraName, isPlaying) {
   const reciterLabel = document.getElementById('audioBarReciterText');
   if (reciterLabel) {
     const r = getReciterObject(state.quran.reciterId);
-    reciterLabel.textContent = `القارئ: ${r.name} ▾`;
+    if (r) {
+      const modeBadge = state.quran.currentAudioIsOffline ? ' • أوفلاين ✓' : ' • بث مباشر ☁️';
+      reciterLabel.textContent = `القارئ: ${r.name}${modeBadge} ▾`;
+    } else {
+      reciterLabel.textContent = 'اختر القارئ الصوتي ▾';
+    }
   }
 
   const svgIcon = document.getElementById('svgAudioPlayPause');
@@ -4280,7 +4666,7 @@ function setupVoiceSpeechTracker() {
     }
   }
 
-  function toggleAudioPreview() {
+  async function toggleAudioPreview() {
     if (previewAudio && !previewAudio.paused) {
       stopAudioPreview();
       return;
@@ -4288,9 +4674,25 @@ function setupVoiceSpeechTracker() {
 
     stopAudioPreview();
 
-    const audioUrl = getAyahAudioUrl(currentTargetSura, currentTargetAya);
+    if (!getReciterObject(state.quran.reciterId)) {
+      if (typeof window.openReciterSelectionDialog === 'function') {
+        window.openReciterSelectionDialog();
+      }
+      if (transcriptEl) transcriptEl.textContent = 'اختر القارئ المفضل أولاً للاستماع للآية 🎧';
+      return;
+    }
 
-    previewAudio = new Audio(audioUrl);
+    const audioUrl = getAyahAudioUrl(currentTargetSura, currentTargetAya);
+    let srcUrl = audioUrl;
+    try {
+      if ('caches' in window) {
+        const cache = await caches.open(QURAN_AUDIO_CACHE_NAME);
+        const cached = await cache.match(audioUrl);
+        if (cached) srcUrl = URL.createObjectURL(await cached.blob());
+      }
+    } catch (_) {}
+
+    previewAudio = new Audio(srcUrl);
     if (btnListen && labelListen) {
       btnListen.classList.add('active');
       labelListen.textContent = 'جاري الاستماع...';
@@ -7560,7 +7962,8 @@ const PRAYER_CALC_METHODS = [
   { name: 'وزارة الأوقاف القطرية', fajr: 18.0, isha: 90 },
   { name: 'وزارة الأوقاف الكويتية', fajr: 18.0, isha: 17.5 },
   { name: 'سنغافورة (MUIS)', fajr: 20.0, isha: 18.0 },
-  { name: 'رئاسة الشؤون الدينية التركية (Diyanet)', fajr: 18.0, isha: 17.0 }
+  { name: 'رئاسة الشؤون الدينية التركية (Diyanet)', fajr: 18.0, isha: 17.0 },
+  { name: 'القياس حسب المذهب الجعفري', fajr: 16.0, maghrib: 4.0, isha: 14.0, isJafari: true }
 ];
 
 const PRESET_ISLAMIC_CITIES = [
@@ -7616,6 +8019,13 @@ const CLOUD_ATHAN_SOUNDS = [
   { id: 'athan_abdulbasit', title: 'أذان الشيخ عبد الباسط عبد الصمد', desc: 'أذان تاريخي مهيب بصوت الشيخ عبد الباسط', url: 'https://download.quranicaudio.com/athan/abdul_basit.mp3' }
 ];
 
+// أصوات الأذان الجعفري (معزولة تماماً: لا تظهر ولا تعمل إلا عند اختيار "القياس حسب المذهب الجعفري")
+const JAFARI_ATHAN_SOUNDS = [
+  { id: 'athan_jafari_halawaji', title: 'أذان أباذر الحلواجي (الجعفري الافتراضي)', desc: 'الأذان الجعفري الافتراضي بصوت القارئ أباذر الحلواجي', url: 'https://archive.org/download/azan_shia/Azan/azan_halawaji.mp3' },
+  { id: 'athan_jafari_mansouri', title: 'أذان كريم منصوري (جعفري)', desc: 'أذان جعفري بصوت القارئ كريم منصوري', url: 'https://archive.org/download/azan_shia/Azan/azan_mansouri.mp3' },
+  { id: 'athan_jafari_sobhdel', title: 'أذان صبحدل (جعفري)', desc: 'أذان جعفري خاشع ومؤثر', url: 'https://archive.org/download/azan_shia/Azan/azan_sobhdel.mp3' }
+];
+
 function setupPrayerEngine() {
   // --- A. Local Preferences & State ---
   let lat = parseFloat(localStorage.getItem('sb_prayer_lat') || '21.4225');
@@ -7625,6 +8035,9 @@ function setupPrayerEngine() {
   if (isNaN(calcMethodIdx) || calcMethodIdx < 0 || calcMethodIdx >= PRAYER_CALC_METHODS.length) {
     calcMethodIdx = 0;
   }
+  let jafariShowAsrIsha = (localStorage.getItem('sb_jafari_show_asr_isha') === 'true');
+  function isJafariMode() { return calcMethodIdx === 10; }
+  function isJafariHideAsrIsha() { return isJafariMode() && !jafariShowAsrIsha; }
   let madhab = localStorage.getItem('sb_prayer_madhab') || 'shafi';
   let isGlobalSoundEnabled = (localStorage.getItem('sb_prayer_global_sound') !== 'false');
   let alertType = localStorage.getItem('sb_prayer_alert_type') || 'full'; // 'full', 'takbeerat', 'gentle', 'silent'
@@ -7717,7 +8130,8 @@ function setupPrayerEngine() {
     let sunriseH = sunHourAngle(-0.833, true);
     let dhuhrH = noon;
     let asrH = asrHour(asrShadow);
-    let maghribH = sunHourAngle(-0.833, false);
+    const maghribAngle = typeof curMethod.maghrib === 'number' ? curMethod.maghrib : 0.833;
+    let maghribH = sunHourAngle(-maghribAngle, false);
     let ishaH = (typeof ishaRule === 'number' && ishaRule < 30) ? sunHourAngle(-ishaRule, false) : fixHour(maghribH + ishaRule / 60);
 
     function toDateObj(hVal, offsetMin) {
@@ -7772,10 +8186,18 @@ function setupPrayerEngine() {
     }
   }
 
-  // --- C. Audio & Sound Controller ---
+  // --- C. Audio & Sound Controller (مع عزل تام للأذان الجعفري خارج المذهب الجعفري) ---
   function getActiveSoundObject() {
     if (activeSoundId === 'custom' && customAudioUrl) {
       return { id: 'custom', title: 'صوت مخصص من الجهاز', url: customAudioUrl };
+    }
+    if (isJafariMode()) {
+      const foundJafari = JAFARI_ATHAN_SOUNDS.find(s => s.id === activeSoundId);
+      return foundJafari || JAFARI_ATHAN_SOUNDS[0];
+    }
+    // خارج المذهب الجعفري: منع أي صوت جعفري نهائياً وإرجاع الأذان السني الافتراضي
+    if (activeSoundId && activeSoundId.startsWith('athan_jafari_')) {
+      return CLOUD_ATHAN_SOUNDS[0];
     }
     const found = CLOUD_ATHAN_SOUNDS.find(s => s.id === activeSoundId);
     return found || CLOUD_ATHAN_SOUNDS[0];
@@ -8058,7 +8480,9 @@ function setupPrayerEngine() {
     const container = document.getElementById('prayerTableRowsContainer');
     if (!container) return;
 
-    const keys = ['FAJR', 'SUNRISE', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'];
+    const keys = isJafariHideAsrIsha()
+      ? ['FAJR', 'SUNRISE', 'DHUHR', 'MAGHRIB']
+      : ['FAJR', 'SUNRISE', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'];
     container.innerHTML = '';
 
     keys.forEach(k => {
@@ -8174,11 +8598,14 @@ function setupPrayerEngine() {
       }
     }
 
-    // Determine next obligatory prayer & current obligatory prayer (الصلوات الخمس فقط دون الشروق أو السحر)
-    const obligatoryKeys = ['FAJR', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'];
+    // Determine next obligatory prayer & current obligatory prayer
+    // في القياس الجعفري عند إخفاء العصر والعشاء: الفجر ← الظهر ← المغرب ← الفجر
+    const obligatoryKeys = isJafariHideAsrIsha()
+      ? ['FAJR', 'DHUHR', 'MAGHRIB']
+      : ['FAJR', 'DHUHR', 'ASR', 'MAGHRIB', 'ISHA'];
     let nextKey = null;
     let nextDate = null;
-    let currentKey = 'ISHA';
+    let currentKey = isJafariHideAsrIsha() ? 'MAGHRIB' : 'ISHA';
 
     for (let k of obligatoryKeys) {
       if (times[k] <= now) {
@@ -8506,8 +8933,12 @@ function setupPrayerEngine() {
     if (!container) return;
     container.innerHTML = '';
 
-    CLOUD_ATHAN_SOUNDS.forEach(s => {
-      const isCurrent = (activeSoundId === s.id);
+    // عزل تام: لا تظهر أصوات الأذان الجعفري في القوائم السنية، وتظهر حصراً عند اختيار القياس الجعفري
+    const soundsList = isJafariMode() ? JAFARI_ATHAN_SOUNDS : CLOUD_ATHAN_SOUNDS;
+    const effectiveActiveId = getActiveSoundObject().id;
+
+    soundsList.forEach(s => {
+      const isCurrent = (effectiveActiveId === s.id);
       const card = document.createElement('div');
       card.className = `athan-sound-card ${isCurrent ? 'active-sound' : ''}`;
 
@@ -8620,16 +9051,61 @@ function setupPrayerEngine() {
     });
   }
 
-  // Calculation Method Dropdown
+  // Calculation Method Dropdown & Isolated Ja'fari Asr/Isha Toggle
   const selectCalc = document.getElementById('selectCalcMethod');
-  if (selectCalc) {
-    selectCalc.value = calcMethodIdx;
-    selectCalc.addEventListener('change', () => {
-      calcMethodIdx = parseInt(selectCalc.value, 10);
-      localStorage.setItem('sb_prayer_calc_method', calcMethodIdx);
+  const jafariSection = document.getElementById('jafariShowAsrIshaSection');
+  const switchJafariAsrIsha = document.getElementById('switchJafariShowAsrIsha');
+
+  function syncJafariControlsUI() {
+    if (jafariSection) jafariSection.style.display = isJafariMode() ? 'block' : 'none';
+    if (switchJafariAsrIsha) switchJafariAsrIsha.checked = jafariShowAsrIsha;
+    updateSoundLabels();
+  }
+
+  if (switchJafariAsrIsha) {
+    switchJafariAsrIsha.checked = jafariShowAsrIsha;
+    switchJafariAsrIsha.addEventListener('change', () => {
+      jafariShowAsrIsha = switchJafariAsrIsha.checked;
+      localStorage.setItem('sb_jafari_show_asr_isha', jafariShowAsrIsha ? 'true' : 'false');
+      prayerSoundToggles.ASR = jafariShowAsrIsha;
+      prayerSoundToggles.ISHA = jafariShowAsrIsha;
+      localStorage.setItem('sb_prayer_sound_toggles', JSON.stringify(prayerSoundToggles));
       updateAllPrayerTimes();
     });
   }
+
+  if (selectCalc) {
+    selectCalc.value = calcMethodIdx;
+    selectCalc.addEventListener('change', () => {
+      const prevIsJafari = isJafariMode();
+      calcMethodIdx = parseInt(selectCalc.value, 10);
+      localStorage.setItem('sb_prayer_calc_method', calcMethodIdx);
+
+      if (isJafariMode() && !prevIsJafari) {
+        // عند اختيار القياس الجعفري: إخفاء وكتم العصر والعشاء افتراضياً + تعيين الأذان الجعفري الافتراضي
+        jafariShowAsrIsha = false;
+        localStorage.setItem('sb_jafari_show_asr_isha', 'false');
+        prayerSoundToggles.ASR = false;
+        prayerSoundToggles.ISHA = false;
+        localStorage.setItem('sb_prayer_sound_toggles', JSON.stringify(prayerSoundToggles));
+        activeSoundId = JAFARI_ATHAN_SOUNDS[0].id;
+        localStorage.setItem('sb_prayer_sound_id', activeSoundId);
+      } else if (!isJafariMode() && prevIsJafari) {
+        // عند العودة لأي طريقة سنية: إعادة تفعيل العصر والعشاء وإزالة أي صوت جعفري تلقائياً
+        prayerSoundToggles.ASR = true;
+        prayerSoundToggles.ISHA = true;
+        localStorage.setItem('sb_prayer_sound_toggles', JSON.stringify(prayerSoundToggles));
+        if (activeSoundId && activeSoundId.startsWith('athan_jafari_')) {
+          activeSoundId = 'default';
+          localStorage.setItem('sb_prayer_sound_id', 'default');
+        }
+      }
+
+      syncJafariControlsUI();
+      updateAllPrayerTimes();
+    });
+  }
+  syncJafariControlsUI();
 
   // Madhab Dropdown
   const selectM = document.getElementById('selectMadhab');

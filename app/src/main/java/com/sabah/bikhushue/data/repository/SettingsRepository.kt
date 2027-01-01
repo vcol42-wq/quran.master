@@ -71,7 +71,8 @@ class SettingsRepository(context: Context) {
         val soundTitle: String,
         val prayerSoundToggles: Map<String, Boolean>,
         val prayerOffsets: Map<String, Int>,
-        val globalOffset: Int
+        val globalOffset: Int,
+        val jafariShowAsrIsha: Boolean = false
     )
 
     fun getPrayerSettings(): PrayerSettings {
@@ -106,9 +107,15 @@ class SettingsRepository(context: Context) {
         val soundToggles = mutableMapOf<String, Boolean>()
         val offsets = mutableMapOf<String, Int>()
 
+        val isJafari = PrayerTimesRepository.isJafariMethod(calcMethod)
+        val jafariShowAsrIsha = appPrefs.getBoolean("jafari_show_asr_isha", false)
         for (prayer in PRAYER_NAMES) {
-            // وقت السحر مكتوم افتراضياً حتى يفعّله المستخدم يدوياً مع التأكيد
-            val defaultEnabled = (prayer != "SUHOOR")
+            // وقت السحر مكتوم افتراضياً؛ والعصر والعشاء مكتومتان افتراضياً عند القياس الجعفري
+            val defaultEnabled = when {
+                prayer == "SUHOOR" -> false
+                isJafari && (prayer == "ASR" || prayer == "ISHA") -> false
+                else -> true
+            }
             soundToggles[prayer] = appPrefs.getBoolean("athan_sound_enabled_$prayer", defaultEnabled)
             
             val offset = if (athanOffsetsPrefs.contains("offset_$prayer")) {
@@ -130,7 +137,8 @@ class SettingsRepository(context: Context) {
             soundTitle = soundTitle,
             prayerSoundToggles = soundToggles,
             prayerOffsets = offsets,
-            globalOffset = globalOffset
+            globalOffset = globalOffset,
+            jafariShowAsrIsha = jafariShowAsrIsha
         )
     }
 
@@ -149,8 +157,38 @@ class SettingsRepository(context: Context) {
     }
 
     fun saveCalculationMethod(index: Int) {
-        appPrefs.edit().putInt("athan_calc_method", index).apply()
+        val oldIndex = appPrefs.getInt("athan_calc_method", tasbihCorePrefs.getInt("calculation_method", 0))
+        val editor = appPrefs.edit()
+            .putInt("athan_calc_method", index)
+
+        val isNewJafari = PrayerTimesRepository.isJafariMethod(index)
+        val wasOldJafari = PrayerTimesRepository.isJafariMethod(oldIndex)
+
+        if (isNewJafari && !wasOldJafari) {
+            // عند اختيار القياس الجعفري: كتم وإخفاء العصر والعشاء افتراضياً + اعتماد الأذان الجعفري الافتراضي
+            editor.putBoolean("athan_sound_enabled_ASR", false)
+            editor.putBoolean("athan_sound_enabled_ISHA", false)
+            editor.putBoolean("jafari_show_asr_isha", false)
+            editor.putString("athan_sound_uri", com.sabah.bikhushue.utils.AthanCloudManager.JAFARI_DEFAULT_URI)
+            editor.putString("athan_sound_title", com.sabah.bikhushue.utils.AthanCloudManager.getDefaultJafariAthan().title)
+        } else if (!isNewJafari && wasOldJafari) {
+            // عند العودة لأي مذهب آخر: إعادة تفعيل العصر والعشاء وإزالة أي أذان جعفري تماماً
+            editor.putBoolean("athan_sound_enabled_ASR", true)
+            editor.putBoolean("athan_sound_enabled_ISHA", true)
+            val currentUri = appPrefs.getString("athan_sound_uri", "default")
+            if (com.sabah.bikhushue.utils.AthanCloudManager.isJafariAthanUri(currentUri)) {
+                editor.putString("athan_sound_uri", "default")
+                editor.putString("athan_sound_title", "صوت الأذان الافتراضي (المدمج)")
+            }
+        }
+        editor.apply()
         tasbihCorePrefs.edit().putInt("calculation_method", index).apply()
+    }
+
+    fun saveJafariShowAsrIsha(show: Boolean) {
+        appPrefs.edit()
+            .putBoolean("jafari_show_asr_isha", show)
+            .apply()
     }
 
     fun saveGlobalSoundEnabled(enabled: Boolean) {

@@ -179,11 +179,31 @@
                         android:layout_height="wrap_content"
                         android:paddingVertical="10dp"
                         android:paddingHorizontal="16dp"
-                        android:text="خيارات الاستماع للسورة"
+                        android:text="تلاوة السورة من البداية"
                         android:textSize="14sp"
                         android:textColor="#5D4037"
                         android:drawableStart="@android:drawable/ic_btn_speak_now"
                         android:drawablePadding="12dp"
+                        android:clickable="true"
+                        android:focusable="true"
+                        android:background="?attr/selectableItemBackground"/>
+
+                    <View
+                        android:layout_width="match_parent"
+                        android:layout_height="1dp"
+                        android:background="#E0D4C3"
+                        android:layout_marginHorizontal="16dp"/>
+
+                    <TextView
+                        android:id="@+id/btnOptionOfflineAudio"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:paddingVertical="10dp"
+                        android:paddingHorizontal="16dp"
+                        android:text="🎧 اختيار القارئ / تنزيل أوفلاين"
+                        android:textSize="14sp"
+                        android:textStyle="bold"
+                        android:textColor="#2E5B42"
                         android:clickable="true"
                         android:focusable="true"
                         android:background="?attr/selectableItemBackground"/>

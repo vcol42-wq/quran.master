@@ -250,6 +250,10 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
             }
 
             val prayerRepo = com.sabah.bikhushue.data.repository.PrayerTimesRepository.getInstance(context)
+            val settingsRepo = com.sabah.bikhushue.data.repository.SettingsRepository.getInstance(context)
+            val prayerSettings = settingsRepo.getPrayerSettings()
+            val isJafariHideAsrIsha = com.sabah.bikhushue.data.repository.PrayerTimesRepository.isJafariMethod(prayerSettings.calcMethodIndex) &&
+                !prayerSettings.jafariShowAsrIsha
             val schedule = prayerRepo.getTodayPrayersSchedule()
 
             // تطبيق ألوان حيوية وغنية مستمدة من ثيم التطبيق المختار
@@ -338,7 +342,9 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
                 "ISHA" to Triple(R.id.layout_isha, R.id.tv_isha_label, R.id.tv_isha_time)
             )
 
-            for ((_, ids) in cellMap) {
+            for ((key, ids) in cellMap) {
+                val shouldHide = isJafariHideAsrIsha && (key == "ASR" || key == "ISHA")
+                views.setViewVisibility(ids.first, if (shouldHide) View.GONE else View.VISIBLE)
                 views.setInt(ids.first, "setBackgroundResource", normalCellBgRes)
                 views.setTextColor(ids.second, colorLabelSoft)
                 views.setTextColor(ids.third, colorPrimaryText)
@@ -349,8 +355,10 @@ open class PrayerWidgetProvider : AppWidgetProvider() {
 
             // تحديد الصلاة الحالية والصلاة الفرض القادمة + التدرج اللوني الحيوي عند اقتراب الأذان
             val nowMillis = System.currentTimeMillis()
-            val obligatoryItems = schedule.items.filter { it.key in cellMap.keys }
-            val currentPrayerKey = obligatoryItems.lastOrNull { it.adjustedTime.time <= nowMillis }?.key ?: "ISHA"
+            val activeKeys = if (isJafariHideAsrIsha) setOf("FAJR", "DHUHR", "MAGHRIB") else cellMap.keys
+            val obligatoryItems = schedule.items.filter { it.key in activeKeys }
+            val fallbackPrayerKey = if (isJafariHideAsrIsha) "MAGHRIB" else "ISHA"
+            val currentPrayerKey = obligatoryItems.lastOrNull { it.adjustedTime.time <= nowMillis }?.key ?: fallbackPrayerKey
 
             val nextInfo = schedule.nextPrayer
             val nextUrgencyBgRes = getNextPrayerUrgencyDrawable(nextInfo.diffMillis)

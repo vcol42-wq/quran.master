@@ -57,6 +57,17 @@ class HomeActivity : AppCompatActivity() {
         settingsRepo = SettingsRepository.getInstance(this)
         quranRepo = QuranRepository.getInstance(this)
 
+        // استعادة تلقائية ذكية لتقدم الأوراد في حال فُقدت البيانات بعد تحديث، دون المساس بالبيانات القائمة
+        com.sabah.bikhushue.utils.UserProgressBackupManager.restoreSnapshotIfEmpty(this)
+
+        // على شاشات السيارات فقط (أو عند تفعيل وضع السيارة يدوياً): فتح واجهة القيادة الخفيفة
+        // مع إبقاء تجربة وبنية الهواتف كاملة 100% دون أي تغيير
+        if (com.sabah.bikhushue.utils.DeviceProfileHelper.resolveProfile(this) == com.sabah.bikhushue.utils.DeviceProfile.CAR_LITE) {
+            startActivity(Intent(this, CarModeActivity::class.java))
+            finish()
+            return
+        }
+
         val isCardsMode = settingsRepo.getHomeStyle() == "cards"
         if (isCardsMode) {
             setContentView(R.layout.activity_home)
@@ -548,7 +559,16 @@ class HomeActivity : AppCompatActivity() {
         }
     }
 
+    private fun isCarOrLowRamScreen(): Boolean {
+        val am = getSystemService(Context.ACTIVITY_SERVICE) as? android.app.ActivityManager
+        val cfg = resources.configuration
+        val isWideLandscape = cfg.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE && cfg.screenWidthDp >= 600
+        return QuranAdapter.isCarHeadUnit(this) || isWideLandscape || (am?.isLowRamDevice == true)
+    }
+
     private fun setupFloatingAnimations() {
+        // تعطيل الحركات اللانهائية الـ 16 على شاشات السيارة والأجهزة محدودة الذاكرة لجعل اللمس لحظياً وخفيفاً
+        if (isCarOrLowRamScreen()) return
         val targets = listOf(
             Pair(findViewById<View>(R.id.unifiedGoalNextPrayer), 2500L),
             Pair(findViewById<View>(R.id.unifiedGoal2), 2600L),
@@ -680,6 +700,10 @@ class HomeActivity : AppCompatActivity() {
         super.onStop()
         floatingAnimators.forEach { anim ->
             if (anim.isRunning && !anim.isPaused) anim.pause()
+        }
+        // حفظ لقطة احتياطية صامتة لتقدم الأوراد بالخلفية لحمايتها من أي تحديث قادم
+        lifecycleScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            com.sabah.bikhushue.utils.UserProgressBackupManager.saveLocalSnapshot(this@HomeActivity)
         }
     }
 
@@ -869,6 +893,12 @@ class HomeActivity : AppCompatActivity() {
 
     private fun animateBeadSlideAndOpen(view: View, directionUp: Boolean, onEnd: () -> Unit) {
         performHapticClick()
+
+        // استجابة فورية بدون تأخير 240ms على شاشات السيارات والشاشات الأفقية
+        if (isCarOrLowRamScreen()) {
+            onEnd()
+            return
+        }
 
         val shiftDistance = if (directionUp) -35f else 35f
         val animatedTarget = (view.parent as? View) ?: view

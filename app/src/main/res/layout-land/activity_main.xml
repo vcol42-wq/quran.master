@@ -201,6 +201,27 @@
                     android:background="?attr/selectableItemBackgroundBorderless" />
             </FrameLayout>
 
+            <!-- زر مكتبة القرآن الصوتي أوفلاين -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="0dp"
+                android:layout_weight="1">
+
+                <ImageView
+                    android:id="@+id/btnTopAudioLibrary"
+                    android:layout_width="28dp"
+                    android:layout_height="28dp"
+                    android:layout_gravity="center"
+                    android:padding="4dp"
+                    android:src="@drawable/ic_quran_audio"
+                    app:tint="#3D2B1F"
+                    android:clickable="true"
+                    android:focusable="true"
+                    android:background="?attr/selectableItemBackgroundBorderless"
+                    android:contentDescription="القرآن الصوتي أوفلاين واختيار القارئ"
+                    android:tooltipText="القرآن الصوتي أوفلاين" />
+            </FrameLayout>
+
             <!-- زر وضع الحفظ والمراجعة -->
             <FrameLayout
                 android:layout_width="match_parent"

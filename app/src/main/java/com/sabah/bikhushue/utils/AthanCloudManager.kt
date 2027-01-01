@@ -29,6 +29,8 @@ object AthanCloudManager {
 
     private const val TAG = "AthanCloudManager"
     private const val BASE_URL = "https://hywewsfxlxouxjpbkmgr.supabase.co/storage/v1/object/public/athan-audio"
+    private const val JAFARI_BASE_URL = "https://archive.org/download/azan_shia/Azan"
+    const val JAFARI_DEFAULT_URI = "jafari_default"
 
     private val cloudAthans = listOf(
         AthanSoundItem(
@@ -89,11 +91,49 @@ object AthanCloudManager {
         )
     )
 
+    // أصوات الأذان الجعفري (معزولة تماماً: لا تظهر ولا تعمل إلا عند اختيار "القياس حسب المذهب الجعفري")
+    private val jafariCloudAthans = listOf(
+        AthanSoundItem(
+            id = "athan_jafari_halawaji",
+            title = "أذان أباذر الحلواجي (الأذان الجعفري الافتراضي)",
+            description = "الأذان الجعفري الافتراضي بصوت القارئ أباذر الحلواجي",
+            downloadUrl = "$JAFARI_BASE_URL/azan_halawaji.mp3",
+            fileName = "azan_halawaji.mp3",
+            fileSizeFormatted = "3.72 MB"
+        ),
+        AthanSoundItem(
+            id = "athan_jafari_mansouri",
+            title = "أذان كريم منصوري (جعفري)",
+            description = "أذان جعفري بصوت القارئ كريم منصوري",
+            downloadUrl = "$JAFARI_BASE_URL/azan_mansouri.mp3",
+            fileName = "azan_mansouri.mp3",
+            fileSizeFormatted = "2.04 MB"
+        ),
+        AthanSoundItem(
+            id = "athan_jafari_sobhdel",
+            title = "أذان صبحدل (جعفري)",
+            description = "أذان جعفري خاشع ومؤثر",
+            downloadUrl = "$JAFARI_BASE_URL/azan_sobhdel.mp3",
+            fileName = "azan_sobhdel.mp3",
+            fileSizeFormatted = "2.51 MB"
+        )
+    )
+
     private var previewMediaPlayer: MediaPlayer? = null
     var currentlyPlayingId: String? = null
         private set
 
-    fun getCloudAthans(): List<AthanSoundItem> = cloudAthans
+    fun getCloudAthans(isJafariMode: Boolean = false): List<AthanSoundItem> {
+        return if (isJafariMode) jafariCloudAthans else cloudAthans
+    }
+
+    fun getDefaultJafariAthan(): AthanSoundItem = jafariCloudAthans.first()
+
+    fun isJafariAthanUri(uri: String?): Boolean {
+        if (uri.isNullOrBlank()) return false
+        return uri == JAFARI_DEFAULT_URI ||
+            jafariCloudAthans.any { uri.contains(it.fileName, ignoreCase = true) }
+    }
 
     fun getSoundsDirectory(context: Context): File {
         val dir = File(context.filesDir, "athan_sounds")
@@ -137,6 +177,7 @@ object AthanCloudManager {
                     val url = URL(currentUrl)
                     connection = url.openConnection() as HttpURLConnection
                     connection.requestMethod = "GET"
+                    connection.setRequestProperty("User-Agent", "Mozilla/5.0 (Android; SabbehBiKhushue)")
                     connection.connectTimeout = 15000
                     connection.readTimeout = 30000
                     connection.instanceFollowRedirects = false
@@ -150,7 +191,7 @@ object AthanCloudManager {
                         val next = connection.getHeaderField("Location")
                         connection.disconnect()
                         if (next == null) break
-                        currentUrl = next
+                        currentUrl = URL(url, next).toString()
                         redirectCount++
                         continue
                     }

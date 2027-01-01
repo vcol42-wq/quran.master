@@ -37,8 +37,13 @@ class PrayerTimesRepository(private val context: Context) {
             "قطر",
             "الكويت",
             "سنغافورة",
-            "تركيا (رئاسة الشؤون الدينية)"
+            "تركيا (رئاسة الشؤون الدينية)",
+            "القياس حسب المذهب الجعفري"
         )
+
+        const val METHOD_JAFARI = 10
+
+        fun isJafariMethod(methodIdx: Int): Boolean = (methodIdx == METHOD_JAFARI)
 
         fun getPrayerArabicName(key: String): String {
             return when (key.uppercase()) {
@@ -103,10 +108,54 @@ class PrayerTimesRepository(private val context: Context) {
             7 -> CalculationMethod.KUWAIT
             8 -> CalculationMethod.SINGAPORE
             9 -> CalculationMethod.MOON_SIGHTING_COMMITTEE
+            METHOD_JAFARI -> CalculationMethod.OTHER
             else -> CalculationMethod.UMM_AL_QURA
         }
         return method.parameters.apply {
+            if (methodIdx == METHOD_JAFARI) {
+                // القياس الفلكي المعتمد في المذهب الجعفري (الفجر 16°، المغرب 4°، العشاء 14°)
+                fajrAngle = 16.0
+                ishaAngle = 14.0
+            }
             madhab = Madhab.SHAFI
+        }
+    }
+
+    /**
+     * يحسب الفارق الزمني الفلكي بين الغروب الظاهري (-0.833°) وانخفاض الشمس (4°)
+     * لحساب وقت المغرب الدقيق وفق القياس الجعفري.
+     */
+    private fun computeMaghribDepressionDeltaMs(date: Date, latitude: Double, depressionDeg: Double = 4.0): Long {
+        val cal = Calendar.getInstance().apply { time = date }
+        val dayOfYear = cal.get(Calendar.DAY_OF_YEAR)
+        val declDeg = -23.44 * cos(Math.toRadians(360.0 / 365.0 * (dayOfYear + 10)))
+        val latRad = Math.toRadians(latitude)
+        val decRad = Math.toRadians(declDeg)
+
+        fun hourAngleDeg(altDeg: Double): Double? {
+            val cosH = (sin(Math.toRadians(altDeg)) - sin(latRad) * sin(decRad)) /
+                (cos(latRad) * cos(decRad))
+            if (cosH < -1.0 || cosH > 1.0) return null
+            return Math.toDegrees(kotlin.math.acos(cosH))
+        }
+
+        val hSunset = hourAngleDeg(-0.833) ?: return 15L * 60L * 1000L
+        val hMaghrib = hourAngleDeg(-depressionDeg) ?: return 15L * 60L * 1000L
+        val deltaMinutes = (hMaghrib - hSunset) * 4.0
+        return (deltaMinutes * 60.0 * 1000.0).toLong().coerceIn(8L * 60L * 1000L, 35L * 60L * 1000L)
+    }
+
+    fun getAdjustedMaghribBaseTime(
+        prayerTimes: PrayerTimes,
+        date: Date,
+        latitude: Double,
+        methodIdx: Int
+    ): Date? {
+        val base = prayerTimes.maghrib ?: return null
+        return if (isJafariMethod(methodIdx)) {
+            Date(base.time + computeMaghribDepressionDeltaMs(date, latitude, 4.0))
+        } else {
+            base
         }
     }
 
@@ -132,19 +181,23 @@ class PrayerTimesRepository(private val context: Context) {
             return Date(adjFajr.time - (60 * 60 * 1000L) + (suhoorOff * 60 * 1000L))
         }
 
+        val maghribBase = getAdjustedMaghribBaseTime(prayerTimes, now.time, settings.latitude, settings.calcMethodIndex)
         val adjustedPrayers = listOf(
             "SUHOOR" to (computeSuhoor(prayerTimes.fajr) ?: Date()),
             "FAJR" to (adjust(prayerTimes.fajr, "FAJR") ?: Date()),
             "DHUHR" to (adjust(prayerTimes.dhuhr, "DHUHR") ?: Date()),
             "ASR" to (adjust(prayerTimes.asr, "ASR") ?: Date()),
-            "MAGHRIB" to (adjust(prayerTimes.maghrib, "MAGHRIB") ?: Date()),
+            "MAGHRIB" to (adjust(maghribBase, "MAGHRIB") ?: Date()),
             "ISHA" to (adjust(prayerTimes.isha, "ISHA") ?: Date())
         )
 
         val nowMillis = System.currentTimeMillis()
+        val hideAsrIsha = isJafariMethod(settings.calcMethodIndex) && !settings.jafariShowAsrIsha
 
-        // تحديد الصلاة الفرض القادمة بدقة (دون احتساب وقت السحر ضمن الصلاة القادمة)
-        val obligatoryPrayers = adjustedPrayers.filter { it.first != "SUHOOR" }
+        // تحديد الصلاة الفرض القادمة بدقة (دون السحر؛ وفي المذهب الجعفري: الفجر → الظهر → المغرب → الفجر)
+        val obligatoryPrayers = adjustedPrayers.filter {
+            it.first != "SUHOOR" && (!hideAsrIsha || (it.first != "ASR" && it.first != "ISHA"))
+        }
         val nextPair = obligatoryPrayers.firstOrNull { it.second.time > nowMillis }
         val nextKey: String
         val nextTargetTime: Date?
@@ -195,7 +248,8 @@ class PrayerTimesRepository(private val context: Context) {
         val settings = settingsRepo.getPrayerSettings()
         val coordinates = Coordinates(settings.latitude, settings.longitude)
         val params = getCalculationParameters(settings.calcMethodIndex)
-        val todayComponents = DateComponents.from(Date())
+        val todayDate = Date()
+        val todayComponents = DateComponents.from(todayDate)
         val prayerTimes = PrayerTimes(coordinates, todayComponents, params)
         val timeFormat = SimpleDateFormat("hh:mm a", Locale.forLanguageTag("ar"))
 
@@ -211,18 +265,22 @@ class PrayerTimesRepository(private val context: Context) {
             return Date(adjFajr.time - (60 * 60 * 1000L) + (suhoorOff * 60 * 1000L))
         }
 
+        val maghribBase = getAdjustedMaghribBaseTime(prayerTimes, todayDate, settings.latitude, settings.calcMethodIndex)
         val adjustedPrayers = listOf(
             "SUHOOR" to (computeSuhoor(prayerTimes.fajr) ?: Date()),
             "FAJR" to (adjust(prayerTimes.fajr, "FAJR") ?: Date()),
             "DHUHR" to (adjust(prayerTimes.dhuhr, "DHUHR") ?: Date()),
             "ASR" to (adjust(prayerTimes.asr, "ASR") ?: Date()),
-            "MAGHRIB" to (adjust(prayerTimes.maghrib, "MAGHRIB") ?: Date()),
+            "MAGHRIB" to (adjust(maghribBase, "MAGHRIB") ?: Date()),
             "ISHA" to (adjust(prayerTimes.isha, "ISHA") ?: Date())
         )
 
         val nowMillis = System.currentTimeMillis()
+        val hideAsrIsha = isJafariMethod(settings.calcMethodIndex) && !settings.jafariShowAsrIsha
 
-        val obligatoryPrayers = adjustedPrayers.filter { it.first != "SUHOOR" }
+        val obligatoryPrayers = adjustedPrayers.filter {
+            it.first != "SUHOOR" && (!hideAsrIsha || (it.first != "ASR" && it.first != "ISHA"))
+        }
         val nextPair = obligatoryPrayers.firstOrNull { it.second.time > nowMillis }
         val nextKey: String
         val nextTargetTime: Date?
