@@ -4,8 +4,10 @@ import android.content.Context
 import android.database.sqlite.SQLiteDatabase
 import android.database.sqlite.SQLiteOpenHelper
 import android.util.Log
+import java.io.File
 import java.io.FileOutputStream
 import java.util.Locale
+import java.util.zip.GZIPInputStream
 
 class DatabaseHelper(private val context: Context) : SQLiteOpenHelper(context, DATABASE_NAME, null, DATABASE_VERSION) {
 
@@ -33,6 +35,7 @@ class DatabaseHelper(private val context: Context) : SQLiteOpenHelper(context, D
 
     companion object {
         private const val DATABASE_NAME = "quran_factory.db"
+        private const val COMPRESSED_ASSET_NAME = "quran_factory.qdb"
         private const val DATABASE_VERSION = 1
         private const val TAG = "QuranDBFactory"
     }
@@ -49,16 +52,37 @@ class DatabaseHelper(private val context: Context) : SQLiteOpenHelper(context, D
         val needsCopy = !isV8Copied || !dbFile.exists() || dbFile.length() < 5000000 || !isAsbabTablePresent(dbFile)
 
         if (needsCopy) {
-            Log.d(TAG, "قاعدة البيانات غير موجودة أو قديمة، جاري إعادة نسخها ناصعة من assets...")
-            if (dbFile.exists()) dbFile.delete()
+            Log.d(TAG, "قاعدة البيانات غير موجودة أو قديمة، جاري فك ضغطها ناصعة من assets...")
             dbFile.parentFile?.mkdirs()
-            context.assets.open(DATABASE_NAME).use { input ->
-                FileOutputStream(dbFile).use { output ->
-                    input.copyTo(output)
+            val tempFile = File(dbFile.parentFile, "$DATABASE_NAME.tmp")
+            if (tempFile.exists()) tempFile.delete()
+            try {
+                val assetList = context.assets.list("")?.toSet() ?: emptySet()
+                if (COMPRESSED_ASSET_NAME in assetList) {
+                    GZIPInputStream(context.assets.open(COMPRESSED_ASSET_NAME).buffered(32768)).use { input ->
+                        FileOutputStream(tempFile).buffered(32768).use { output ->
+                            input.copyTo(output, bufferSize = 32768)
+                        }
+                    }
+                } else {
+                    context.assets.open(DATABASE_NAME).use { input ->
+                        FileOutputStream(tempFile).use { output ->
+                            input.copyTo(output)
+                        }
+                    }
                 }
+                if (dbFile.exists()) dbFile.delete()
+                if (!tempFile.renameTo(dbFile)) {
+                    tempFile.copyTo(dbFile, overwrite = true)
+                    tempFile.delete()
+                }
+                prefs.edit().putBoolean("db_v8_anfal_fix_copied", true).apply()
+                Log.d(TAG, "تم استخراج قاعدة البيانات المضغوطة بنجاح (${dbFile.length()} bytes).")
+            } catch (e: Exception) {
+                if (tempFile.exists()) tempFile.delete()
+                Log.e(TAG, "فشل استخراج قاعدة بيانات المصحف: ${e.message}", e)
+                throw e
             }
-            prefs.edit().putBoolean("db_v8_anfal_fix_copied", true).apply()
-            Log.d(TAG, "تم نسخ قاعدة البيانات الجديدة بنجاح.")
         } else {
             Log.d(TAG, "✅ قاعدة البيانات مثبتة مسبقاً ومستقرة تماماً.")
         }

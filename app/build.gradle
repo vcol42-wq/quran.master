@@ -15,6 +15,7 @@ android {
         targetSdk 36
         versionCode 34
         versionName "5.0"
+        resourceConfigurations += ["ar", "en"]
     }
 
     buildTypes {
@@ -31,7 +32,7 @@ android {
     }
 
     androidResources {
-        noCompress 'db', 'sqlite', 'zip'
+        noCompress 'db', 'sqlite', 'zip', 'qdb', 'm4a'
     }
 
     compileOptions {
