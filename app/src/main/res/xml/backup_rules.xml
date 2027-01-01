@@ -1,18 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <full-backup-content>
-    <!-- حفظ جميع تفضيلات وتقدم الأوراد والقرآن والتسبيح والأذكار والأحاديث ومواقيت الصلاة -->
+    <!-- قائمة السماح الحصرية: يُنسَخ فقط تقدم الأوراد والتفضيلات وقاعدة الأذكار الخاصة، ويُستثنى تلقائياً كل ما عداها -->
     <include domain="sharedpref" path="app.xml" />
     <include domain="sharedpref" path="TasbihCore.xml" />
     <include domain="sharedpref" path="SalawatProgress.xml" />
     <include domain="sharedpref" path="AzkarProgress.xml" />
     <include domain="sharedpref" path="forties_hadith_prefs.xml" />
-    <!-- حفظ قاعدة الأذكار الخاصة بالمستخدم -->
     <include domain="database" path="azkar_db.sqlite" />
-
-    <!-- استثناء قواعد البيانات الضخمة والملفات الصوتية القابلة لإعادة التنزيل ليبقى النسخ الاحتياطي خفيفاً ومضموناً -->
-    <exclude domain="database" path="quran_factory.db" />
-    <exclude domain="database" path="hadiths.db" />
-    <exclude domain="database" path="azkar.db" />
-    <exclude domain="file" path="audio" />
-    <exclude domain="file" path="athan_sounds" />
 </full-backup-content>
