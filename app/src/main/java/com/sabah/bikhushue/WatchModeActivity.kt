@@ -131,6 +131,11 @@ class WatchModeActivity : AppCompatActivity() {
             theme.stroke
         }
 
+        val outerScroll = android.widget.ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(theme.bg)
+        }
+
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -142,14 +147,9 @@ class WatchModeActivity : AppCompatActivity() {
         }
 
         // امتثال تام لمعيار Edge-to-Edge على أندرويد 15/16 وشاشات الساعات الدائرية والمربعة
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(outerScroll) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(
-                pad + bars.left,
-                pad + bars.top,
-                pad + bars.right,
-                pad + bars.bottom
-            )
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
 
@@ -245,7 +245,23 @@ class WatchModeActivity : AppCompatActivity() {
         })
 
         root.addView(actionRow)
-        setContentView(root)
+
+        val btnReturnFull = makeMiniPill("↩ الوضع الكامل") {
+            com.sabah.bikhushue.utils.DeviceProfileHelper.setSavedMode(this, "phone")
+            startActivity(Intent(this, HomeActivity::class.java))
+            finish()
+        }.apply {
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                topMargin = (10 * density).toInt()
+            }
+        }
+        root.addView(btnReturnFull)
+
+        outerScroll.addView(root)
+        setContentView(outerScroll)
     }
 
     private fun incrementCount() {
@@ -305,7 +321,8 @@ class WatchModeActivity : AppCompatActivity() {
                     try {
                         val next = prayerRepo.getNextPrayerInfo()
                         val clean = next.arabicName.replace("صلاة ", "")
-                        tvPrayerTop.text = "🕌 $clean • ${next.countdownText}"
+                        val cleanTime = next.countdownText.replace("متبقي ", "").trim()
+                        tvPrayerTop.text = "🕌 $clean: $cleanTime"
                     } catch (_: Exception) {
                         tvPrayerTop.text = "سبّح بخشوع"
                     }

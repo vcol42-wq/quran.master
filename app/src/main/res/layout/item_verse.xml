@@ -124,6 +124,7 @@
                 android:lineSpacingMultiplier="1.0"
                 android:includeFontPadding="false"
                 android:fontFamily="@font/amiri_quran"
+                app:fontFamily="@font/amiri_quran"
                 android:fontFeatureSettings="'cv01' 1, 'calt' 1"
                 android:textColor="#000000"
                 android:textIsSelectable="false"

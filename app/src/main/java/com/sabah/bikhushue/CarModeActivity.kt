@@ -6,10 +6,11 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
+import android.text.TextUtils
 import android.view.Gravity
-import android.view.View
 import android.view.WindowManager
 import android.widget.LinearLayout
+import android.widget.ScrollView
 import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
@@ -33,9 +34,8 @@ import kotlinx.coroutines.launch
 
 /**
  * واجهة القيادة الآمنة والخفيفة لشاشات السيارات (Car Lite Mode):
- * - 4 بطاقات ضخمة عالية التباين (القرآن الصوتي أوفلاين • مواقيت الأذان • مسبحة لمس فوري • أذكار الركوب والصباح والمساء)
- * - لا تحمّل قاعدة الأحاديث الضخمة ولا الحركات الثقيلة حفاظاً على عتاد ومساحة شاشة السيارة.
- * - تتيح التبديل في أي وقت للوضع الكامل بالضغط على زر «الوضع الكامل».
+ * - تصميم متجاوب بالكامل يعمل بوضوح تام في الوضع الأفقي (شاشة السيارة) والوضع العمودي (الهاتف) بدون تقطيع أي كلمة.
+ * - 4 بطاقات كبيرة عالية التباين (القرآن الصوتي أوفلاين • تنزيل وتغيير القارئ • مسبحة لمس فوري • مواقيت الصلاة والأذكار).
  */
 class CarModeActivity : AppCompatActivity() {
 
@@ -65,35 +65,34 @@ class CarModeActivity : AppCompatActivity() {
         } else {
             theme.stroke
         }
-        val mutedText = ColorUtils.setAlphaComponent(theme.txt, 195)
+        val mutedText = ColorUtils.setAlphaComponent(theme.txt, 200)
+
+        val outerScroll = ScrollView(this).apply {
+            isFillViewport = true
+            setBackgroundColor(theme.bg)
+        }
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(theme.bg)
-            setPadding((18 * density).toInt(), (14 * density).toInt(), (18 * density).toInt(), (16 * density).toInt())
+            setPadding((14 * density).toInt(), (12 * density).toInt(), (14 * density).toInt(), (14 * density).toInt())
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
+        ViewCompat.setOnApplyWindowInsetsListener(outerScroll) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
-            v.setPadding(
-                bars.left + (18 * density).toInt(),
-                bars.top + (12 * density).toInt(),
-                bars.right + (18 * density).toInt(),
-                bars.bottom + (14 * density).toInt()
-            )
+            v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
 
-        // الشريط العلوي للسيارة: الساعة الحية + الصلاة القادمة + زر الوضع الكامل
+        // الشريط العلوي المرتب بصفّين مستقلين لمنع تداخل أو تقطيع النصوص في أي قياس شاشة
         val topBar = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            setPadding((14 * density).toInt(), (10 * density).toInt(), (14 * density).toInt(), (10 * density).toInt())
+            orientation = LinearLayout.VERTICAL
+            setPadding((14 * density).toInt(), (12 * density).toInt(), (14 * density).toInt(), (12 * density).toInt())
             layoutParams = LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT,
                 LinearLayout.LayoutParams.WRAP_CONTENT
             ).apply {
-                bottomMargin = (14 * density).toInt()
+                bottomMargin = (12 * density).toInt()
             }
             background = GradientDrawable().apply {
                 cornerRadius = 18 * density
@@ -102,42 +101,68 @@ class CarModeActivity : AppCompatActivity() {
             }
         }
 
+        // الصف العلوي: الساعة + زر العودة للوضع الكامل
+        val topRow1 = LinearLayout(this).apply {
+            orientation = LinearLayout.HORIZONTAL
+            gravity = Gravity.CENTER_VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = (8 * density).toInt()
+            }
+        }
+
         val tcClock = TextClock(this).apply {
             format12Hour = "hh:mm a"
             format24Hour = "HH:mm"
-            textSize = 24f
+            textSize = 22f
+            maxLines = 1
             setTypeface(null, Typeface.BOLD)
             setTextColor(accent)
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        topBar.addView(tcClock)
-
-        tvNextPrayerBanner = TextView(this).apply {
-            text = "جاري حساب الصلاة القادمة..."
-            textSize = 16f
-            setTypeface(null, Typeface.BOLD)
-            setTextColor(theme.txt)
-            gravity = Gravity.CENTER
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
-                marginStart = (12 * density).toInt()
-                marginEnd = (12 * density).toInt()
-            }
-        }
-        topBar.addView(tvNextPrayerBanner)
+        topRow1.addView(tcClock)
 
         val btnFullMode = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = "الوضع الكامل"
             textSize = 13f
+            maxLines = 1
             cornerRadius = (12 * density).toInt()
             setTextColor(theme.txt)
             strokeColor = ColorStateList.valueOf(accent)
-            minimumHeight = (44 * density).toInt()
+            insetTop = 0
+            insetBottom = 0
+            minimumHeight = (40 * density).toInt()
+            setPadding((14 * density).toInt(), 0, (14 * density).toInt(), 0)
             setOnClickListener {
                 DeviceProfileHelper.setSavedMode(this@CarModeActivity, "phone")
                 startActivity(Intent(this@CarModeActivity, HomeActivity::class.java))
                 finish()
             }
         }
-        topBar.addView(btnFullMode)
+        topRow1.addView(btnFullMode)
+        topBar.addView(topRow1)
+
+        // الصف الثاني: شريط الصلاة القادمة بعرض كامل ووضوح تام بدون اقتطاع
+        tvNextPrayerBanner = TextView(this).apply {
+            text = "جاري حساب الصلاة القادمة..."
+            textSize = 14f
+            maxLines = 2
+            setTypeface(null, Typeface.BOLD)
+            setTextColor(theme.txt)
+            gravity = Gravity.CENTER
+            setPadding((10 * density).toInt(), (8 * density).toInt(), (10 * density).toInt(), (8 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            background = GradientDrawable().apply {
+                cornerRadius = 12 * density
+                setColor(ColorUtils.setAlphaComponent(accent, 28))
+            }
+        }
+        topBar.addView(tvNextPrayerBanner)
         root.addView(topBar)
 
         fun createBigCarCard(
@@ -151,19 +176,20 @@ class CarModeActivity : AppCompatActivity() {
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                setPadding((16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt(), (16 * density).toInt())
+                minimumHeight = (152 * density).toInt()
+                setPadding((12 * density).toInt(), (14 * density).toInt(), (12 * density).toInt(), (14 * density).toInt())
                 isClickable = true
                 isFocusable = true
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                    setMargins((6 * density).toInt(), (6 * density).toInt(), (6 * density).toInt(), (6 * density).toInt())
+                    setMargins((5 * density).toInt(), (5 * density).toInt(), (5 * density).toInt(), (5 * density).toInt())
                 }
                 background = GradientDrawable().apply {
-                    cornerRadius = 22 * density
+                    cornerRadius = 20 * density
                     setColor(
                         if (highlightAccent) ColorUtils.blendARGB(theme.cardBg, accent, 0.14f)
                         else theme.cardBg
                     )
-                    setStroke(((if (highlightAccent) 2.2f else 1.4f) * density).toInt(), accent)
+                    setStroke(((if (highlightAccent) 2.0f else 1.3f) * density).toInt(), accent)
                 }
                 setOnClickListener {
                     HapticUtils.vibrateTick(this@CarModeActivity)
@@ -173,12 +199,14 @@ class CarModeActivity : AppCompatActivity() {
 
             card.addView(TextView(this).apply {
                 text = icon
-                textSize = 36f
+                textSize = 30f
                 gravity = Gravity.CENTER
             })
             card.addView(TextView(this).apply {
                 text = title
-                textSize = 20f
+                textSize = 15.5f
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(theme.txt)
                 gravity = Gravity.CENTER
@@ -186,7 +214,9 @@ class CarModeActivity : AppCompatActivity() {
             })
             val tvSub = TextView(this).apply {
                 text = subtitle
-                textSize = 13.5f
+                textSize = 12f
+                maxLines = 2
+                ellipsize = TextUtils.TruncateAt.END
                 setTextColor(mutedText)
                 gravity = Gravity.CENTER
             }
@@ -195,7 +225,7 @@ class CarModeActivity : AppCompatActivity() {
             return card
         }
 
-        // شبكة 2 × 2 من البطاقات الضخمة للقيادة الآمنة
+        // شبكة 2 × 2 من البطاقات الواضحة والمقروءة بالكامل
         val row1 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -205,27 +235,24 @@ class CarModeActivity : AppCompatActivity() {
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
         }
 
-        // 1. القرآن الصوتي والمصحف أوفلاين
         row1.addView(
             createBigCarCard(
                 icon = "🎧",
-                title = "القرآن الصوتي أوفلاين",
+                title = "القرآن الصوتي",
                 subtitle = getReciterSummaryText(),
                 highlightAccent = true,
                 onClick = {
-                    val intent = Intent(this, MainActivity::class.java)
-                    startActivity(intent)
+                    startActivity(Intent(this, MainActivity::class.java))
                 },
                 subtitleViewOut = { tvQuranAudioSub = it }
             )
         )
 
-        // 2. إدارة القراء وتنزيل باقة السيارة (USB/SD + سقف ذكي)
         row1.addView(
             createBigCarCard(
                 icon = "⬇️",
-                title = "تنزيل وتغيير القارئ",
-                subtitle = "باقة السيارة • USB/SD • كاش ذكي",
+                title = "القراء والتنزيل",
+                subtitle = "باقة السيارة • أوفلاين",
                 onClick = {
                     val suraNames = QuranAudioManager.getAllSurahNamesArray(this)
                     QuranAudioSheetHelper.show(
@@ -242,12 +269,11 @@ class CarModeActivity : AppCompatActivity() {
             )
         )
 
-        // 3. مسبحة اللمس المباشر في السيارة (لمس كامل البطاقة بدون النظر)
         row2.addView(
             createBigCarCard(
                 icon = "📿",
-                title = "سبّح / صلِّ على النبي ﷺ",
-                subtitle = "العدد الحالي: $carTasbeehCount (اضغط للتسبيح)",
+                title = "سبّح / صلِّ ﷺ",
+                subtitle = "العدد: $carTasbeehCount / 100",
                 onClick = {
                     carTasbeehCount++
                     if (carTasbeehCount > 100) {
@@ -255,18 +281,17 @@ class CarModeActivity : AppCompatActivity() {
                         HapticUtils.vibrateHundred(this)
                     }
                     AppPreferences.salawatProgress(this).edit().putInt("salawat_count", carTasbeehCount).apply()
-                    tvCarTasbeehCount.text = "العدد الحالي: $carTasbeehCount / 100 (اضغط للتسبيح)"
+                    tvCarTasbeehCount.text = "العدد: $carTasbeehCount / 100"
                 },
                 subtitleViewOut = { tvCarTasbeehCount = it }
             )
         )
 
-        // 4. مواقيت الصلاة والأذان + الأذكار
         row2.addView(
             createBigCarCard(
                 icon = "🕌",
-                title = "مواقيت الصلاة والأذكار",
-                subtitle = "اضغط لمواقيت الصلاة (أو مطولاً للأذكار)",
+                title = "المواقيت والأذكار",
+                subtitle = "المواقيت • مطولاً للأذكار",
                 onClick = {
                     startActivity(Intent(this, AthanActivity::class.java))
                 }
@@ -280,16 +305,17 @@ class CarModeActivity : AppCompatActivity() {
 
         root.addView(row1)
         root.addView(row2)
-        setContentView(root)
+        outerScroll.addView(root)
+        setContentView(outerScroll)
     }
 
     private fun getReciterSummaryText(): String {
         val r = QuranAudioManager.getSelectedReciter(this)
         val storageTag = if (QuranAudioManager.isUseExternalStorage(this)) "USB/SD" else {
             val cap = QuranAudioManager.getStorageCapMb(this)
-            if (cap > 0) "سقف ${cap}MB" else "ذاكرة الجهاز"
+            if (cap > 0) "سقف ${cap}MB" else "أوفلاين"
         }
-        return if (r != null) "${r.nameAr} • $storageTag" else "اختر القارئ المفضل • $storageTag"
+        return if (r != null) "${r.nameAr} • $storageTag" else "اختر القارئ • $storageTag"
     }
 
     private fun startPrayerTicker() {
@@ -299,7 +325,8 @@ class CarModeActivity : AppCompatActivity() {
                     try {
                         val next = prayerRepo.getNextPrayerInfo()
                         val cleanName = next.arabicName.replace("صلاة ", "")
-                        tvNextPrayerBanner.text = "الوقت المتبقي لصلاة $cleanName: ${next.countdownText}"
+                        val cleanTime = next.countdownText.replace("متبقي ", "").trim()
+                        tvNextPrayerBanner.text = "الوقت المتبقي لصلاة $cleanName: $cleanTime"
                     } catch (_: Exception) {
                         tvNextPrayerBanner.text = "سبّح بخشوع • وضع السيارة"
                     }

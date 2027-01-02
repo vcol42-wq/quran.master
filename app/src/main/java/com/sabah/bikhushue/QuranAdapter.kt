@@ -258,17 +258,20 @@ class QuranAdapter(
                 }
                 verseRanges.add(Triple(start, ssb.length, v))
             }
-            // إعادة استخدام TextView الموجود داخل الحاوية لتفادي الإنشاء المتكرر وتقليل ثقل التمرير واللمس على شاشات السيارة
-            val reusedTv = if (container.childCount == 1 && container.getChildAt(0) is TextView) {
-                container.getChildAt(0) as TextView
+            // إعادة استخدام TextView المُنشأ برمجياً فقط (واستبعاد العنصر الافتراضي من XML الذي يفتقد خط المصحف والرصّ)
+            val existingChild = if (container.childCount == 1) container.getChildAt(0) else null
+            val reusedTv = if (existingChild is TextView && existingChild.id != R.id.quranVerseText && existingChild.getTag(R.id.versesContainer) == "MUSHAF_TV") {
+                existingChild
             } else {
                 container.removeAllViews()
-                createVerseTextView(context, textColorInt).also { container.addView(it) }
+                createVerseTextView(context, textColorInt).also {
+                    it.setTag(R.id.versesContainer, "MUSHAF_TV")
+                    container.addView(it)
+                }
             }
-            if (reusedTv.textSize != quranFontSize * context.resources.displayMetrics.scaledDensity) {
-                reusedTv.textSize = quranFontSize
-            }
+            reusedTv.setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, quranFontSize)
             reusedTv.setTextColor(textColorInt)
+            getQuranTypeface(context)?.let { if (reusedTv.typeface !== it) reusedTv.typeface = it }
             applyVerseHighlighting(ssb, verseRanges, getHighlightColor(), isDarkMode)
             reusedTv.text = ssb
             reusedTv.tag = verseRanges
@@ -451,11 +454,7 @@ class QuranAdapter(
             includeFontPadding = false
             fontFeatureSettings = "'cv01' 1, 'calt' 1"
             setShadowLayer(0f, 0f, 0f, 0)
-            breakStrategy = if (isCarOrLowRamDevice(context)) {
-                android.text.Layout.BREAK_STRATEGY_SIMPLE
-            } else {
-                android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY
-            }
+            breakStrategy = android.text.Layout.BREAK_STRATEGY_HIGH_QUALITY
             hyphenationFrequency = android.text.Layout.HYPHENATION_FREQUENCY_NONE
             if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
                 justificationMode = android.text.Layout.JUSTIFICATION_MODE_INTER_WORD
