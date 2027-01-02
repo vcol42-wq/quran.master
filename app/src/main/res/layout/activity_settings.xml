@@ -59,6 +59,150 @@
             android:paddingTop="16dp"
             android:paddingBottom="40dp">
 
+            <!-- 0️⃣ بطاقة الوصول السريع: وضع السيارة ووضع الساعة وحفظ تقدم الأوراد والتسبيح -->
+            <FrameLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginHorizontal="20dp"
+                android:layout_marginBottom="16dp">
+
+                <com.google.android.material.card.MaterialCardView
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:layout_marginStart="4dp"
+                    android:layout_marginTop="4dp"
+                    app:cardBackgroundColor="#152E5B42"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:strokeWidth="0dp" />
+
+                <com.google.android.material.card.MaterialCardView
+                    android:id="@+id/cvQuickModesCard"
+                    android:layout_width="match_parent"
+                    android:layout_height="wrap_content"
+                    android:layout_marginEnd="4dp"
+                    android:layout_marginBottom="4dp"
+                    app:cardCornerRadius="20dp"
+                    app:cardElevation="0dp"
+                    app:cardBackgroundColor="#FFFFFF"
+                    app:strokeWidth="1.5dp"
+                    app:strokeColor="#2E5B42">
+
+                    <LinearLayout
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:orientation="vertical"
+                        android:padding="16dp">
+
+                        <TextView
+                            android:id="@+id/tvQuickModesTitle"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:text="أوضاع العرض وحفظ تقدم المسبحة والأوراد"
+                            android:textColor="#2E5B42"
+                            android:textSize="15.5sp"
+                            android:textStyle="bold"
+                            android:fontFamily="@font/kitab_regular"
+                            android:layout_marginBottom="10dp"/>
+
+                        <LinearLayout
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:orientation="horizontal"
+                            android:layout_marginBottom="8dp">
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/cvCarModeCard"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginEnd="4dp"
+                                app:cardCornerRadius="12dp"
+                                app:cardElevation="0dp"
+                                app:cardBackgroundColor="#FAF8F5"
+                                app:strokeWidth="1dp"
+                                app:strokeColor="#C5A059">
+
+                                <TextView
+                                    android:id="@+id/btnOpenCarMode"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="44dp"
+                                    android:paddingVertical="10dp"
+                                    android:paddingHorizontal="8dp"
+                                    android:text="🚗 وضع السيارة"
+                                    android:textSize="13.5sp"
+                                    android:textStyle="bold"
+                                    android:textColor="#2E5B42"
+                                    android:fontFamily="@font/kitab_regular"
+                                    android:gravity="center"
+                                    android:background="?attr/selectableItemBackground"
+                                    android:clickable="true"
+                                    android:focusable="true"/>
+                            </com.google.android.material.card.MaterialCardView>
+
+                            <com.google.android.material.card.MaterialCardView
+                                android:id="@+id/cvWatchModeCard"
+                                android:layout_width="0dp"
+                                android:layout_height="wrap_content"
+                                android:layout_weight="1"
+                                android:layout_marginStart="4dp"
+                                app:cardCornerRadius="12dp"
+                                app:cardElevation="0dp"
+                                app:cardBackgroundColor="#FAF8F5"
+                                app:strokeWidth="1dp"
+                                app:strokeColor="#C5A059">
+
+                                <TextView
+                                    android:id="@+id/btnOpenWatchMode"
+                                    android:layout_width="match_parent"
+                                    android:layout_height="wrap_content"
+                                    android:minHeight="44dp"
+                                    android:paddingVertical="10dp"
+                                    android:paddingHorizontal="8dp"
+                                    android:text="⌚ وضع الساعة"
+                                    android:textSize="13.5sp"
+                                    android:textStyle="bold"
+                                    android:textColor="#2E5B42"
+                                    android:fontFamily="@font/kitab_regular"
+                                    android:gravity="center"
+                                    android:background="?attr/selectableItemBackground"
+                                    android:clickable="true"
+                                    android:focusable="true"/>
+                            </com.google.android.material.card.MaterialCardView>
+                        </LinearLayout>
+
+                        <com.google.android.material.card.MaterialCardView
+                            android:id="@+id/cvProgressBackupCard"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            app:cardCornerRadius="12dp"
+                            app:cardElevation="0dp"
+                            app:cardBackgroundColor="#FAF8F5"
+                            app:strokeWidth="1dp"
+                            app:strokeColor="#C5A059">
+
+                            <TextView
+                                android:id="@+id/btnProgressBackup"
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:minHeight="44dp"
+                                android:paddingVertical="10dp"
+                                android:paddingHorizontal="12dp"
+                                android:text="🛡️ حفظ واستعادة تقدم الأوراد والتسبيح"
+                                android:textSize="13sp"
+                                android:textStyle="bold"
+                                android:textColor="#2E5B42"
+                                android:fontFamily="@font/kitab_regular"
+                                android:gravity="center"
+                                android:background="?attr/selectableItemBackground"
+                                android:clickable="true"
+                                android:focusable="true"/>
+                        </com.google.android.material.card.MaterialCardView>
+                    </LinearLayout>
+                </com.google.android.material.card.MaterialCardView>
+            </FrameLayout>
+
             <!-- 1️⃣ بطاقة إعدادات القراءة والمظهر -->
             <FrameLayout
                 android:layout_width="match_parent"
@@ -703,58 +847,6 @@
                             android:clickable="true"
                             android:focusable="true"
                             android:layout_marginBottom="14dp"/>
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cvCarModeCard"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="10dp"
-                            app:cardCornerRadius="12dp"
-                            app:cardElevation="0dp"
-                            app:cardBackgroundColor="#FAF8F5"
-                            app:strokeWidth="1dp"
-                            app:strokeColor="#C5A059">
-
-                            <TextView
-                                android:id="@+id/btnOpenCarMode"
-                                android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:text="🚗 فتح وضع شاشة السيارة الخفيف (Car Mode)"
-                                android:textSize="13.5sp"
-                                android:textStyle="bold"
-                                android:textColor="#2E5B42"
-                                android:fontFamily="@font/kitab_regular"
-                                android:gravity="center"
-                                android:background="?attr/selectableItemBackground"
-                                android:clickable="true"
-                                android:focusable="true"/>
-                        </com.google.android.material.card.MaterialCardView>
-
-                        <com.google.android.material.card.MaterialCardView
-                            android:id="@+id/cvProgressBackupCard"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:layout_marginBottom="10dp"
-                            app:cardCornerRadius="12dp"
-                            app:cardElevation="0dp"
-                            app:cardBackgroundColor="#FAF8F5"
-                            app:strokeWidth="1dp"
-                            app:strokeColor="#C5A059">
-
-                            <TextView
-                                android:id="@+id/btnProgressBackup"
-                                android:layout_width="match_parent"
-                                android:layout_height="44dp"
-                                android:text="🛡️ حفظ واستعادة تقدم الأوراد (النسخ الاحتياطي)"
-                                android:textSize="13.5sp"
-                                android:textStyle="bold"
-                                android:textColor="#2E5B42"
-                                android:fontFamily="@font/kitab_regular"
-                                android:gravity="center"
-                                android:background="?attr/selectableItemBackground"
-                                android:clickable="true"
-                                android:focusable="true"/>
-                        </com.google.android.material.card.MaterialCardView>
 
                         <com.google.android.material.card.MaterialCardView
                             android:id="@+id/cvUserGuideCard"

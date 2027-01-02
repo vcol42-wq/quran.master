@@ -91,8 +91,9 @@ class SettingsActivity : AppCompatActivity() {
         findViewById<TextView>(R.id.tvSettingsTitle)?.setTextColor(headerTxtColor)
         findViewById<ImageView>(R.id.btnBackSettings)?.setColorFilter(headerTxtColor)
 
-        // 1. البطاقات الرئيسية الـ 6 تتبع الثيم بالكامل
+        // 1. البطاقات الرئيسية تتبع الثيم بالكامل
         val mainCards = listOf(
+            R.id.cvQuickModesCard,
             R.id.cvAppearanceCard,
             R.id.cvReadingCard,
             R.id.cvReviewModeCard,
@@ -109,12 +110,13 @@ class SettingsActivity : AppCompatActivity() {
 
         // 2. البطاقات الداخلية وحقول الإدخال والأزرار الثانوية تتبع الثيم بالكامل
         val innerCards = listOf(
+            R.id.cvCarModeCard,
+            R.id.cvWatchModeCard,
+            R.id.cvProgressBackupCard,
             R.id.cvSpinnerCard,
             R.id.cvTranslationCard,
             R.id.btnLocationSettings,
             R.id.cvApiKeyCard,
-            R.id.cvCarModeCard,
-            R.id.cvProgressBackupCard,
             R.id.cvUserGuideCard,
             R.id.cvPrivacyCard,
             R.id.cvAboutCard
@@ -529,6 +531,10 @@ class SettingsActivity : AppCompatActivity() {
             com.sabah.bikhushue.utils.DeviceProfileHelper.setSavedMode(this, "car_lite")
             startActivity(Intent(this, CarModeActivity::class.java))
             finish()
+        }
+
+        findViewById<View>(R.id.btnOpenWatchMode)?.setOnClickListener {
+            startActivity(Intent(this, WatchModeActivity::class.java))
         }
 
         findViewById<View>(R.id.btnProgressBackup)?.setOnClickListener {

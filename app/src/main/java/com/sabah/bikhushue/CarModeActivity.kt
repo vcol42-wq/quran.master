@@ -2,15 +2,16 @@ package com.sabah.bikhushue
 
 import android.content.Intent
 import android.content.res.ColorStateList
+import android.content.res.Configuration
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.os.Bundle
 import android.text.TextUtils
+import android.util.TypedValue
 import android.view.Gravity
 import android.view.WindowManager
 import android.widget.LinearLayout
-import android.widget.ScrollView
 import android.widget.TextClock
 import android.widget.TextView
 import android.widget.Toast
@@ -19,6 +20,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
+import androidx.core.widget.TextViewCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -34,8 +36,9 @@ import kotlinx.coroutines.launch
 
 /**
  * واجهة القيادة الآمنة والخفيفة لشاشات السيارات (Car Lite Mode):
- * - تصميم متجاوب بالكامل يعمل بوضوح تام في الوضع الأفقي (شاشة السيارة) والوضع العمودي (الهاتف) بدون تقطيع أي كلمة.
- * - 4 بطاقات كبيرة عالية التباين (القرآن الصوتي أوفلاين • تنزيل وتغيير القارئ • مسبحة لمس فوري • مواقيت الصلاة والأذكار).
+ * - شاشة واحدة متكاملة بالكامل دون أي حاجة للتمرير (Zero-Scroll Full-Screen) في الوضع الأفقي لشاشة السيارة والوضع العمودي للهاتف.
+ * - تتكيف تلقائياً مع ارتفاع وعرض الشاشة (بما فيها شاشات السيارات 800×480 و1024×600 و1280×720).
+ * - 4 بطاقات كبيرة عالية التباين (القرآن الصوتي أوفلاين • القراء والتنزيل • مسبحة لمس فوري • المواقيت والأذكار).
  */
 class CarModeActivity : AppCompatActivity() {
 
@@ -44,6 +47,7 @@ class CarModeActivity : AppCompatActivity() {
     private lateinit var tvCarTasbeehCount: TextView
     private lateinit var prayerRepo: PrayerTimesRepository
     private var carTasbeehCount = 0
+    private var lastBannerText: String = "جاري حساب الصلاة القادمة..."
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -56,10 +60,19 @@ class CarModeActivity : AppCompatActivity() {
         startPrayerTicker()
     }
 
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        buildCarUi()
+    }
+
     private fun buildCarUi() {
         val theme = ThemeHelper.getThemeColors(this)
         ThemeHelper.applySystemWindowsColors(this)
         val density = resources.displayMetrics.density
+        val cfg = resources.configuration
+        val isLandscape = cfg.orientation == Configuration.ORIENTATION_LANDSCAPE || cfg.screenWidthDp >= 560
+        val isCompactHeight = cfg.screenHeightDp < 480
+
         val accent = if (theme.isDark && ColorUtils.calculateLuminance(theme.stroke) < 0.22) {
             Color.parseColor("#E6D5A7")
         } else {
@@ -67,103 +80,144 @@ class CarModeActivity : AppCompatActivity() {
         }
         val mutedText = ColorUtils.setAlphaComponent(theme.txt, 200)
 
-        val outerScroll = ScrollView(this).apply {
-            isFillViewport = true
-            setBackgroundColor(theme.bg)
-        }
+        val outerPadH = ((if (isLandscape) 12 else 14) * density).toInt()
+        val outerPadV = ((if (isCompactHeight) 8 else 12) * density).toInt()
 
         val root = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setBackgroundColor(theme.bg)
-            setPadding((14 * density).toInt(), (12 * density).toInt(), (14 * density).toInt(), (14 * density).toInt())
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
         }
 
-        ViewCompat.setOnApplyWindowInsetsListener(outerScroll) { v, insets ->
+        val content = LinearLayout(this).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.MATCH_PARENT
+            )
+            setPadding(outerPadH, outerPadV, outerPadH, outerPadV)
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
             val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout())
             v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
             insets
         }
 
-        // الشريط العلوي المرتب بصفّين مستقلين لمنع تداخل أو تقطيع النصوص في أي قياس شاشة
-        val topBar = LinearLayout(this).apply {
-            orientation = LinearLayout.VERTICAL
-            setPadding((14 * density).toInt(), (12 * density).toInt(), (14 * density).toInt(), (12 * density).toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = (12 * density).toInt()
-            }
-            background = GradientDrawable().apply {
-                cornerRadius = 18 * density
-                setColor(theme.cardBg)
-                setStroke((1.5f * density).toInt(), accent)
-            }
-        }
-
-        // الصف العلوي: الساعة + زر العودة للوضع الكامل
-        val topRow1 = LinearLayout(this).apply {
-            orientation = LinearLayout.HORIZONTAL
-            gravity = Gravity.CENTER_VERTICAL
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            ).apply {
-                bottomMargin = (8 * density).toInt()
-            }
-        }
-
         val tcClock = TextClock(this).apply {
             format12Hour = "hh:mm a"
             format24Hour = "HH:mm"
-            textSize = 22f
+            textSize = if (isCompactHeight) 18f else if (isLandscape) 20f else 22f
             maxLines = 1
             setTypeface(null, Typeface.BOLD)
             setTextColor(accent)
-            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
         }
-        topRow1.addView(tcClock)
 
         val btnFullMode = MaterialButton(this, null, com.google.android.material.R.attr.materialButtonOutlinedStyle).apply {
             text = "الوضع الكامل"
-            textSize = 13f
+            textSize = if (isCompactHeight) 12f else 13f
             maxLines = 1
             cornerRadius = (12 * density).toInt()
             setTextColor(theme.txt)
             strokeColor = ColorStateList.valueOf(accent)
             insetTop = 0
             insetBottom = 0
-            minimumHeight = (40 * density).toInt()
-            setPadding((14 * density).toInt(), 0, (14 * density).toInt(), 0)
+            minHeight = 0
+            minimumHeight = ((if (isCompactHeight) 34 else 38) * density).toInt()
+            setPadding((12 * density).toInt(), 0, (12 * density).toInt(), 0)
             setOnClickListener {
                 DeviceProfileHelper.setSavedMode(this@CarModeActivity, "phone")
                 startActivity(Intent(this@CarModeActivity, HomeActivity::class.java))
                 finish()
             }
         }
-        topRow1.addView(btnFullMode)
-        topBar.addView(topRow1)
 
-        // الصف الثاني: شريط الصلاة القادمة بعرض كامل ووضوح تام بدون اقتطاع
         tvNextPrayerBanner = TextView(this).apply {
-            text = "جاري حساب الصلاة القادمة..."
-            textSize = 14f
-            maxLines = 2
+            text = lastBannerText
+            textSize = if (isCompactHeight) 13f else 14f
+            maxLines = if (isLandscape) 1 else 2
+            ellipsize = TextUtils.TruncateAt.END
             setTypeface(null, Typeface.BOLD)
             setTextColor(theme.txt)
             gravity = Gravity.CENTER
-            setPadding((10 * density).toInt(), (8 * density).toInt(), (10 * density).toInt(), (8 * density).toInt())
-            layoutParams = LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.MATCH_PARENT,
-                LinearLayout.LayoutParams.WRAP_CONTENT
-            )
+            setPadding((10 * density).toInt(), ((if (isCompactHeight) 5 else 7) * density).toInt(), (10 * density).toInt(), ((if (isCompactHeight) 5 else 7) * density).toInt())
             background = GradientDrawable().apply {
                 cornerRadius = 12 * density
                 setColor(ColorUtils.setAlphaComponent(accent, 28))
             }
+            if (isLandscape) {
+                TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+                    this, 11, if (isCompactHeight) 14 else 16, 1, TypedValue.COMPLEX_UNIT_SP
+                )
+            }
         }
-        topBar.addView(tvNextPrayerBanner)
-        root.addView(topBar)
+
+        // الشريط العلوي: صف أفقي واحد أنيق في شاشة السيارة (Landscape) لتوفير الارتفاع، وصفّين واضحين في الهاتف العمودي
+        val topBar = LinearLayout(this).apply {
+            orientation = if (isLandscape) LinearLayout.HORIZONTAL else LinearLayout.VERTICAL
+            gravity = Gravity.CENTER_VERTICAL
+            setPadding(
+                (12 * density).toInt(),
+                ((if (isCompactHeight) 7 else 10) * density).toInt(),
+                (12 * density).toInt(),
+                ((if (isCompactHeight) 7 else 10) * density).toInt()
+            )
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = ((if (isCompactHeight) 8 else 10) * density).toInt()
+            }
+            background = GradientDrawable().apply {
+                cornerRadius = 16 * density
+                setColor(theme.cardBg)
+                setStroke((1.5f * density).toInt(), accent)
+            }
+        }
+
+        if (isLandscape) {
+            tcClock.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            tvNextPrayerBanner.layoutParams = LinearLayout.LayoutParams(
+                0,
+                LinearLayout.LayoutParams.WRAP_CONTENT,
+                1f
+            ).apply {
+                marginStart = (12 * density).toInt()
+                marginEnd = (12 * density).toInt()
+            }
+            topBar.addView(tcClock)
+            topBar.addView(tvNextPrayerBanner)
+            topBar.addView(btnFullMode)
+        } else {
+            val topRow1 = LinearLayout(this).apply {
+                orientation = LinearLayout.HORIZONTAL
+                gravity = Gravity.CENTER_VERTICAL
+                layoutParams = LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT,
+                    LinearLayout.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = (8 * density).toInt()
+                }
+            }
+            tcClock.layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
+            topRow1.addView(tcClock)
+            topRow1.addView(btnFullMode)
+            topBar.addView(topRow1)
+
+            tvNextPrayerBanner.layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+            topBar.addView(tvNextPrayerBanner)
+        }
+
+        content.addView(topBar)
 
         fun createBigCarCard(
             icon: String,
@@ -173,18 +227,20 @@ class CarModeActivity : AppCompatActivity() {
             onClick: () -> Unit,
             subtitleViewOut: ((TextView) -> Unit)? = null
         ): LinearLayout {
+            val cardPadV = ((if (isCompactHeight) 6 else 12) * density).toInt()
+            val cardPadH = ((if (isCompactHeight) 8 else 12) * density).toInt()
+            val cardMargin = ((if (isCompactHeight) 4 else 5) * density).toInt()
             val card = LinearLayout(this).apply {
                 orientation = LinearLayout.VERTICAL
                 gravity = Gravity.CENTER
-                minimumHeight = (152 * density).toInt()
-                setPadding((12 * density).toInt(), (14 * density).toInt(), (12 * density).toInt(), (14 * density).toInt())
+                setPadding(cardPadH, cardPadV, cardPadH, cardPadV)
                 isClickable = true
                 isFocusable = true
                 layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f).apply {
-                    setMargins((5 * density).toInt(), (5 * density).toInt(), (5 * density).toInt(), (5 * density).toInt())
+                    setMargins(cardMargin, cardMargin, cardMargin, cardMargin)
                 }
                 background = GradientDrawable().apply {
-                    cornerRadius = 20 * density
+                    cornerRadius = 18 * density
                     setColor(
                         if (highlightAccent) ColorUtils.blendARGB(theme.cardBg, accent, 0.14f)
                         else theme.cardBg
@@ -199,22 +255,22 @@ class CarModeActivity : AppCompatActivity() {
 
             card.addView(TextView(this).apply {
                 text = icon
-                textSize = 30f
+                textSize = if (isCompactHeight) 22f else if (isLandscape) 26f else 30f
                 gravity = Gravity.CENTER
             })
             card.addView(TextView(this).apply {
                 text = title
-                textSize = 15.5f
+                textSize = if (isCompactHeight) 14f else if (isLandscape) 15.5f else 16f
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
                 setTypeface(null, Typeface.BOLD)
                 setTextColor(theme.txt)
                 gravity = Gravity.CENTER
-                setPadding(0, (6 * density).toInt(), 0, (4 * density).toInt())
+                setPadding(0, ((if (isCompactHeight) 2 else 6) * density).toInt(), 0, ((if (isCompactHeight) 2 else 4) * density).toInt())
             })
             val tvSub = TextView(this).apply {
                 text = subtitle
-                textSize = 12f
+                textSize = if (isCompactHeight) 11f else 12.5f
                 maxLines = 2
                 ellipsize = TextUtils.TruncateAt.END
                 setTextColor(mutedText)
@@ -225,7 +281,7 @@ class CarModeActivity : AppCompatActivity() {
             return card
         }
 
-        // شبكة 2 × 2 من البطاقات الواضحة والمقروءة بالكامل
+        // شبكة 2 × 2 تملأ الشاشة بالكامل بدون تمرير نهائياً (weight = 1 لكل صف ولكل بطاقة)
         val row1 = LinearLayout(this).apply {
             orientation = LinearLayout.HORIZONTAL
             layoutParams = LinearLayout.LayoutParams(LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f)
@@ -303,10 +359,10 @@ class CarModeActivity : AppCompatActivity() {
             }
         )
 
-        root.addView(row1)
-        root.addView(row2)
-        outerScroll.addView(root)
-        setContentView(outerScroll)
+        content.addView(row1)
+        content.addView(row2)
+        root.addView(content)
+        setContentView(root)
     }
 
     private fun getReciterSummaryText(): String {
@@ -326,9 +382,11 @@ class CarModeActivity : AppCompatActivity() {
                         val next = prayerRepo.getNextPrayerInfo()
                         val cleanName = next.arabicName.replace("صلاة ", "")
                         val cleanTime = next.countdownText.replace("متبقي ", "").trim()
-                        tvNextPrayerBanner.text = "الوقت المتبقي لصلاة $cleanName: $cleanTime"
+                        lastBannerText = "الوقت المتبقي لصلاة $cleanName: $cleanTime"
+                        tvNextPrayerBanner.text = lastBannerText
                     } catch (_: Exception) {
-                        tvNextPrayerBanner.text = "سبّح بخشوع • وضع السيارة"
+                        lastBannerText = "سبّح بخشوع • وضع السيارة"
+                        tvNextPrayerBanner.text = lastBannerText
                     }
                     delay(1000L)
                 }
